@@ -28,7 +28,7 @@ function createWindow() {
   });
 
   win.setMenuBarVisibility(false);
-  win.loadFile('index.html');
+  win.loadFile('app-ui.html');
 }
 
 app.whenReady().then(createWindow);
