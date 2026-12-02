@@ -11,13 +11,13 @@
       flex-direction: column; align-items: center; justify-content: center;
       min-height: 100vh; text-align: center; padding: 24px;
     }
-    .icon { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 12px 36px rgba(0, 200, 255, 0.35); }
+    .icon { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 12px 36px rgba(0, 200, 255, 0.35); object-fit: cover; background: #102047; }
     h1 { font-size: 40px; margin: 20px 0 10px; }
     p { max-width: 540px; color: #9fb7e6; line-height: 1.6; margin-bottom: 32px; }
     .downloads { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
     .btn {
       padding: 14px 28px; border-radius: 12px; text-decoration: none; font-weight: 700;
-      font-size: 16px; transition: transform 0.15s ease;
+      font-size: 16px; transition: transform 0.15s ease; display: inline-block;
     }
     .btn:hover { transform: translateY(-2px); }
     .btn-primary { background: linear-gradient(135deg, #0066ff, #00c8ff); color: #fff; }
@@ -34,11 +34,10 @@
   </p>
 
   <div class="downloads">
-    <!-- Replace YOUR_USERNAME with your GitHub username -->
-    <a id="win-btn" href="https://github.com/YOUR_USERNAME/swipestore/releases/latest/download/SwipeStore.Setup.1.0.0.exe" class="btn btn-primary">
+    <a id="win-btn" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/SwipeStore.Setup.1.0.0.exe" class="btn btn-primary">
       Download for Windows (.exe)
     </a>
-    <a id="linux-btn" href="https://github.com/YOUR_USERNAME/swipestore/releases/latest/download/swipestore_1.0.0_amd64.deb" class="btn btn-secondary">
+    <a id="linux-btn" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/swipestore_1.0.0_amd64.deb" class="btn btn-secondary">
       Download for Linux (.deb)
     </a>
   </div>
