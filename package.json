@@ -1,33 +1,38 @@
 {
   "name": "swipestore",
   "version": "1.0.0",
+  "description": "EEA-compliant desktop app marketplace",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist:linux": "electron-builder --linux deb",
-    "dist:win": "electron-builder --win nsis"
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux deb"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.0"
   },
   "build": {
-    "appId": "eu.swipestore.desktop",
+    "appId": "com.swipestore.app",
     "productName": "SwipeStore",
     "directories": {
       "output": "dist"
     },
+    "win": {
+      "target": ["nsis"]
+    },
     "linux": {
       "target": ["deb"],
-      "category": "Utility",
-      "icon": "assets/icon.png"
+      "category": "Utility"
     },
-    "win": {
-      "target": ["nsis"],
-      "icon": "assets/icon.png"
-    }
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.39.8"
-  },
-  "devDependencies": {
-    "electron": "^29.1.0",
-    "electron-builder": "^24.13.3"
+    "files": [
+      "main.js",
+      "preload.js",
+      "app-ui.html",
+      "assets/**/*"
+    ]
   }
 }
