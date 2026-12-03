@@ -23,8 +23,7 @@
       "output": "dist"
     },
     "win": {
-      "target": ["nsis"],
-      "sign": false
+      "target": ["nsis"]
     },
     "linux": {
       "target": ["deb"],
