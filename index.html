@@ -58,6 +58,9 @@
       border-radius: 8px;
       text-decoration: none;
       font-weight: 600;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
       transition: background-color 0.2s;
     }
     .btn:hover {
@@ -80,7 +83,7 @@
       color: var(--text-muted);
       margin-bottom: 0.4rem;
     }
-    input, textarea {
+    input {
       width: 100%;
       padding: 0.75rem;
       border-radius: 6px;
@@ -89,10 +92,10 @@
       color: white;
       box-sizing: border-box;
     }
-    textarea {
-      font-family: monospace;
-      height: 120px;
-      resize: none;
+    #status-message {
+      margin-top: 1rem;
+      font-weight: 600;
+      text-align: center;
     }
   </style>
 </head>
@@ -112,85 +115,77 @@
     <!-- App Submission Section -->
     <div class="form-card">
       <h2>List Your App on SwipeStore</h2>
-      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Fill out your app details and upload an icon to generate your marketplace registration snippet!</p>
+      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Submit your app for review. Once approved, it will automatically appear in the SwipeStore marketplace!</p>
       
       <div class="form-group">
         <label>App Name</label>
-        <input type="text" id="appName" placeholder="e.g. MyAwesomeApp" oninput="generateSnippet()">
+        <input type="text" id="appName" placeholder="e.g. MyAwesomeApp">
       </div>
       
       <div class="form-group">
         <label>Author / Developer Name</label>
-        <input type="text" id="appAuthor" placeholder="e.g. Jane Doe" oninput="generateSnippet()">
+        <input type="text" id="appAuthor" placeholder="e.g. Jane Doe">
       </div>
 
       <div class="form-group">
         <label>Short Description</label>
-        <input type="text" id="appDesc" placeholder="e.g. A fast productivity tool for developers." oninput="generateSnippet()">
+        <input type="text" id="appDesc" placeholder="e.g. A fast productivity tool for developers.">
       </div>
 
       <div class="form-group">
-        <label>App Icon Image (PNG / JPG)</label>
-        <input type="file" id="appIconFile" accept="image/*" onchange="handleImageUpload(event)">
+        <label>App Icon URL</label>
+        <input type="text" id="appIcon" placeholder="e.g. https://example.com/icon.png">
       </div>
 
       <div class="form-group">
         <label>GitHub Repository URL</label>
-        <input type="text" id="appRepo" placeholder="e.g. https://github.com/username/my-app" oninput="generateSnippet()">
+        <input type="text" id="appRepo" placeholder="e.g. https://github.com/username/my-app">
       </div>
 
       <div class="form-group">
         <label>Direct Binary Download URL (.exe / .deb)</label>
-        <input type="text" id="appDownload" placeholder="e.g. https://github.com/username/my-app/releases/download/v1.0.0/Setup.exe" oninput="generateSnippet()">
+        <input type="text" id="appDownload" placeholder="e.g. https://github.com/.../releases/download/.../Setup.exe">
       </div>
 
-      <div class="form-group">
-        <label>Generated JSON Snippet (Add this to apps.json via PR)</label>
-        <textarea id="outputJson" readonly></textarea>
-      </div>
-
-      <a href="https://github.com/SwipeStore-r/SwipeStore/blob/main/apps.json" target="_blank" class="btn" style="display: block; text-align: center;">Go to GitHub to Submit PR</a>
+      <button onclick="submitApp()" class="btn" style="width: 100%;">Submit App for Review</button>
+      <div id="status-message"></div>
     </div>
   </div>
 
   <script>
-    let uploadedIconData = "";
+    async function submitApp() {
+      const statusDiv = document.getElementById('status-message');
+      statusDiv.style.color = '#94a3b8';
+      statusDiv.innerText = 'Submitting app...';
 
-    function handleImageUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = function(uploadEvent) {
-        uploadedIconData = uploadEvent.target.result;
-        generateSnippet();
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function generateSnippet() {
-      const id = document.getElementById('appName').value.toLowerCase().replace(/[^a-z0-9]/g, '--') || 'app-id';
-      const name = document.getElementById('appName').value || 'App Name';
-      const author = document.getElementById('appAuthor').value || 'Author';
-      const description = document.getElementById('appDesc').value || 'Description';
-      const repoUrl = document.getElementById('appRepo').value || 'https://github.com/...';
-      const downloadUrl = document.getElementById('appDownload').value || 'https://...';
-
-      const snippet = {
-        id: id,
-        name: name,
-        author: author,
-        description: description,
-        category: "Community",
-        icon: uploadedIconData || "https://via.placeholder.com/80",
-        repoUrl: repoUrl,
-        downloadUrl: downloadUrl
+      const payload = {
+        name: document.getElementById('appName').value,
+        author: document.getElementById('appAuthor').value,
+        description: document.getElementById('appDesc').value,
+        icon: document.getElementById('appIcon').value,
+        repoUrl: document.getElementById('appRepo').value,
+        downloadUrl: document.getElementById('appDownload').value
       };
 
-      document.getElementById('outputJson').value = JSON.stringify(snippet, null, 2);
-    }
+      try {
+        const res = await fetch('/api/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
 
-    generateSnippet();
+        const data = await res.json();
+        if (res.ok) {
+          statusDiv.style.color = '#22c55e';
+          statusDiv.innerText = 'This Request Will Be Reviewed';
+        } else {
+          throw new Error(data.error || 'Submission failed');
+        }
+      } catch (err) {
+        statusDiv.style.color = '#ef4444';
+        statusDiv.innerText = 'Error: ' + err.message;
+      }
+    }
   </script>
 </body>
 </html>
