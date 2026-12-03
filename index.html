@@ -159,7 +159,6 @@
     const fileInput = document.getElementById('appIconFile');
     const iconDataInput = document.getElementById('appIconData');
     const statusDiv = document.getElementById('status-message');
-    const form = document.getElementById('webapp-form');
 
     fileInput.addEventListener('change', function(e) {
       const file = e.target.files[0];
@@ -180,40 +179,6 @@
         iconDataInput.value = event.target.result;
       };
       reader.readAsDataURL(file);
-    });
-
-    form.addEventListener('submit', async function(e) {
-      e.preventDefault();
-
-      if (!iconDataInput.value) {
-        statusDiv.style.color = '#ef4444';
-        statusDiv.innerText = 'Please select a valid app icon image under 3 MB.';
-        return;
-      }
-
-      statusDiv.style.color = '#94a3b8';
-      statusDiv.innerText = 'Sending submission...';
-
-      const data = new FormData(form);
-      try {
-        const response = await fetch(form.action, {
-          method: 'POST',
-          body: data,
-          headers: { 'Accept': 'application/json' }
-        });
-
-        if (response.ok) {
-          statusDiv.style.color = '#22c55e';
-          statusDiv.innerText = 'Success! Your web app was submitted for review.';
-          form.reset();
-          iconDataInput.value = '';
-        } else {
-          throw new Error('Submission failed.');
-        }
-      } catch (error) {
-        statusDiv.style.color = '#ef4444';
-        statusDiv.innerText = 'Oops! There was a problem submitting your form.';
-      }
     });
   </script>
 </body>
