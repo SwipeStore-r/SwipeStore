@@ -117,75 +117,71 @@
       <h2>List Your App on SwipeStore</h2>
       <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Submit your app for review. Once approved, it will automatically appear in the SwipeStore marketplace!</p>
       
-      <div class="form-group">
-        <label>App Name</label>
-        <input type="text" id="appName" placeholder="e.g. MyAwesomeApp">
-      </div>
-      
-      <div class="form-group">
-        <label>Author / Developer Name</label>
-        <input type="text" id="appAuthor" placeholder="e.g. Jane Doe">
-      </div>
+      <form id="submission-form" action="https://formspree.io/f/xaejwoqd" method="POST">
+        <div class="form-group">
+          <label>App Name</label>
+          <input type="text" name="appName" placeholder="e.g. MyAwesomeApp" required>
+        </div>
+        
+        <div class="form-group">
+          <label>Author / Developer Name</label>
+          <input type="text" name="appAuthor" placeholder="e.g. Jane Doe" required>
+        </div>
 
-      <div class="form-group">
-        <label>Short Description</label>
-        <input type="text" id="appDesc" placeholder="e.g. A fast productivity tool for developers.">
-      </div>
+        <div class="form-group">
+          <label>Short Description</label>
+          <input type="text" name="appDesc" placeholder="e.g. A fast productivity tool for developers." required>
+        </div>
 
-      <div class="form-group">
-        <label>App Icon URL</label>
-        <input type="text" id="appIcon" placeholder="e.g. https://example.com/icon.png">
-      </div>
+        <div class="form-group">
+          <label>App Icon URL</label>
+          <input type="url" name="appIcon" placeholder="e.g. https://example.com/icon.png" required>
+        </div>
 
-      <div class="form-group">
-        <label>GitHub Repository URL</label>
-        <input type="text" id="appRepo" placeholder="e.g. https://github.com/username/my-app">
-      </div>
+        <div class="form-group">
+          <label>GitHub Repository URL</label>
+          <input type="url" name="appRepo" placeholder="e.g. https://github.com/username/my-app" required>
+        </div>
 
-      <div class="form-group">
-        <label>Direct Binary Download URL (.exe / .deb)</label>
-        <input type="text" id="appDownload" placeholder="e.g. https://github.com/.../releases/download/.../Setup.exe">
-      </div>
+        <div class="form-group">
+          <label>Direct Binary Download URL (.exe / .deb)</label>
+          <input type="url" name="appDownload" placeholder="e.g. https://github.com/.../releases/download/.../Setup.exe" required>
+        </div>
 
-      <button onclick="submitApp()" class="btn" style="width: 100%;">Submit App for Review</button>
+        <button type="submit" class="btn" style="width: 100%;">Submit App for Review</button>
+      </form>
       <div id="status-message"></div>
     </div>
   </div>
 
   <script>
-    async function submitApp() {
+    const form = document.getElementById('submission-form');
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
       const statusDiv = document.getElementById('status-message');
       statusDiv.style.color = '#94a3b8';
       statusDiv.innerText = 'Submitting app...';
 
-      const payload = {
-        name: document.getElementById('appName').value,
-        author: document.getElementById('appAuthor').value,
-        description: document.getElementById('appDesc').value,
-        icon: document.getElementById('appIcon').value,
-        repoUrl: document.getElementById('appRepo').value,
-        downloadUrl: document.getElementById('appDownload').value
-      };
-
+      const data = new FormData(form);
       try {
-        const res = await fetch('/api/submit', {
+        const response = await fetch(form.action, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: data,
+          headers: { 'Accept': 'application/json' }
         });
 
-        const data = await res.json();
-        if (res.ok) {
+        if (response.ok) {
           statusDiv.style.color = '#22c55e';
           statusDiv.innerText = 'This Request Will Be Reviewed';
+          form.reset();
         } else {
-          throw new Error(data.error || 'Submission failed');
+          throw new Error('Submission failed.');
         }
-      } catch (err) {
+      } catch (error) {
         statusDiv.style.color = '#ef4444';
-        statusDiv.innerText = 'Error: ' + err.message;
+        statusDiv.innerText = 'Oops! There was a problem submitting your form.';
       }
-    }
+    });
   </script>
 </body>
 </html>
