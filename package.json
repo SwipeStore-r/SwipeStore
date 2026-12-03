@@ -2,6 +2,7 @@
   "name": "swipestore",
   "version": "1.0.0",
   "description": "EEA-compliant desktop app marketplace",
+  "author": "SwipeStore Team <contact@swipestore.com>",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
