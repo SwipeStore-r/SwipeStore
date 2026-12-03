@@ -18,6 +18,10 @@ jobs:
     permissions:
       contents: write
 
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -37,9 +41,6 @@ jobs:
       - name: Build for Windows
         if: matrix.os == 'windows-latest'
         run: npm run dist:win
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v2
@@ -49,5 +50,3 @@ jobs:
             dist/*.deb
             dist/*.exe
             dist/*.msi
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
