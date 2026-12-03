@@ -1,7 +1,7 @@
 {
   "name": "swipestore",
   "version": "1.0.0",
-  "description": "EEA-compliant desktop app marketplace",
+  "description": "EEA-compliant desktop marketplace",
   "author": "SwipeStore Team <contact@swipestore.com>",
   "main": "main.js",
   "scripts": {
@@ -23,7 +23,8 @@
       "output": "dist"
     },
     "win": {
-      "target": ["nsis"]
+      "target": ["nsis"],
+      "sign": false
     },
     "linux": {
       "target": ["deb"],
