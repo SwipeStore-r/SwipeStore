@@ -116,106 +116,103 @@
 
     <hr style="border: 0; border-top: 1px solid #334155; width: 100%;">
 
-    <!-- Web App Submission Section -->
+    <!-- Token-Free Web App Submission Form -->
     <div class="form-card">
-      <h2>Publish a Web App on SwipeStore</h2>
-      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Submit your web app URL and icon image (Max: 3 MB). It will be automatically approved and published instantly!</p>
+      <h2>Submit a Web App to SwipeStore</h2>
+      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Submit your web app details and icon image (Max: 3 MB). You will be notified via email upon submission!</p>
       
-      <form id="webapp-form">
+      <form id="webapp-form" action="https://formspree.io/f/xaejwoqd" method="POST">
         <div class="form-group">
           <label>App Name</label>
-          <input type="text" id="appName" placeholder="e.g. MyWebTool" required>
+          <input type="text" name="appName" placeholder="e.g. MyWebTool" required>
         </div>
         
         <div class="form-group">
           <label>Author / Developer Name</label>
-          <input type="text" id="appAuthor" placeholder="e.g. Jane Doe" required>
+          <input type="text" name="appAuthor" placeholder="e.g. Jane Doe" required>
         </div>
 
         <div class="form-group">
           <label>Short Description</label>
-          <input type="text" id="appDesc" placeholder="e.g. A fast online utility." required>
+          <input type="text" name="appDesc" placeholder="e.g. A fast online utility." required>
         </div>
 
         <div class="form-group">
           <label>Web App URL (https://...)</label>
-          <input type="url" id="appUrl" placeholder="e.g. https://mycooltool.com" required>
+          <input type="url" name="appUrl" placeholder="e.g. https://mycooltool.com" required>
         </div>
 
         <div class="form-group">
           <label>App Icon Image (Max: 3 MB)</label>
           <input type="file" id="appIconFile" accept="image/*" required>
+          <!-- Hidden input holding the base64 string for Formspree email -->
+          <input type="hidden" name="appIcon" id="appIconData">
         </div>
 
-        <button type="submit" class="btn" style="width: 100%;">Publish Web App Instantly</button>
+        <button type="submit" class="btn" style="width: 100%;">Submit Web App</button>
       </form>
       <div id="status-message"></div>
     </div>
   </div>
 
   <script>
-    let base64Icon = "";
+    const fileInput = document.getElementById('appIconFile');
+    const iconDataInput = document.getElementById('appIconData');
     const statusDiv = document.getElementById('status-message');
+    const form = document.getElementById('webapp-form');
 
-    document.getElementById('appIconFile').addEventListener('change', function(e) {
+    fileInput.addEventListener('change', function(e) {
       const file = e.target.files[0];
       if (!file) return;
 
-      const maxSize = 3 * 1024 * 1024; // 3 MB in bytes
+      const maxSize = 3 * 1024 * 1024; // 3 MB limit
       if (file.size > maxSize) {
         statusDiv.style.color = '#ef4444';
         statusDiv.innerText = 'Error: Icon file size exceeds the 3 MB limit.';
-        e.target.value = '';
-        base64Icon = "";
+        fileInput.value = '';
+        iconDataInput.value = '';
         return;
       }
 
       statusDiv.innerText = '';
       const reader = new FileReader();
       reader.onload = function(event) {
-        base64Icon = event.target.result;
+        iconDataInput.value = event.target.result;
       };
       reader.readAsDataURL(file);
     });
 
-    document.getElementById('webapp-form').addEventListener('submit', async function(e) {
+    form.addEventListener('submit', async function(e) {
       e.preventDefault();
 
-      if (!base64Icon) {
+      if (!iconDataInput.value) {
         statusDiv.style.color = '#ef4444';
         statusDiv.innerText = 'Please select a valid app icon image under 3 MB.';
         return;
       }
 
       statusDiv.style.color = '#94a3b8';
-      statusDiv.innerText = 'Publishing web app...';
+      statusDiv.innerText = 'Sending submission...';
 
-      const payload = {
-        name: document.getElementById('appName').value,
-        author: document.getElementById('appAuthor').value,
-        description: document.getElementById('appDesc').value,
-        url: document.getElementById('appUrl').value,
-        icon: base64Icon
-      };
-
+      const data = new FormData(form);
       try {
-        const res = await fetch('/api/submit-webapp', {
+        const response = await fetch(form.action, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: data,
+          headers: { 'Accept': 'application/json' }
         });
 
-        if (res.ok) {
+        if (response.ok) {
           statusDiv.style.color = '#22c55e';
-          statusDiv.innerText = 'Success! Your web app is now live on SwipeStore.';
-          document.getElementById('webapp-form').reset();
-          base64Icon = "";
+          statusDiv.innerText = 'Success! Your web app was submitted for review.';
+          form.reset();
+          iconDataInput.value = '';
         } else {
-          throw new Error('Publication failed.');
+          throw new Error('Submission failed.');
         }
-      } catch (err) {
+      } catch (error) {
         statusDiv.style.color = '#ef4444';
-        statusDiv.innerText = 'Error: ' + err.message;
+        statusDiv.innerText = 'Oops! There was a problem submitting your form.';
       }
     });
   </script>
