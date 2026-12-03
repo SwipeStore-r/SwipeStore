@@ -116,57 +116,48 @@
 
     <hr style="border: 0; border-top: 1px solid #334155; width: 100%;">
 
-    <!-- App Submission Section -->
+    <!-- Web App Submission Section -->
     <div class="form-card">
-      <h2>List Your App on SwipeStore</h2>
-      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Submit your app for review. Upload an icon file (up to 1 GB), and once approved, it will appear in SwipeStore!</p>
+      <h2>Publish a Web App on SwipeStore</h2>
+      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Submit your web app URL and icon (up to 1 GB). It will be automatically approved and published instantly!</p>
       
-      <form id="submission-form" action="https://formspree.io/f/xaejwoqd" method="POST">
+      <form id="webapp-form">
         <div class="form-group">
           <label>App Name</label>
-          <input type="text" name="appName" placeholder="e.g. MyAwesomeApp" required>
+          <input type="text" id="appName" placeholder="e.g. MyWebTool" required>
         </div>
         
         <div class="form-group">
           <label>Author / Developer Name</label>
-          <input type="text" name="appAuthor" placeholder="e.g. Jane Doe" required>
+          <input type="text" id="appAuthor" placeholder="e.g. Jane Doe" required>
         </div>
 
         <div class="form-group">
           <label>Short Description</label>
-          <input type="text" name="appDesc" placeholder="e.g. A fast productivity tool for developers." required>
+          <input type="text" id="appDesc" placeholder="e.g. A fast online utility." required>
+        </div>
+
+        <div class="form-group">
+          <label>Web App URL (https://...)</label>
+          <input type="url" id="appUrl" placeholder="e.g. https://mycooltool.com" required>
         </div>
 
         <div class="form-group">
           <label>App Icon Image (Max: 1 GB)</label>
           <input type="file" id="appIconFile" accept="image/*" required>
-          <!-- Hidden input that carries the image code into Formspree -->
-          <input type="hidden" name="appIcon" id="appIconData">
         </div>
 
-        <div class="form-group">
-          <label>GitHub Repository URL</label>
-          <input type="url" name="appRepo" placeholder="e.g. https://github.com/username/my-app" required>
-        </div>
-
-        <div class="form-group">
-          <label>Direct Binary Download URL (.exe / .deb)</label>
-          <input type="url" name="appDownload" placeholder="e.g. https://github.com/.../releases/download/.../Setup.exe" required>
-        </div>
-
-        <button type="submit" class="btn" style="width: 100%;">Submit App for Review</button>
+        <button type="submit" class="btn" style="width: 100%;">Publish Web App Instantly</button>
       </form>
       <div id="status-message"></div>
     </div>
   </div>
 
   <script>
-    const fileInput = document.getElementById('appIconFile');
-    const iconDataInput = document.getElementById('appIconData');
+    let base64Icon = "";
     const statusDiv = document.getElementById('status-message');
 
-    // Handle file selection and enforce max 1 GB limit validation
-    fileInput.addEventListener('change', function(e) {
+    document.getElementById('appIconFile').addEventListener('change', function(e) {
       const file = e.target.files[0];
       if (!file) return;
 
@@ -174,50 +165,57 @@
       if (file.size > maxSize) {
         statusDiv.style.color = '#ef4444';
         statusDiv.innerText = 'Error: File size exceeds the 1 GB limit.';
-        fileInput.value = '';
-        iconDataInput.value = '';
+        e.target.value = '';
+        base64Icon = "";
         return;
       }
 
       statusDiv.innerText = '';
       const reader = new FileReader();
-      reader.onload = function(uploadEvent) {
-        iconDataInput.value = uploadEvent.target.result; // Stores base64 string
+      reader.onload = function(event) {
+        base64Icon = event.target.result;
       };
       reader.readAsDataURL(file);
     });
 
-    const form = document.getElementById('submission-form');
-    form.addEventListener('submit', async function(e) {
+    document.getElementById('webapp-form').addEventListener('submit', async function(e) {
       e.preventDefault();
-      
-      if (!iconDataInput.value) {
+
+      if (!base64Icon) {
         statusDiv.style.color = '#ef4444';
-        statusDiv.innerText = 'Please upload a valid app icon image.';
+        statusDiv.innerText = 'Please select a valid app icon image.';
         return;
       }
 
       statusDiv.style.color = '#94a3b8';
-      statusDiv.innerText = 'Submitting app...';
+      statusDiv.innerText = 'Publishing web app...';
 
-      const data = new FormData(form);
+      const payload = {
+        name: document.getElementById('appName').value,
+        author: document.getElementById('appAuthor').value,
+        description: document.getElementById('appDesc').value,
+        url: document.getElementById('appUrl').value,
+        icon: base64Icon
+      };
+
       try {
-        const response = await fetch(form.action, {
+        const res = await fetch('/api/submit-webapp', {
           method: 'POST',
-          body: data,
-          headers: { 'Accept': 'application/json' }
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
         });
 
-        if (response.ok) {
+        if (res.ok) {
           statusDiv.style.color = '#22c55e';
-          statusDiv.innerText = 'This Request Will Be Reviewed';
-          form.reset();
+          statusDiv.innerText = 'Success! Your web app is now live on SwipeStore.';
+          document.getElementById('webapp-form').reset();
+          base64Icon = "";
         } else {
-          throw new Error('Submission failed.');
+          throw new Error('Publication failed.');
         }
-      } catch (error) {
+      } catch (err) {
         statusDiv.style.color = '#ef4444';
-        statusDiv.innerText = 'Oops! There was a problem submitting your form.';
+        statusDiv.innerText = 'Error: ' + err.message;
       }
     });
   </script>
