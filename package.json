@@ -10,7 +10,8 @@
     "dist:linux": "electron-builder --linux deb"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.39.0"
+    "@supabase/supabase-js": "^2.39.0",
+    "electron-updater": "^6.1.7"
   },
   "devDependencies": {
     "electron": "^28.0.0",
@@ -22,6 +23,13 @@
     "directories": {
       "output": "dist"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "SwipeStore-r",
+        "repo": "SwipeStore"
+      }
+    ],
     "win": {
       "target": ["nsis"]
     },
