@@ -1,0 +1,12 @@
+[
+  {
+    "id": "swipestore-official",
+    "name": "SwipeStore",
+    "author": "SwipeStore Team",
+    "description": "An EEA-compliant, open-source desktop marketplace.",
+    "category": "Marketplace",
+    "repoUrl": "https://github.com/SwipeStore-r/SwipeStore",
+    "downloadUrl": "https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/SwipeStore-Setup-1.0.0.exe",
+    "icon": ""
+  }
+]
