@@ -92,6 +92,10 @@
       color: white;
       box-sizing: border-box;
     }
+    input[type="file"] {
+      padding: 0.5rem;
+      cursor: pointer;
+    }
     #status-message {
       margin-top: 1rem;
       font-weight: 600;
@@ -115,7 +119,7 @@
     <!-- Web App Submission Section -->
     <div class="form-card">
       <h2>Publish a Web App on SwipeStore</h2>
-      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Submit your web app URL and icon link. It will be automatically approved and published instantly!</p>
+      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Submit your web app URL and icon image (Max: 3 MB). It will be automatically approved and published instantly!</p>
       
       <form id="webapp-form">
         <div class="form-group">
@@ -139,8 +143,8 @@
         </div>
 
         <div class="form-group">
-          <label>App Icon URL (https://.../icon.png)</label>
-          <input type="url" id="appIcon" placeholder="e.g. https://raw.githubusercontent.com/.../icon.png" required>
+          <label>App Icon Image (Max: 3 MB)</label>
+          <input type="file" id="appIconFile" accept="image/*" required>
         </div>
 
         <button type="submit" class="btn" style="width: 100%;">Publish Web App Instantly</button>
@@ -150,9 +154,39 @@
   </div>
 
   <script>
+    let base64Icon = "";
+    const statusDiv = document.getElementById('status-message');
+
+    document.getElementById('appIconFile').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const maxSize = 3 * 1024 * 1024; // 3 MB in bytes
+      if (file.size > maxSize) {
+        statusDiv.style.color = '#ef4444';
+        statusDiv.innerText = 'Error: Icon file size exceeds the 3 MB limit.';
+        e.target.value = '';
+        base64Icon = "";
+        return;
+      }
+
+      statusDiv.innerText = '';
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        base64Icon = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
     document.getElementById('webapp-form').addEventListener('submit', async function(e) {
       e.preventDefault();
-      const statusDiv = document.getElementById('status-message');
+
+      if (!base64Icon) {
+        statusDiv.style.color = '#ef4444';
+        statusDiv.innerText = 'Please select a valid app icon image under 3 MB.';
+        return;
+      }
+
       statusDiv.style.color = '#94a3b8';
       statusDiv.innerText = 'Publishing web app...';
 
@@ -161,7 +195,7 @@
         author: document.getElementById('appAuthor').value,
         description: document.getElementById('appDesc').value,
         url: document.getElementById('appUrl').value,
-        icon: document.getElementById('appIcon').value
+        icon: base64Icon
       };
 
       try {
@@ -175,6 +209,7 @@
           statusDiv.style.color = '#22c55e';
           statusDiv.innerText = 'Success! Your web app is now live on SwipeStore.';
           document.getElementById('webapp-form').reset();
+          base64Icon = "";
         } else {
           throw new Error('Publication failed.');
         }
