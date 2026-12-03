@@ -63,7 +63,6 @@
     .btn:hover {
       background-color: var(--accent-hover);
     }
-    /* Submission Form Box */
     .form-card {
       background-color: var(--card-bg);
       border: 1px solid #334155;
@@ -81,7 +80,7 @@
       color: var(--text-muted);
       margin-bottom: 0.4rem;
     }
-    input {
+    input, textarea {
       width: 100%;
       padding: 0.75rem;
       border-radius: 6px;
@@ -91,15 +90,8 @@
       box-sizing: border-box;
     }
     textarea {
-      width: 100%;
-      padding: 0.75rem;
-      border-radius: 6px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: white;
       font-family: monospace;
-      box-sizing: border-box;
-      height: 100px;
+      height: 120px;
       resize: none;
     }
   </style>
@@ -120,7 +112,7 @@
     <!-- App Submission Section -->
     <div class="form-card">
       <h2>List Your App on SwipeStore</h2>
-      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Fill out your app details below to generate your marketplace registration snippet, then submit it via GitHub!</p>
+      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Fill out your app details and upload an icon to generate your marketplace registration snippet!</p>
       
       <div class="form-group">
         <label>App Name</label>
@@ -138,12 +130,17 @@
       </div>
 
       <div class="form-group">
+        <label>App Icon Image (PNG / JPG)</label>
+        <input type="file" id="appIconFile" accept="image/*" onchange="handleImageUpload(event)">
+      </div>
+
+      <div class="form-group">
         <label>GitHub Repository URL</label>
         <input type="text" id="appRepo" placeholder="e.g. https://github.com/username/my-app" oninput="generateSnippet()">
       </div>
 
       <div class="form-group">
-        <label>Direct Binary Download URL (.exe / .deb / Release Asset)</label>
+        <label>Direct Binary Download URL (.exe / .deb)</label>
         <input type="text" id="appDownload" placeholder="e.g. https://github.com/username/my-app/releases/download/v1.0.0/Setup.exe" oninput="generateSnippet()">
       </div>
 
@@ -157,6 +154,20 @@
   </div>
 
   <script>
+    let uploadedIconData = "";
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(uploadEvent) {
+        uploadedIconData = uploadEvent.target.result;
+        generateSnippet();
+      };
+      reader.readAsDataURL(file);
+    }
+
     function generateSnippet() {
       const id = document.getElementById('appName').value.toLowerCase().replace(/[^a-z0-9]/g, '--') || 'app-id';
       const name = document.getElementById('appName').value || 'App Name';
@@ -171,6 +182,7 @@
         author: author,
         description: description,
         category: "Community",
+        icon: uploadedIconData || "https://via.placeholder.com/80",
         repoUrl: repoUrl,
         downloadUrl: downloadUrl
       };
@@ -178,7 +190,6 @@
       document.getElementById('outputJson').value = JSON.stringify(snippet, null, 2);
     }
 
-    // Initialize blank snippet
     generateSnippet();
   </script>
 </body>
