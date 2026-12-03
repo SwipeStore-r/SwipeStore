@@ -92,6 +92,10 @@
       color: white;
       box-sizing: border-box;
     }
+    input[type="file"] {
+      padding: 0.5rem;
+      cursor: pointer;
+    }
     #status-message {
       margin-top: 1rem;
       font-weight: 600;
@@ -115,7 +119,7 @@
     <!-- App Submission Section -->
     <div class="form-card">
       <h2>List Your App on SwipeStore</h2>
-      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Submit your app for review. Once approved, it will automatically appear in the SwipeStore marketplace!</p>
+      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Submit your app for review. Upload an icon file (up to 1 GB), and once approved, it will appear in SwipeStore!</p>
       
       <form id="submission-form" action="https://formspree.io/f/xaejwoqd" method="POST">
         <div class="form-group">
@@ -134,8 +138,10 @@
         </div>
 
         <div class="form-group">
-          <label>App Icon URL</label>
-          <input type="url" name="appIcon" placeholder="e.g. https://example.com/icon.png" required>
+          <label>App Icon Image (Max: 1 GB)</label>
+          <input type="file" id="appIconFile" accept="image/*" required>
+          <!-- Hidden input that carries the image code into Formspree -->
+          <input type="hidden" name="appIcon" id="appIconData">
         </div>
 
         <div class="form-group">
@@ -155,10 +161,42 @@
   </div>
 
   <script>
+    const fileInput = document.getElementById('appIconFile');
+    const iconDataInput = document.getElementById('appIconData');
+    const statusDiv = document.getElementById('status-message');
+
+    // Handle file selection and enforce max 1 GB limit validation
+    fileInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const maxSize = 1024 * 1024 * 1024; // 1 GB in bytes
+      if (file.size > maxSize) {
+        statusDiv.style.color = '#ef4444';
+        statusDiv.innerText = 'Error: File size exceeds the 1 GB limit.';
+        fileInput.value = '';
+        iconDataInput.value = '';
+        return;
+      }
+
+      statusDiv.innerText = '';
+      const reader = new FileReader();
+      reader.onload = function(uploadEvent) {
+        iconDataInput.value = uploadEvent.target.result; // Stores base64 string
+      };
+      reader.readAsDataURL(file);
+    });
+
     const form = document.getElementById('submission-form');
     form.addEventListener('submit', async function(e) {
       e.preventDefault();
-      const statusDiv = document.getElementById('status-message');
+      
+      if (!iconDataInput.value) {
+        statusDiv.style.color = '#ef4444';
+        statusDiv.innerText = 'Please upload a valid app icon image.';
+        return;
+      }
+
       statusDiv.style.color = '#94a3b8';
       statusDiv.innerText = 'Submitting app...';
 
