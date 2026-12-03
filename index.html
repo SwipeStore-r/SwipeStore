@@ -1,54 +1,185 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Download SwipeStore — Free EEA Desktop App Marketplace</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SwipeStore - EEA-Compliant Desktop Marketplace</title>
+  <link rel="icon" type="image/png" href="/assets/icon.png">
   <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-color: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
     body {
-      margin: 0; font-family: system-ui, -apple-system, sans-serif;
-      background: #050b1a; color: #f0f6ff; display: flex;
-      flex-direction: column; align-items: center; justify-content: center;
-      min-height: 100vh; text-align: center; padding: 24px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      text-align: center;
     }
-    .icon { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 12px 36px rgba(0, 200, 255, 0.35); object-fit: cover; background: #102047; }
-    h1 { font-size: 40px; margin: 20px 0 10px; }
-    p { max-width: 540px; color: #9fb7e6; line-height: 1.6; margin-bottom: 32px; }
-    .downloads { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+    .container {
+      max-width: 700px;
+      padding: 3rem 1rem;
+    }
+    .logo {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+    p {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      margin-bottom: 2rem;
+    }
+    .download-buttons {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 3rem;
+    }
     .btn {
-      padding: 14px 28px; border-radius: 12px; text-decoration: none; font-weight: 700;
-      font-size: 16px; transition: transform 0.15s ease; display: inline-block;
+      background-color: var(--accent);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: background-color 0.2s;
     }
-    .btn:hover { transform: translateY(-2px); }
-    .btn-primary { background: linear-gradient(135deg, #0066ff, #00c8ff); color: #fff; }
-    .btn-secondary { background: #0e1c40; color: #38e8ff; border: 1px solid #1e3a7a; }
-    .note { margin-top: 24px; font-size: 13px; color: #6c87bd; }
+    .btn:hover {
+      background-color: var(--accent-hover);
+    }
+    /* Submission Form Box */
+    .form-card {
+      background-color: var(--card-bg);
+      border: 1px solid #334155;
+      padding: 2rem;
+      border-radius: 12px;
+      text-align: left;
+      margin-top: 2rem;
+    }
+    .form-group {
+      margin-bottom: 1rem;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+    input {
+      width: 100%;
+      padding: 0.75rem;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: white;
+      box-sizing: border-box;
+    }
+    textarea {
+      width: 100%;
+      padding: 0.75rem;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: white;
+      font-family: monospace;
+      box-sizing: border-box;
+      height: 100px;
+      resize: none;
+    }
   </style>
 </head>
 <body>
-  <img src="assets/icon.png" alt="SwipeStore" class="icon" />
-  <h1>Get SwipeStore</h1>
-  <p>
-    The free, open desktop app marketplace for Windows and Debian/Ubuntu Linux. 
-    Powered by the EU Digital Markets Act (DMA) — zero sideloading, 100% free apps.
-  </p>
+  <div class="container">
+    <img src="/assets/icon.png" alt="SwipeStore Logo" class="logo">
+    <h1>SwipeStore</h1>
+    <p>An EEA-compliant, open-source desktop marketplace built for freedom and user choice.</p>
+    
+    <div class="download-buttons">
+      <a href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/SwipeStore-Setup-1.0.0.exe" class="btn">Download for Windows (.exe)</a>
+      <a href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/swipestore_1.0.0_amd64.deb" class="btn">Download for Linux (.deb)</a>
+    </div>
 
-  <div class="downloads">
-    <a id="win-btn" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/SwipeStore.Setup.1.0.0.exe" class="btn btn-primary">
-      Download for Windows (.exe)
-    </a>
-    <a id="linux-btn" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/swipestore_1.0.0_amd64.deb" class="btn btn-secondary">
-      Download for Linux (.deb)
-    </a>
+    <hr style="border: 0; border-top: 1px solid #334155; width: 100%;">
+
+    <!-- App Submission Section -->
+    <div class="form-card">
+      <h2>List Your App on SwipeStore</h2>
+      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Fill out your app details below to generate your marketplace registration snippet, then submit it via GitHub!</p>
+      
+      <div class="form-group">
+        <label>App Name</label>
+        <input type="text" id="appName" placeholder="e.g. MyAwesomeApp" oninput="generateSnippet()">
+      </div>
+      
+      <div class="form-group">
+        <label>Author / Developer Name</label>
+        <input type="text" id="appAuthor" placeholder="e.g. Jane Doe" oninput="generateSnippet()">
+      </div>
+
+      <div class="form-group">
+        <label>Short Description</label>
+        <input type="text" id="appDesc" placeholder="e.g. A fast productivity tool for developers." oninput="generateSnippet()">
+      </div>
+
+      <div class="form-group">
+        <label>GitHub Repository URL</label>
+        <input type="text" id="appRepo" placeholder="e.g. https://github.com/username/my-app" oninput="generateSnippet()">
+      </div>
+
+      <div class="form-group">
+        <label>Direct Binary Download URL (.exe / .deb / Release Asset)</label>
+        <input type="text" id="appDownload" placeholder="e.g. https://github.com/username/my-app/releases/download/v1.0.0/Setup.exe" oninput="generateSnippet()">
+      </div>
+
+      <div class="form-group">
+        <label>Generated JSON Snippet (Add this to apps.json via PR)</label>
+        <textarea id="outputJson" readonly></textarea>
+      </div>
+
+      <a href="https://github.com/SwipeStore-r/SwipeStore/blob/main/apps.json" target="_blank" class="btn" style="display: block; text-align: center;">Go to GitHub to Submit PR</a>
+    </div>
   </div>
 
-  <div class="note">Available exclusively in the 30 European Economic Area (EEA) countries.</div>
-
   <script>
-    if (navigator.userAgent.includes('Linux')) {
-      document.getElementById('linux-btn').className = 'btn btn-primary';
-      document.getElementById('win-btn').className = 'btn btn-secondary';
+    function generateSnippet() {
+      const id = document.getElementById('appName').value.toLowerCase().replace(/[^a-z0-9]/g, '--') || 'app-id';
+      const name = document.getElementById('appName').value || 'App Name';
+      const author = document.getElementById('appAuthor').value || 'Author';
+      const description = document.getElementById('appDesc').value || 'Description';
+      const repoUrl = document.getElementById('appRepo').value || 'https://github.com/...';
+      const downloadUrl = document.getElementById('appDownload').value || 'https://...';
+
+      const snippet = {
+        id: id,
+        name: name,
+        author: author,
+        description: description,
+        category: "Community",
+        repoUrl: repoUrl,
+        downloadUrl: downloadUrl
+      };
+
+      document.getElementById('outputJson').value = JSON.stringify(snippet, null, 2);
     }
+
+    // Initialize blank snippet
+    generateSnippet();
   </script>
 </body>
 </html>
