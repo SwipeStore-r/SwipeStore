@@ -3,183 +3,209 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SwipeStore - EEA-Compliant Desktop Marketplace</title>
+  <title>SwipeStore - Alternative Desktop Marketplace</title>
   <link rel="icon" type="image/png" href="/assets/icon.png">
   <style>
     :root {
-      --bg-color: #0f172a;
-      --card-bg: #1e293b;
-      --text-color: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
+      --alt-blue: #007AFF;
+      --alt-blue-hover: #0056b3;
+      --bg-dark: #000000;
+      --card-dark: #1c1c1e;
+      --input-bg: #2c2c2e;
+      --border-dark: #38383a;
+      --text-primary: #ffffff;
+      --text-secondary: #8e8e93;
     }
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--bg-color);
-      color: var(--text-color);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-primary);
       margin: 0;
       padding: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
-      text-align: center;
     }
     .container {
-      max-width: 700px;
-      padding: 3rem 1rem;
+      max-width: 680px;
+      width: 100%;
+      padding: 3rem 1.25rem;
+      box-sizing: border-box;
+    }
+    /* AltStore PAL Hero Banner */
+    .hero-banner {
+      background: linear-gradient(135deg, #007AFF 0%, #0040dd 100%);
+      border-radius: 24px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      margin-bottom: 2rem;
+      box-shadow: 0 12px 30px rgba(0, 122, 255, 0.25);
     }
     .logo {
-      width: 80px;
-      height: 80px;
+      width: 84px;
+      height: 84px;
+      border-radius: 20px;
       margin-bottom: 1rem;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+      background-color: #ffffff;
     }
-    h1 {
-      font-size: 2.5rem;
-      margin-bottom: 0.5rem;
+    .hero-banner h1 {
+      font-size: 2.25rem;
+      font-weight: 800;
+      margin: 0 0 0.5rem 0;
+      letter-spacing: -0.5px;
     }
-    p {
-      color: var(--text-muted);
-      font-size: 1.1rem;
-      margin-bottom: 2rem;
+    .hero-banner p {
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 1.05rem;
+      margin: 0 0 1.75rem 0;
+      line-height: 1.4;
     }
     .download-buttons {
       display: flex;
-      gap: 1rem;
+      gap: 0.75rem;
       justify-content: center;
       flex-wrap: wrap;
-      margin-bottom: 3rem;
     }
-    .btn {
-      background-color: var(--accent);
-      color: white;
-      padding: 0.75rem 1.5rem;
-      border-radius: 8px;
+    .btn-white {
+      background-color: #ffffff;
+      color: var(--alt-blue);
+      padding: 0.8rem 1.5rem;
+      border-radius: 999px;
       text-decoration: none;
-      font-weight: 600;
-      border: none;
-      cursor: pointer;
-      font-size: 1rem;
-      transition: background-color 0.2s;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: transform 0.15s, background-color 0.2s;
     }
-    .btn:hover {
-      background-color: var(--accent-hover);
+    .btn-white:hover {
+      background-color: #f2f2f7;
+      transform: translateY(-1px);
     }
-    .form-card {
-      background-color: var(--card-bg);
-      border: 1px solid #334155;
+    /* AltStore Card Container */
+    .card {
+      background-color: var(--card-dark);
+      border: 1px solid var(--border-dark);
       padding: 2rem;
-      border-radius: 12px;
+      border-radius: 22px;
       text-align: left;
-      margin-top: 2rem;
+    }
+    .card h2 {
+      margin: 0 0 0.4rem 0;
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    .card-subtitle {
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      margin: 0 0 1.5rem 0;
+      line-height: 1.4;
     }
     .form-group {
-      margin-bottom: 1rem;
+      margin-bottom: 1.1rem;
     }
     label {
       display: block;
-      font-size: 0.9rem;
-      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
       margin-bottom: 0.4rem;
     }
-    input {
+    input, select {
       width: 100%;
-      padding: 0.75rem;
-      border-radius: 6px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: white;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-dark);
+      background: var(--input-bg);
+      color: var(--text-primary);
+      font-size: 0.95rem;
       box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.2s;
     }
-    input[type="file"] {
-      padding: 0.5rem;
+    input:focus, select:focus {
+      border-color: var(--alt-blue);
+    }
+    .btn-blue {
+      background-color: var(--alt-blue);
+      color: white;
+      padding: 0.9rem 1.5rem;
+      border-radius: 999px;
+      font-weight: 700;
+      border: none;
       cursor: pointer;
+      font-size: 1rem;
+      width: 100%;
+      margin-top: 0.5rem;
+      transition: background-color 0.2s;
     }
-    #status-message {
-      margin-top: 1rem;
-      font-weight: 600;
-      text-align: center;
+    .btn-blue:hover {
+      background-color: var(--alt-blue-hover);
+    }
+    .helper-text {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 0.35rem;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <img src="/assets/icon.png" alt="SwipeStore Logo" class="logo">
-    <h1>SwipeStore</h1>
-    <p>An EEA-compliant, open-source desktop marketplace built for freedom and user choice.</p>
-    
-    <div class="download-buttons">
-      <a href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/SwipeStore-Setup-1.0.0.exe" class="btn">Download for Windows (.exe)</a>
-      <a href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/swipestore_1.0.0_amd64.deb" class="btn">Download for Linux (.deb)</a>
+    <!-- AltStore PAL Style Hero -->
+    <div class="hero-banner">
+      <img src="/assets/icon.png" alt="SwipeStore Logo" class="logo">
+      <h1>SwipeStore</h1>
+      <p>An EEA-compliant, open-source desktop marketplace built for freedom and user choice.</p>
+      
+      <div class="download-buttons">
+        <a href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/SwipeStore-Setup-1.0.0.exe" class="btn-white">Download for Windows (.exe)</a>
+        <a href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/swipestore_1.0.0_amd64.deb" class="btn-white">Download for Linux (.deb)</a>
+      </div>
     </div>
 
-    <hr style="border: 0; border-top: 1px solid #334155; width: 100%;">
-
-    <!-- Token-Free Web App Submission Form -->
-    <div class="form-card">
-      <h2>Submit a Web App to SwipeStore</h2>
-      <p style="font-size: 0.95rem; margin-bottom: 1.5rem;">Submit your web app details and icon image (Max: 3 MB). You will be notified via email upon submission!</p>
+    <!-- Submission Card -->
+    <div class="card">
+      <h2>Submit an App to SwipeStore</h2>
+      <p class="card-subtitle">Submit your web app or desktop release. Submissions are sent directly for review without requiring tokens or accounts.</p>
       
-      <form id="webapp-form" action="https://formspree.io/f/xaejwoqd" method="POST">
+      <form action="https://formspree.io/f/xaejwoqd" method="POST">
+        <div class="form-group">
+          <label>App Type</label>
+          <select name="appType" required>
+            <option value="Web App">Web App (Runs inside SwipeStore)</option>
+            <option value="Desktop App">Desktop App (.exe / .deb)</option>
+          </select>
+        </div>
+
         <div class="form-group">
           <label>App Name</label>
-          <input type="text" name="appName" placeholder="e.g. MyWebTool" required>
+          <input type="text" name="appName" placeholder="e.g. Knits" required>
         </div>
         
         <div class="form-group">
           <label>Author / Developer Name</label>
-          <input type="text" name="appAuthor" placeholder="e.g. Jane Doe" required>
+          <input type="text" name="appAuthor" placeholder="e.g. Knits AB" required>
         </div>
 
         <div class="form-group">
           <label>Short Description</label>
-          <input type="text" name="appDesc" placeholder="e.g. A fast online utility." required>
+          <input type="text" name="appDesc" placeholder="e.g. A new OS as an app!" required>
         </div>
 
         <div class="form-group">
-          <label>Web App URL (https://...)</label>
-          <input type="url" name="appUrl" placeholder="e.g. https://mycooltool.com" required>
+          <label>App URL or Download Link (https://...)</label>
+          <input type="url" name="appUrl" placeholder="e.g. https://knits-nine.vercel.app/appers" required>
         </div>
 
         <div class="form-group">
-          <label>App Icon Image (Max: 3 MB)</label>
-          <input type="file" id="appIconFile" accept="image/*" required>
-          <!-- Hidden input holding the base64 string for Formspree email -->
-          <input type="hidden" name="appIcon" id="appIconData">
+          <label>App Icon URL (https://...)</label>
+          <input type="url" name="appIconUrl" placeholder="e.g. https://knits-nine.vercel.app/icon.png" required>
+          <div class="helper-text">Paste a direct link to your PNG or JPG icon so it loads cleanly in the store.</div>
         </div>
 
-        <button type="submit" class="btn" style="width: 100%;">Submit Web App</button>
+        <button type="submit" class="btn-blue">Submit to SwipeStore</button>
       </form>
-      <div id="status-message"></div>
     </div>
   </div>
-
-  <script>
-    const fileInput = document.getElementById('appIconFile');
-    const iconDataInput = document.getElementById('appIconData');
-    const statusDiv = document.getElementById('status-message');
-
-    fileInput.addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const maxSize = 3 * 1024 * 1024; // 3 MB limit
-      if (file.size > maxSize) {
-        statusDiv.style.color = '#ef4444';
-        statusDiv.innerText = 'Error: Icon file size exceeds the 3 MB limit.';
-        fileInput.value = '';
-        iconDataInput.value = '';
-        return;
-      }
-
-      statusDiv.innerText = '';
-      const reader = new FileReader();
-      reader.onload = function(event) {
-        iconDataInput.value = event.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-  </script>
 </body>
 </html>
