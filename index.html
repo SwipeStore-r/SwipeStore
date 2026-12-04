@@ -33,7 +33,6 @@
       padding: 3rem 1.25rem;
       box-sizing: border-box;
     }
-    /* AltStore PAL Hero Banner */
     .hero-banner {
       background: linear-gradient(135deg, #007AFF 0%, #0040dd 100%);
       border-radius: 24px;
@@ -82,7 +81,6 @@
       background-color: #f2f2f7;
       transform: translateY(-1px);
     }
-    /* AltStore Card Container */
     .card {
       background-color: var(--card-dark);
       border: 1px solid var(--border-dark);
@@ -123,6 +121,10 @@
       outline: none;
       transition: border-color 0.2s;
     }
+    input[type="file"] {
+      padding: 0.65rem;
+      cursor: pointer;
+    }
     input:focus, select:focus {
       border-color: var(--alt-blue);
     }
@@ -142,10 +144,23 @@
     .btn-blue:hover {
       background-color: var(--alt-blue-hover);
     }
-    .helper-text {
-      font-size: 0.8rem;
+    .icon-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 0.5rem;
+    }
+    #iconPreview {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      display: none;
+      border: 1px solid var(--border-dark);
+    }
+    #fileStatus {
+      font-size: 0.82rem;
       color: var(--text-secondary);
-      margin-top: 0.35rem;
     }
   </style>
 </head>
@@ -166,9 +181,9 @@
     <!-- Submission Card -->
     <div class="card">
       <h2>Submit an App to SwipeStore</h2>
-      <p class="card-subtitle">Submit your web app or desktop release. Submissions are sent directly for review without requiring tokens or accounts.</p>
+      <p class="card-subtitle">Pick an icon image (up to 3 MB) and fill in your app details. Submissions go straight to review without tokens or accounts.</p>
       
-      <form action="https://formspree.io/f/xaejwoqd" method="POST">
+      <form id="submitForm" action="https://formspree.io/f/xaejwoqd" method="POST">
         <div class="form-group">
           <label>App Type</label>
           <select name="appType" required>
@@ -198,14 +213,69 @@
         </div>
 
         <div class="form-group">
-          <label>App Icon URL (https://...)</label>
-          <input type="url" name="appIconUrl" placeholder="e.g. https://knits-nine.vercel.app/icon.png" required>
-          <div class="helper-text">Paste a direct link to your PNG or JPG icon so it loads cleanly in the store.</div>
+          <label>App Icon Image (Max: 3 MB)</label>
+          <input type="file" id="appIconFile" accept="image/*" required>
+          <input type="hidden" name="appIconBase64" id="appIconData">
+          <div class="icon-preview-row">
+            <img id="iconPreview" alt="Icon Preview">
+            <span id="fileStatus">Select a PNG or JPG image</span>
+          </div>
         </div>
 
-        <button type="submit" class="btn-blue">Submit to SwipeStore</button>
+        <button type="submit" class="btn-blue" id="submitBtn">Submit to SwipeStore</button>
       </form>
     </div>
   </div>
+
+  <script>
+    const fileInput = document.getElementById('appIconFile');
+    const iconDataInput = document.getElementById('appIconData');
+    const iconPreview = document.getElementById('iconPreview');
+    const fileStatus = document.getElementById('fileStatus');
+    const submitBtn = document.getElementById('submitBtn');
+
+    fileInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const maxSize = 3 * 1024 * 1024; // 3 MB limit
+      if (file.size > maxSize) {
+        fileStatus.style.color = '#ff453a';
+        fileStatus.innerText = 'File exceeds 3 MB limit. Please pick a smaller image.';
+        fileInput.value = '';
+        iconDataInput.value = '';
+        iconPreview.style.display = 'none';
+        return;
+      }
+
+      fileStatus.style.color = '#8e8e93';
+      fileStatus.innerText = 'Optimizing icon...';
+      submitBtn.disabled = true;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          // Resize to 128x128 so Formspree always accepts the payload
+          const canvas = document.createElement('canvas');
+          canvas.width = 128;
+          canvas.height = 128;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 128, 128);
+
+          const compressedDataUrl = canvas.toDataURL('image/png');
+          iconDataInput.value = compressedDataUrl;
+          iconPreview.src = compressedDataUrl;
+          iconPreview.style.display = 'block';
+
+          fileStatus.style.color = '#30d158';
+          fileStatus.innerText = 'Icon ready!';
+          submitBtn.disabled = false;
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  </script>
 </body>
 </html>
