@@ -83,7 +83,8 @@
       height: 56px;
       border-radius: 12px;
       object-fit: cover;
-      background: #eee;
+      background: #f0f0f2;
+      flex-shrink: 0;
     }
 
     .app-info h3 {
@@ -163,10 +164,25 @@
   </div>
 
   <script>
+    function getFallbackIcon(name) {
+      const letter = (name || 'A').charAt(0).toUpperCase();
+      return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" rx="12" fill="%230071e3"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="white" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="24" font-weight="bold">${letter}</text></svg>`;
+    }
+
+    function handleImageCheck(img, name) {
+      // Automatically catch broken images OR tiny 1x1 tracking/placeholder pixels
+      if (!img.complete || img.naturalWidth <= 2 || img.naturalHeight <= 2) {
+        img.onerror = null;
+        img.onload = null;
+        img.src = getFallbackIcon(name);
+      }
+    }
+
     async function loadApps() {
       const catalogEl = document.getElementById('catalog');
       try {
-        const response = await fetch('https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/apps.json');
+        // Cache-busting query (?t=...) ensures Electron always fetches the newest apps.json
+        const response = await fetch('https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/apps.json?t=' + Date.now());
         if (!response.ok) throw new Error('Failed to load apps catalog');
         
         const apps = await response.json();
@@ -176,24 +192,35 @@
           return;
         }
 
-        catalogEl.innerHTML = apps.map(app => `
-          <div class="app-card">
-            <div>
-              <div class="app-header">
-                <img src="${app.icon || 'assets/icon.png'}" class="app-icon" alt="${app.name}">
-                <div class="app-info">
-                  <h3>${app.name}</h3>
-                  <div class="app-author">${app.author}</div>
+        catalogEl.innerHTML = apps.map(app => {
+          const safeName = (app.name || 'App').replace(/'/g, "\\'");
+          const iconSrc = app.icon && app.icon.trim() !== '' ? app.icon : getFallbackIcon(app.name);
+          
+          return `
+            <div class="app-card">
+              <div>
+                <div class="app-header">
+                  <img 
+                    src="${iconSrc}" 
+                    class="app-icon" 
+                    alt="${app.name}"
+                    onload="handleImageCheck(this, '${safeName}')"
+                    onerror="this.onerror=null; this.src=getFallbackIcon('${safeName}')"
+                  >
+                  <div class="app-info">
+                    <h3>${app.name}</h3>
+                    <div class="app-author">${app.author}</div>
+                  </div>
                 </div>
+                <div class="app-desc">${app.description}</div>
               </div>
-              <div class="app-desc">${app.description}</div>
+              <div class="app-footer">
+                <span class="app-type">${app.type || 'Web App'}</span>
+                <a href="${app.url}" target="_blank" class="get-btn">GET</a>
+              </div>
             </div>
-            <div class="app-footer">
-              <span class="app-type">${app.type || 'Web App'}</span>
-              <a href="${app.url}" target="_blank" class="get-btn">GET</a>
-            </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
 
       } catch (err) {
         console.error(err);
