@@ -12,6 +12,8 @@
             --text: #f5f5f7;
             --text-secondary: #86868b;
             --border: #333336;
+            --danger: #ff3b30;
+            --success: #34c759;
         }
 
         body {
@@ -45,7 +47,7 @@
         .hero {
             text-align: center;
             max-width: 700px;
-            padding: 80px 20px 40px;
+            padding: 70px 20px 30px;
         }
 
         h1 {
@@ -59,7 +61,7 @@
         }
 
         p {
-            font-size: 19px;
+            font-size: 18px;
             color: var(--text-secondary);
             line-height: 1.5;
             margin: 0 0 32px 0;
@@ -70,7 +72,7 @@
             color: white;
             border: none;
             font-weight: 600;
-            font-size: 16px;
+            font-size: 15px;
             padding: 12px 28px;
             border-radius: 30px;
             cursor: pointer;
@@ -83,32 +85,101 @@
             opacity: 0.9;
         }
 
-        .features {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 24px;
-            max-width: 900px;
+        /* Submit App Section */
+        .submit-section {
             width: 100%;
-            padding: 40px 20px 80px;
+            max-width: 600px;
+            padding: 20px 20px 80px;
             box-sizing: border-box;
         }
 
-        .feature-card {
+        .form-card {
             background: var(--card-bg);
             border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 28px;
+            border-radius: 24px;
+            padding: 32px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            text-align: left;
         }
 
-        .feature-card h3 {
-            margin: 0 0 8px 0;
-            font-size: 18px;
+        .form-card h2 {
+            margin-top: 0;
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 8px;
         }
 
-        .feature-card p {
-            margin: 0;
+        .form-card p {
             font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
             color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        input[type="text"],
+        input[type="url"],
+        input[type="file"] {
+            width: 100%;
+            padding: 12px 16px;
+            background: #2c2c2e;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 14px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus,
+        input[type="url"]:focus {
+            border-color: var(--primary);
+        }
+
+        input[type="file"] {
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            font-weight: 600;
+            font-size: 15px;
+            padding: 14px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            margin-top: 10px;
+        }
+
+        .submit-btn:hover {
+            opacity: 0.9;
+        }
+
+        #feedback-msg {
+            margin-top: 16px;
+            font-size: 14px;
+            text-align: center;
+            font-weight: 500;
         }
     </style>
 </head>
@@ -116,28 +187,70 @@
 
     <header>
         <div class="logo">SwipeStore</div>
+        <a href="#submit" class="cta-btn" style="padding: 8px 18px; font-size: 13px;">Submit App</a>
     </header>
 
     <div class="hero">
         <h1>Apps without limits.</h1>
-        <p>Discover and install decentralized desktop & web apps directly to your system with a seamless, native experience.</p>
-        <a href="#download" class="cta-btn" onclick="alert('SwipeStore desktop client coming soon!')">Download Store</a>
+        <p>Discover and install decentralized desktop & web apps directly to your system with a seamless experience.</p>
+        <a href="#submit" class="cta-btn">Submit Your App</a>
     </div>
 
-    <div class="features">
-        <div class="feature-card">
-            <h3>AltStore Style UI</h3>
-            <p>Clean, modern interface inspired by native design systems for effortless navigation.</p>
-        </div>
-        <div class="feature-card">
-            <h3>Native Shortcuts</h3>
-            <p>Instantly integrates with your environment via local desktop application runners.</p>
-        </div>
-        <div class="feature-card">
-            <h3>Decentralized Catalog</h3>
-            <p>Powered dynamically by open repositories so you always get the latest releases.</p>
+    <!-- SUBMIT APP FORM WITH 3MB LIMIT CHECK -->
+    <div class="submit-section" id="submit">
+        <div class="form-card">
+            <h2>Submit an App to SwipeStore</h2>
+            <p>Publish your decentralized app to the global catalog. Icons and bundle archives must be under 3 MB.</p>
+            
+            <form id="app-submit-form" onsubmit="handleSubmit(event)">
+                <div class="form-group">
+                    <label for="appName">App Name</label>
+                    <input type="text" id="appName" placeholder="e.g. My Decentralized Tool" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="appDesc">Short Description</label>
+                    <input type="text" id="appDesc" placeholder="e.g. A secure client for peer-to-peer sharing." required>
+                </div>
+
+                <div class="form-group">
+                    <label for="appUrl">App / Repository URL</label>
+                    <input type="url" id="appUrl" placeholder="https://github.com/username/my-app" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="appIcon">App Icon / Package File (Max 3 MB)</label>
+                    <input type="file" id="appIcon" accept="image/*,.zip,.tar.gz" required>
+                    <div class="hint">Strict limit: File size must not exceed 3 MB.</div>
+                </div>
+
+                <button type="submit" class="submit-btn">Submit to Catalog</button>
+                <div id="feedback-msg"></div>
+            </form>
         </div>
     </div>
+
+    <script>
+        function handleSubmit(event) {
+            event.preventDefault();
+            const fileInput = document.getElementById('appIcon');
+            const feedback = document.getElementById('feedback-msg');
+            
+            if (fileInput.files.length > 0) {
+                const fileSizeMB = fileInput.files[0].size / (1024 * 1024);
+                
+                if (fileSizeMB > 3) {
+                    feedback.style.color = 'var(--danger)';
+                    feedback.innerText = `Error: File size is ${fileSizeMB.toFixed(2)} MB. Maximum allowed size is 3 MB.`;
+                    return;
+                }
+            }
+
+            feedback.style.color = 'var(--success)';
+            feedback.innerText = 'Success! Your app has been submitted for review.';
+            document.getElementById('app-submit-form').reset();
+        }
+    </script>
 
 </body>
 </html>
