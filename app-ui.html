@@ -166,7 +166,6 @@
     async function loadApps() {
       const catalogEl = document.getElementById('catalog');
       try {
-        // Fetches directly from your remote GitHub apps.json catalog
         const response = await fetch('https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/apps.json');
         if (!response.ok) throw new Error('Failed to load apps catalog');
         
