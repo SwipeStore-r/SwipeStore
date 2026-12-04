@@ -54,13 +54,6 @@
             padding: 0 24px 90px;
         }
 
-        .section-title {
-            font-size: 20px;
-            font-weight: 600;
-            margin: 20px 0 12px;
-            letter-spacing: -0.01em;
-        }
-
         .app-list {
             display: flex;
             flex-direction: column;
@@ -75,7 +68,6 @@
             align-items: center;
             justify-content: space-between;
             box-shadow: 0 4px 16px rgba(0,0,0,0.04);
-            transition: transform 0.2s ease;
         }
 
         .app-info {
@@ -88,7 +80,7 @@
             width: 60px;
             height: 60px;
             border-radius: 14px;
-            background: #eee;
+            background: linear-gradient(135deg, #ff9500, #ff2d55);
             object-fit: cover;
             box-shadow: 0 2px 8px rgba(0,0,0,0.08);
         }
@@ -105,12 +97,6 @@
             color: var(--text-secondary);
             max-width: 240px;
             line-height: 1.4;
-        }
-
-        .action-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
         }
 
         .btn {
@@ -138,6 +124,68 @@
             background-color: #ffe1df;
         }
 
+        /* Modal Overlay for Local Install Consent */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 24px;
+            width: 380px;
+            text-align: center;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.2);
+        }
+
+        .modal-card h3 {
+            font-size: 18px;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .modal-card p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+            margin-bottom: 20px;
+        }
+
+        .modal-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-btns button {
+            flex: 1;
+            padding: 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 13px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-allow {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-deny {
+            background: #f0f0f2;
+            color: var(--text);
+        }
+
         /* Bottom Tab Bar */
         .tab-bar {
             position: fixed;
@@ -147,12 +195,10 @@
             height: 68px;
             background: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(25px);
-            -webkit-backdrop-filter: blur(25px);
             border-top: 1px solid var(--border);
             display: flex;
             justify-content: space-around;
             align-items: center;
-            padding-bottom: env(safe-area-inset-bottom);
             z-index: 100;
         }
 
@@ -168,15 +214,10 @@
             gap: 5px;
             cursor: pointer;
             padding: 8px 24px;
-            transition: color 0.2s;
         }
 
         .tab-item.active {
             color: var(--primary);
-        }
-
-        .tab-icon {
-            font-size: 20px;
         }
 
         .view {
@@ -190,6 +231,18 @@
 </head>
 <body>
 
+    <!-- PERMISSION MODAL ON LAUNCH -->
+    <div id="permission-modal" class="modal-overlay">
+        <div class="modal-card">
+            <h3>"SwipeStore" Would Like to Install Apps Locally</h3>
+            <p>Allowing this lets SwipeStore create desktop launchers and save app icons directly to your computer when you click GET.</p>
+            <div class="modal-btns">
+                <button class="btn-deny" onclick="closeModal()">Don't Allow</button>
+                <button class="btn-allow" onclick="closeModal()">Allow</button>
+            </div>
+        </div>
+    </div>
+
     <header id="header-title">
         <h1>Browse</h1>
         <div class="subtitle">Discover decentralized desktop & web apps</div>
@@ -199,7 +252,17 @@
         <!-- BROWSE VIEW -->
         <div id="view-browse" class="view active">
             <div id="catalog" class="app-list">
-                <p style="color: var(--text-secondary);">Loading apps catalog...</p>
+                <!-- Knits & Crafts / Local Store Item -->
+                <div class="app-card">
+                    <div class="app-info">
+                        <div class="app-icon"></div>
+                        <div class="app-details">
+                            <h3>Knits & Crafts</h3>
+                            <p>Handmade pattern generator & peer-to-peer marketplace client.</p>
+                        </div>
+                    </div>
+                    <button class="btn" onclick="installApp('knits-crafts', 'Knits & Crafts')">GET</button>
+                </div>
             </div>
         </div>
 
@@ -223,21 +286,25 @@
     <!-- TAB BAR -->
     <nav class="tab-bar">
         <button class="tab-item active" onclick="switchTab('browse', this)">
-            <span class="tab-icon">✨</span>
+            <span>✨</span>
             <span>Browse</span>
         </button>
         <button class="tab-item" onclick="switchTab('my-apps', this)">
-            <span class="tab-icon">📦</span>
+            <span>📦</span>
             <span>My Apps</span>
         </button>
         <button class="tab-item" onclick="switchTab('settings', this)">
-            <span class="tab-icon">⚙️</span>
+            <span>⚙️</span>
             <span>Settings</span>
         </button>
     </nav>
 
     <script>
         const { ipcRenderer } = require('electron');
+
+        function closeModal() {
+            document.getElementById('permission-modal').style.display = 'none';
+        }
 
         function switchTab(tabName, element) {
             document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -262,24 +329,6 @@
             }
         }
 
-        // Load catalog apps
-        setTimeout(() => {
-            document.getElementById('catalog').innerHTML = `
-                <div class="app-card">
-                    <div class="app-info">
-                        <div class="app-icon" style="background: linear-gradient(135deg, #0071e3, #4589ff);"></div>
-                        <div class="app-details">
-                            <h3>Swipe Client</h3>
-                            <p>Official sample decentralized client app for SwipeStore.</p>
-                        </div>
-                    </div>
-                    <div class="action-group">
-                        <button class="btn" onclick="installApp('swipe-client', 'Swipe Client')">GET</button>
-                    </div>
-                </div>
-            `;
-        }, 300);
-
         async function installApp(id, name) {
             const res = await ipcRenderer.invoke('install-local-app', { id, name });
             if (res.success) {
@@ -303,15 +352,13 @@
             document.getElementById('installed-list').innerHTML = `
                 <div class="app-card">
                     <div class="app-info">
-                        <div class="app-icon" style="background: linear-gradient(135deg, #34c759, #30b0c7);"></div>
+                        <div class="app-icon" style="background: linear-gradient(135deg, #ff9500, #ff2d55);"></div>
                         <div class="app-details">
-                            <h3>Swipe Client</h3>
+                            <h3>Knits & Crafts</h3>
                             <p>Installed locally via .desktop shortcut.</p>
                         </div>
                     </div>
-                    <div class="action-group">
-                        <button class="btn btn-danger" onclick="uninstallApp('swipe-client', 'Swipe Client')">UNINSTALL</button>
-                    </div>
+                    <button class="btn btn-danger" onclick="uninstallApp('knits-crafts', 'Knits & Crafts')">UNINSTALL</button>
                 </div>
             `;
         }
