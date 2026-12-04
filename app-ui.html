@@ -13,6 +13,7 @@
             --text-secondary: #86868b;
             --border: #d2d2d7;
             --danger: #ff3b30;
+            --success: #34c759;
         }
 
         body {
@@ -236,6 +237,8 @@
     </nav>
 
     <script>
+        const { ipcRenderer } = require('electron');
+
         function switchTab(tabName, element) {
             document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
             document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
@@ -259,7 +262,7 @@
             }
         }
 
-        // Mock app catalog loader (connects to your backend/apps.json logic)
+        // Load catalog apps
         setTimeout(() => {
             document.getElementById('catalog').innerHTML = `
                 <div class="app-card">
@@ -271,14 +274,32 @@
                         </div>
                     </div>
                     <div class="action-group">
-                        <button class="btn" onclick="alert('App installation initiated!')">GET</button>
+                        <button class="btn" onclick="installApp('swipe-client', 'Swipe Client')">GET</button>
                     </div>
                 </div>
             `;
         }, 300);
 
+        async function installApp(id, name) {
+            const res = await ipcRenderer.invoke('install-local-app', { id, name });
+            if (res.success) {
+                alert(`${name} successfully installed as a local desktop app!`);
+            } else {
+                alert(`Installation failed: ${res.error}`);
+            }
+        }
+
+        async function uninstallApp(id, name) {
+            const res = await ipcRenderer.invoke('uninstall-local-app', id);
+            if (res.success) {
+                alert(`${name} was uninstalled.`);
+                loadInstalledApps();
+            } else {
+                alert(`Uninstallation failed: ${res.error}`);
+            }
+        }
+
         function loadInstalledApps() {
-            // Placeholder for installed apps view
             document.getElementById('installed-list').innerHTML = `
                 <div class="app-card">
                     <div class="app-info">
@@ -289,7 +310,7 @@
                         </div>
                     </div>
                     <div class="action-group">
-                        <button class="btn btn-danger" onclick="alert('Uninstall triggered')">UNINSTALL</button>
+                        <button class="btn btn-danger" onclick="uninstallApp('swipe-client', 'Swipe Client')">UNINSTALL</button>
                     </div>
                 </div>
             `;
