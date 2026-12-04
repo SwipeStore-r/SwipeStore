@@ -1,281 +1,187 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SwipeStore - Alternative Desktop Marketplace</title>
-  <link rel="icon" type="image/png" href="/assets/icon.png">
-  <style>
-    :root {
-      --alt-blue: #007AFF;
-      --alt-blue-hover: #0056b3;
-      --bg-dark: #000000;
-      --card-dark: #1c1c1e;
-      --input-bg: #2c2c2e;
-      --border-dark: #38383a;
-      --text-primary: #ffffff;
-      --text-secondary: #8e8e93;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg-dark);
-      color: var(--text-primary);
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-    }
-    .container {
-      max-width: 680px;
-      width: 100%;
-      padding: 3rem 1.25rem;
-      box-sizing: border-box;
-    }
-    .hero-banner {
-      background: linear-gradient(135deg, #007AFF 0%, #0040dd 100%);
-      border-radius: 24px;
-      padding: 2.5rem 2rem;
-      text-align: center;
-      margin-bottom: 2rem;
-      box-shadow: 0 12px 30px rgba(0, 122, 255, 0.25);
-    }
-    .logo {
-      width: 84px;
-      height: 84px;
-      border-radius: 20px;
-      margin-bottom: 1rem;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
-      background-color: #ffffff;
-    }
-    .hero-banner h1 {
-      font-size: 2.25rem;
-      font-weight: 800;
-      margin: 0 0 0.5rem 0;
-      letter-spacing: -0.5px;
-    }
-    .hero-banner p {
-      color: rgba(255, 255, 255, 0.9);
-      font-size: 1.05rem;
-      margin: 0 0 1.75rem 0;
-      line-height: 1.4;
-    }
-    .download-buttons {
-      display: flex;
-      gap: 0.75rem;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-    .btn-white {
-      background-color: #ffffff;
-      color: var(--alt-blue);
-      padding: 0.8rem 1.5rem;
-      border-radius: 999px;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 0.95rem;
-      transition: transform 0.15s, background-color 0.2s;
-    }
-    .btn-white:hover {
-      background-color: #f2f2f7;
-      transform: translateY(-1px);
-    }
-    .card {
-      background-color: var(--card-dark);
-      border: 1px solid var(--border-dark);
-      padding: 2rem;
-      border-radius: 22px;
-      text-align: left;
-    }
-    .card h2 {
-      margin: 0 0 0.4rem 0;
-      font-size: 1.4rem;
-      font-weight: 700;
-    }
-    .card-subtitle {
-      color: var(--text-secondary);
-      font-size: 0.92rem;
-      margin: 0 0 1.5rem 0;
-      line-height: 1.4;
-    }
-    .form-group {
-      margin-bottom: 1.1rem;
-    }
-    label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-      margin-bottom: 0.4rem;
-    }
-    input, select {
-      width: 100%;
-      padding: 0.8rem 1rem;
-      border-radius: 12px;
-      border: 1px solid var(--border-dark);
-      background: var(--input-bg);
-      color: var(--text-primary);
-      font-size: 0.95rem;
-      box-sizing: border-box;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    input[type="file"] {
-      padding: 0.65rem;
-      cursor: pointer;
-    }
-    input:focus, select:focus {
-      border-color: var(--alt-blue);
-    }
-    .btn-blue {
-      background-color: var(--alt-blue);
-      color: white;
-      padding: 0.9rem 1.5rem;
-      border-radius: 999px;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-      font-size: 1rem;
-      width: 100%;
-      margin-top: 0.5rem;
-      transition: background-color 0.2s;
-    }
-    .btn-blue:hover {
-      background-color: var(--alt-blue-hover);
-    }
-    .icon-preview-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 0.5rem;
-    }
-    #iconPreview {
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
-      object-fit: cover;
-      display: none;
-      border: 1px solid var(--border-dark);
-    }
-    #fileStatus {
-      font-size: 0.82rem;
-      color: var(--text-secondary);
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwipeStore</title>
+    <style>
+        :root {
+            --primary: #0071e3;
+            --bg: #f5f5f7;
+            --card-bg: #ffffff;
+            --text: #1d1d1f;
+            --text-secondary: #86868b;
+            --border: #d2d2d7;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            padding: 20px 24px 10px;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: -0.015em;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 24px 80px;
+        }
+
+        .app-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .app-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
+
+        .app-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .app-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            background: #eee;
+            object-fit: cover;
+        }
+
+        .app-details h3 {
+            margin: 0 0 4px 0;
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .app-details p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .get-btn {
+            background-color: var(--bg);
+            color: var(--primary);
+            border: none;
+            font-weight: 600;
+            font-size: 14px;
+            padding: 6px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .get-btn:hover {
+            background-color: #e8e8ed;
+        }
+
+        /* Bottom Tab Bar */
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .tab-item {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+
+        .tab-item.active {
+            color: var(--primary);
+        }
+    </style>
 </head>
 <body>
-  <div class="container">
-    <!-- AltStore PAL Style Hero -->
-    <div class="hero-banner">
-      <img src="/assets/icon.png" alt="SwipeStore Logo" class="logo">
-      <h1>SwipeStore</h1>
-      <p>An EEA-compliant, open-source desktop marketplace built for freedom and user choice.</p>
-      
-      <div class="download-buttons">
-        <a href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/SwipeStore-Setup-1.0.0.exe" class="btn-white">Download for Windows (.exe)</a>
-        <a href="https://github.com/SwipeStore-r/SwipeStore/releases/latest/download/swipestore_1.0.0_amd64.deb" class="btn-white">Download for Linux (.deb)</a>
-      </div>
+
+    <header>
+        <h1>Browse</h1>
+        <div class="subtitle">Discover decentralized desktop & web apps</div>
+    </header>
+
+    <div class="container">
+        <div id="catalog" class="app-list">
+            <p>Loading apps catalog...</p>
+        </div>
     </div>
 
-    <!-- Submission Card -->
-    <div class="card">
-      <h2>Submit an App to SwipeStore</h2>
-      <p class="card-subtitle">Pick an icon image (up to 3 MB) and fill in your app details. Submissions go straight to review without tokens or accounts.</p>
-      
-      <form id="submitForm" action="https://formspree.io/f/xaejwoqd" method="POST">
-        <div class="form-group">
-          <label>App Type</label>
-          <select name="appType" required>
-            <option value="Web App">Web App (Runs inside SwipeStore)</option>
-            <option value="Desktop App">Desktop App (.exe / .deb)</option>
-          </select>
-        </div>
+    <nav class="tab-bar">
+        <button class="tab-item active">
+            <span>Browse</span>
+        </button>
+        <button class="tab-item">
+            <span>My Apps</span>
+        </button>
+        <button class="tab-item">
+            <span>Settings</span>
+        </button>
+    </nav>
 
-        <div class="form-group">
-          <label>App Name</label>
-          <input type="text" name="appName" placeholder="e.g. Knits" required>
-        </div>
-        
-        <div class="form-group">
-          <label>Author / Developer Name</label>
-          <input type="text" name="appAuthor" placeholder="e.g. Knits AB" required>
-        </div>
-
-        <div class="form-group">
-          <label>Short Description</label>
-          <input type="text" name="appDesc" placeholder="e.g. A new OS as an app!" required>
-        </div>
-
-        <div class="form-group">
-          <label>App URL or Download Link (https://...)</label>
-          <input type="url" name="appUrl" placeholder="e.g. https://knits-nine.vercel.app/appers" required>
-        </div>
-
-        <div class="form-group">
-          <label>App Icon Image (Max: 3 MB)</label>
-          <input type="file" id="appIconFile" accept="image/*" required>
-          <input type="hidden" name="appIconBase64" id="appIconData">
-          <div class="icon-preview-row">
-            <img id="iconPreview" alt="Icon Preview">
-            <span id="fileStatus">Select a PNG or JPG image</span>
-          </div>
-        </div>
-
-        <button type="submit" class="btn-blue" id="submitBtn">Submit to SwipeStore</button>
-      </form>
-    </div>
-  </div>
-
-  <script>
-    const fileInput = document.getElementById('appIconFile');
-    const iconDataInput = document.getElementById('appIconData');
-    const iconPreview = document.getElementById('iconPreview');
-    const fileStatus = document.getElementById('fileStatus');
-    const submitBtn = document.getElementById('submitBtn');
-
-    fileInput.addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const maxSize = 3 * 1024 * 1024; // 3 MB limit
-      if (file.size > maxSize) {
-        fileStatus.style.color = '#ff453a';
-        fileStatus.innerText = 'File exceeds 3 MB limit. Please pick a smaller image.';
-        fileInput.value = '';
-        iconDataInput.value = '';
-        iconPreview.style.display = 'none';
-        return;
-      }
-
-      fileStatus.style.color = '#8e8e93';
-      fileStatus.innerText = 'Optimizing icon...';
-      submitBtn.disabled = true;
-
-      const reader = new FileReader();
-      reader.onload = function(event) {
-        const img = new Image();
-        img.onload = function() {
-          // Resize to 128x128 so Formspree always accepts the payload
-          const canvas = document.createElement('canvas');
-          canvas.width = 128;
-          canvas.height = 128;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, 128, 128);
-
-          const compressedDataUrl = canvas.toDataURL('image/png');
-          iconDataInput.value = compressedDataUrl;
-          iconPreview.src = compressedDataUrl;
-          iconPreview.style.display = 'block';
-
-          fileStatus.style.color = '#30d158';
-          fileStatus.innerText = 'Icon ready!';
-          submitBtn.disabled = false;
-        };
-        img.src = event.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-  </script>
+    <script>
+        setTimeout(() => {
+            document.getElementById('catalog').innerHTML = `
+                <div class="app-card">
+                    <div class="app-info">
+                        <div class="app-icon" style="background: #0071e3;"></div>
+                        <div class="app-details">
+                            <h3>Example App</h3>
+                            <p>A native standalone sample app for SwipeStore.</p>
+                        </div>
+                    </div>
+                    <button class="get-btn" onclick="alert('Installation ready!')">GET</button>
+                </div>
+            `;
+        }, 500);
+    </script>
 </body>
 </html>
