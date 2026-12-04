@@ -1,964 +1,188 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SwipeStore</title>
-  <style>
-    :root {
-<<<<<<< Updated upstream
-      --bg-color: #f2f2f7; /* AltStore / iOS system grouped background */
-      --card-bg: #ffffff;
-      --text-main: #000000;
-      --text-secondary: #6c6c70;
-      --accent: #007aff; /* AltStore signature blue */
-      --border-color: #c6c6c8;
-      --shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-=======
-      --bg-color: #eef5fc;
-      --card-bg: rgba(255, 255, 255, 0.92);
-      --text-main: #000000;
-      --text-secondary: #6c6c70;
-      --accent: #007aff;
-      --danger: #ff3b30;
-      --border-color: #c6c6c8;
-      --shadow: 0 4px 20px rgba(0, 122, 255, 0.06);
->>>>>>> Stashed changes
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwipeStore</title>
+    <style>
+        :root {
+            --primary: #0071e3;
+            --bg: #f5f5f7;
+            --card-bg: #ffffff;
+            --text: #1d1d1f;
+            --text-secondary: #86868b;
+            --border: #d2d2d7;
+        }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
 
-    body {
-      background: linear-gradient(180deg, #e3f0ff 0%, #f2f7fd 100%);
-      min-height: 100vh;
-      color: var(--text-main);
-      padding: 30px;
-      padding-bottom: 110px;
-      -webkit-font-smoothing: antialiased;
-    }
+        header {
+            padding: 20px 24px 10px;
+        }
 
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 25px;
-      padding-bottom: 15px;
-<<<<<<< Updated upstream
-      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-=======
-      border-bottom: 1px solid rgba(0, 122, 255, 0.1);
->>>>>>> Stashed changes
-    }
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: -0.015em;
+        }
 
-    h1 {
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: -0.8px;
-    }
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
 
-    .subtitle {
-      color: var(--text-secondary);
-      font-size: 14px;
-      font-weight: 400;
-      margin-top: 2px;
-<<<<<<< Updated upstream
-=======
-    }
+        .container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 24px 80px;
+        }
 
-    .page-section {
-      display: none;
-    }
+        .app-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 16px;
+        }
 
-    .page-section.active {
-      display: block;
->>>>>>> Stashed changes
-    }
+        .app-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
 
-    .catalog-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 20px;
-    }
+        .app-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
 
-    .app-card {
-      background: var(--card-bg);
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-<<<<<<< Updated upstream
-      border: 1px solid rgba(0, 0, 0, 0.02);
-=======
-      border: 1px solid rgba(255, 255, 255, 0.8);
->>>>>>> Stashed changes
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
+        .app-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            background: #eee;
+            object-fit: cover;
+        }
 
-    .app-card:hover {
-      transform: translateY(-2px);
-<<<<<<< Updated upstream
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
-=======
-      box-shadow: 0 8px 28px rgba(0, 122, 255, 0.1);
->>>>>>> Stashed changes
-    }
+        .app-details h3 {
+            margin: 0 0 4px 0;
+            font-size: 17px;
+            font-weight: 600;
+        }
 
-    .app-header {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 12px;
-    }
+        .app-details p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
 
-    .app-icon {
-      width: 56px;
-      height: 56px;
-      border-radius: 14px;
-      object-fit: cover;
-      background: #f0f0f2;
-      flex-shrink: 0;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    }
+        .get-btn {
+            background-color: var(--bg);
+            color: var(--primary);
+            border: none;
+            font-weight: 600;
+            font-size: 14px;
+            padding: 6px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
 
-    .app-info h3 {
-      font-size: 17px;
-      font-weight: 600;
-      color: var(--text-main);
-      margin-bottom: 2px;
-    }
+        .get-btn:hover {
+            background-color: #e8e8ed;
+        }
 
-    .app-author {
-      font-size: 13px;
-      color: var(--text-secondary);
-    }
+        /* Bottom Tab Bar */
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
 
-    .app-desc {
-      font-size: 14px;
-      color: var(--text-secondary);
-      line-height: 1.4;
-      margin-bottom: 16px;
-      flex-grow: 1;
-    }
+        .tab-item {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
 
-    .app-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .app-type {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--text-secondary);
-      background: rgba(0, 122, 255, 0.07);
-      padding: 4px 8px;
-      border-radius: 6px;
-    }
-
-<<<<<<< Updated upstream
-    /* AltStore Style GET Button with 5s Circular Progress */
-    .action-btn {
-      background-color: rgba(0, 122, 255, 0.1);
-=======
-    .button-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .action-btn {
-      background-color: rgba(0, 122, 255, 0.12);
->>>>>>> Stashed changes
-      color: var(--accent);
-      border: none;
-      font-weight: 700;
-      font-size: 13px;
-      width: 76px;
-      height: 30px;
-      border-radius: 15px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      transition: background 0.2s, color 0.2s;
-      text-decoration: none;
-<<<<<<< Updated upstream
-    }
-
-    .action-btn:hover {
-      background-color: rgba(0, 122, 255, 0.2);
-    }
-
-    .action-btn.installed {
-      background-color: var(--bg-color);
-      color: var(--text-secondary);
-      font-weight: 600;
-    }
-
-    .progress-container {
-      position: absolute;
-      width: 22px;
-      height: 22px;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .progress-svg {
-      transform: rotate(-90deg);
-      width: 22px;
-      height: 22px;
-    }
-
-    .progress-bg {
-      fill: none;
-      stroke: var(--border-color);
-      stroke-width: 2.5;
-    }
-
-    .progress-ring {
-      fill: none;
-      stroke: var(--accent);
-      stroke-width: 2.5;
-      stroke-linecap: round;
-      stroke-dasharray: 56.55;
-      stroke-dashoffset: 56.55;
-      transition: stroke-dashoffset 5s linear;
-    }
-
-    .progress-stop {
-      position: absolute;
-      width: 6px;
-      height: 6px;
-      background-color: var(--accent);
-      border-radius: 1.5px;
-=======
-    }
-
-    .action-btn:hover {
-      background-color: rgba(0, 122, 255, 0.22);
-    }
-
-    .action-btn.installed {
-      background-color: #e5e5ea;
-      color: var(--text-secondary);
-      font-weight: 600;
-    }
-
-    .delete-btn {
-      background-color: rgba(255, 59, 48, 0.1);
-      color: var(--danger);
-      border: none;
-      font-weight: 600;
-      font-size: 12px;
-      width: 64px;
-      height: 30px;
-      border-radius: 15px;
-      cursor: pointer;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      transition: background 0.2s;
-    }
-
-    .delete-btn:hover {
-      background-color: rgba(255, 59, 48, 0.2);
->>>>>>> Stashed changes
-    }
-
-    .delete-btn.visible {
-      display: flex;
-    }
-
-    .progress-container {
-      position: absolute;
-      width: 22px;
-      height: 22px;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .progress-svg {
-      transform: rotate(-90deg);
-      width: 22px;
-      height: 22px;
-    }
-
-    .progress-bg {
-      fill: none;
-      stroke: var(--border-color);
-      stroke-width: 2.5;
-    }
-
-    .progress-ring {
-      fill: none;
-      stroke: var(--accent);
-      stroke-width: 2.5;
-      stroke-linecap: round;
-      stroke-dasharray: 56.55;
-      stroke-dashoffset: 56.55;
-      transition: stroke-dashoffset 5s linear;
-    }
-
-    .delete-ring {
-      stroke: var(--danger);
-      transition: stroke-dashoffset 3s linear;
-    }
-
-    .progress-stop {
-      position: absolute;
-      width: 6px;
-      height: 6px;
-      background-color: var(--accent);
-      border-radius: 1.5px;
-    }
-
-    .delete-stop {
-      background-color: var(--danger);
-    }
-
-    .settings-group {
-      background: var(--card-bg);
-      border-radius: 18px;
-      padding: 6px 20px;
-      box-shadow: var(--shadow);
-      max-width: 600px;
-    }
-
-    .setting-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 16px 0;
-      cursor: pointer;
-    }
-
-    .setting-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text-main);
-    }
-
-    .setting-desc {
-      font-size: 13px;
-      color: var(--text-secondary);
-      margin-top: 3px;
-    }
-
-    .toggle-switch {
-      width: 50px;
-      height: 30px;
-      background-color: #e5e5ea;
-      border-radius: 15px;
-      position: relative;
-      transition: background-color 0.25s;
-      flex-shrink: 0;
-      margin-left: 16px;
-    }
-
-    .toggle-switch.on {
-      background-color: #34c759;
-    }
-
-    .toggle-knob {
-      width: 26px;
-      height: 26px;
-      background-color: #ffffff;
-      border-radius: 50%;
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-      transition: transform 0.25s;
-    }
-
-    .toggle-switch.on .toggle-knob {
-      transform: translateX(20px);
-    }
-
-    .modal-overlay {
-      position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0, 0, 0, 0.35);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 2000;
-    }
-
-    .modal-box {
-      background: rgba(255, 255, 255, 0.95);
-      width: 300px;
-      border-radius: 16px;
-      text-align: center;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-      overflow: hidden;
-    }
-
-    .modal-content {
-      padding: 20px 18px;
-    }
-
-    .modal-title {
-      font-size: 17px;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .modal-text {
-      font-size: 13px;
-      color: var(--text-secondary);
-      line-height: 1.4;
-    }
-
-    .modal-actions {
-      display: flex;
-      border-top: 1px solid rgba(0, 0, 0, 0.1);
-    }
-
-    .modal-btn {
-      flex: 1;
-      padding: 12px;
-      background: none;
-      border: none;
-      font-size: 16px;
-      color: var(--accent);
-      cursor: pointer;
-    }
-
-    .modal-btn:first-child {
-      border-right: 1px solid rgba(0, 0, 0, 0.1);
-      font-weight: 400;
-    }
-
-    .modal-btn:last-child {
-      font-weight: 600;
-    }
-
-    .tab-bar {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 360px;
-      height: 62px;
-      background: rgba(255, 255, 255, 0.65);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.65);
-      border-radius: 31px;
-      box-shadow: 0 10px 30px rgba(0, 85, 200, 0.12);
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      z-index: 1000;
-      padding: 0 8px;
-    }
-
-    .tab-item {
-      background: none;
-      border: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-secondary);
-      cursor: pointer;
-      width: 33.33%;
-      height: 48px;
-      border-radius: 24px;
-      transition: all 0.2s ease;
-    }
-
-    .tab-item.active {
-      color: var(--accent);
-      background: rgba(0, 122, 255, 0.1);
-    }
-
-    .tab-item svg {
-      width: 22px;
-      height: 22px;
-      margin-bottom: 2px;
-      fill: currentColor;
-    }
-
-    .tab-label {
-      font-size: 11px;
-      font-weight: 600;
-    }
-
-    .loading, .error, .empty-state {
-      text-align: center;
-      color: var(--text-secondary);
-      margin-top: 50px;
-      font-size: 15px;
-    }
-  </style>
+        .tab-item.active {
+            color: var(--primary);
+        }
+    </style>
 </head>
 <body>
 
-  <header>
-    <div>
-<<<<<<< Updated upstream
-      <h1>SwipeStore</h1>
-      <div class="subtitle">Decentralized desktop & web apps</div>
-=======
-      <h1 id="page-title">Browse</h1>
-      <div class="subtitle" id="page-subtitle">Discover decentralized desktop & web apps</div>
->>>>>>> Stashed changes
-    </div>
-  </header>
+    <header>
+        <h1>Browse</h1>
+        <div class="subtitle">Discover decentralized desktop & web apps</div>
+    </header>
 
-  <div id="browse-section" class="page-section active">
-    <div id="catalog" class="catalog-grid">
-      <div class="loading">Loading apps catalog...</div>
-    </div>
-  </div>
-
-  <div id="my-apps-section" class="page-section">
-    <div id="my-apps-list" class="catalog-grid">
-      <div class="empty-state">No installed apps yet. Go to Browse to install some!</div>
-    </div>
-  </div>
-
-  <div id="settings-section" class="page-section">
-    <div class="settings-group">
-      <div class="setting-row" onclick="handleLocalInstallSettingClick()">
-        <div>
-          <div class="setting-title">Allow SwipeStore to install apps locally?</div>
-          <div class="setting-desc">Adds installed apps directly to your Chromebook & computer app launcher with their original SwipeStore icon.</div>
+    <div class="container">
+        <div id="catalog" class="app-list">
+            <p>Loading apps catalog...</p>
         </div>
-        <div id="local-install-toggle" class="toggle-switch">
-          <div class="toggle-knob"></div>
-        </div>
-      </div>
     </div>
-  </div>
 
-  <div id="permission-modal" class="modal-overlay">
-    <div class="modal-box">
-      <div class="modal-content">
-        <div class="modal-title">"SwipeStore" Would Like to Install Apps Locally</div>
-        <div class="modal-text">Allowing this lets SwipeStore create desktop launchers and save app icons directly to your computer when you click GET.</div>
-      </div>
-      <div class="modal-actions">
-        <button class="modal-btn" onclick="closePermissionModal(false)">Don't Allow</button>
-        <button class="modal-btn" onclick="closePermissionModal(true)">Allow</button>
-      </div>
-    </div>
-  </div>
+    <nav class="tab-bar">
+        <button class="tab-item active">
+            <span>Browse</span>
+        </button>
+        <button class="tab-item">
+            <span>My Apps</span>
+        </button>
+        <button class="tab-item">
+            <span>Settings</span>
+        </button>
+    </nav>
 
-  <nav class="tab-bar">
-    <button class="tab-item active" onclick="switchTab('browse')">
-      <svg viewBox="0 0 24 24"><path d="M12,2C6.48,2,2,6.48,2,12s4.48,10,10,10,10-4.48,10-10S17.52,2,12,2Zm0,3c1.66,0,3,3.13,3,7s-1.34,7-3,7-3-3.13-3-7,1.34-7,3-7Zm-7.93,3.31c1.23-.74,3.2-1.22,5.43-1.31-.38,1.38-.6,2.89-.6,4.49s.22,3.11.6,4.49c-2.23-.09-4.2-.57-5.43-1.31-1.04-.63-1.68-1.42-1.68-2.18s.64-1.55,1.68-2.18Zm15.86,0c1.04.63,1.68,1.42,1.68,2.18s-.64,1.55-1.68,2.18c-1.23.74-3.2,1.22-5.43,1.31.38-1.38.6-2.89.6-4.49s-.22-3.11-.6-4.49c2.23.09,4.2.57,5.43,1.31Z"/></svg>
-      <span class="tab-label">Browse</span>
-    </button>
-    <button class="tab-item" onclick="switchTab('my-apps')">
-      <svg viewBox="0 0 24 24"><path d="M4,4h6v6H4V4m10,0h6v6h-6V4M4,14h6v6H4v-6m10,0h6v6h-6v-6Z"/></svg>
-      <span class="tab-label">My Apps</span>
-    </button>
-    <button class="tab-item" onclick="switchTab('settings')">
-      <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
-      <span class="tab-label">Settings</span>
-    </button>
-  </nav>
-
-  <script>
-<<<<<<< Updated upstream
-=======
-    let ipcRenderer = null;
-    try {
-      ipcRenderer = require('electron').ipcRenderer;
-    } catch (e) {
-      console.log('Running outside Electron');
-    }
-
-    let installedApps = JSON.parse(localStorage.getItem('swipeStore_installed') || '[]');
-    let allowLocalInstall = localStorage.getItem('swipeStore_allowLocal') === 'true';
-    let allAppsData = [];
-
-    if (allowLocalInstall) {
-      document.getElementById('local-install-toggle').classList.add('on');
-    }
-
-    function handleLocalInstallSettingClick() {
-      if (!allowLocalInstall) {
-        document.getElementById('permission-modal').style.display = 'flex';
-      } else {
-        allowLocalInstall = false;
-        localStorage.setItem('swipeStore_allowLocal', 'false');
-        document.getElementById('local-install-toggle').classList.remove('on');
-      }
-    }
-
-    function closePermissionModal(accepted) {
-      document.getElementById('permission-modal').style.display = 'none';
-      if (accepted) {
-        allowLocalInstall = true;
-        localStorage.setItem('swipeStore_allowLocal', 'true');
-        document.getElementById('local-install-toggle').classList.add('on');
-      }
-    }
-
-    function switchTab(tab) {
-      const browseSec = document.getElementById('browse-section');
-      const myAppsSec = document.getElementById('my-apps-section');
-      const settingsSec = document.getElementById('settings-section');
-      const title = document.getElementById('page-title');
-      const subtitle = document.getElementById('page-subtitle');
-      const tabs = document.querySelectorAll('.tab-item');
-
-      browseSec.classList.remove('active');
-      myAppsSec.classList.remove('active');
-      settingsSec.classList.remove('active');
-      tabs.forEach(t => t.classList.remove('active'));
-
-      if (tab === 'browse') {
-        browseSec.classList.add('active');
-        title.textContent = 'Browse';
-        subtitle.textContent = 'Discover decentralized desktop & web apps';
-        tabs[0].classList.add('active');
-      } else if (tab === 'my-apps') {
-        myAppsSec.classList.add('active');
-        title.textContent = 'My Apps';
-        subtitle.textContent = 'Manage your installed apps';
-        tabs[1].classList.add('active');
-        renderMyApps();
-      } else if (tab === 'settings') {
-        settingsSec.classList.add('active');
-        title.textContent = 'Settings';
-        subtitle.textContent = 'Preferences & system permissions';
-        tabs[2].classList.add('active');
-      }
-    }
-
->>>>>>> Stashed changes
-    function getFallbackIcon(name) {
-      const letter = (name || 'A').charAt(0).toUpperCase();
-      return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" rx="14" fill="%23007aff"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="white" font-family="-apple-system, sans-serif" font-size="24" font-weight="bold">${letter}</text></svg>`;
-    }
-
-    function handleImageCheck(img, name) {
-      if (!img.complete || img.naturalWidth <= 2 || img.naturalHeight <= 2) {
-        img.onerror = null;
-        img.onload = null;
-        img.src = getFallbackIcon(name);
-      }
-    }
-
-<<<<<<< Updated upstream
-    function installApp(buttonElement, appUrl) {
-      const textSpan = buttonElement.querySelector('.btn-text');
-      const progressContainer = buttonElement.querySelector('.progress-container');
-      const progressRing = buttonElement.querySelector('.progress-ring');
-=======
-    function openAppWindow(appUrl, appName, buttonElement) {
-      if (ipcRenderer) {
-        const card = buttonElement.closest('.app-card');
-        const cardImg = card ? card.querySelector('.app-icon') : null;
-        const resolvedIcon = cardImg ? cardImg.src : '';
-        ipcRenderer.send('open-internal-window', { url: appUrl, title: appName, icon: resolvedIcon });
-      } else {
-        window.open(appUrl, '_blank');
-      }
-    }
-
-    function installApp(buttonElement, appId) {
-      const appObj = allAppsData.find(a => a.id === appId);
-      if (!appObj) return;
-
-      const textSpan = buttonElement.querySelector('.btn-text');
-      const progressContainer = buttonElement.querySelector('.progress-container');
-      const progressRing = buttonElement.querySelector('.progress-ring');
-      const card = buttonElement.closest('.app-card');
-      const deleteBtn = card.querySelector('.delete-btn');
->>>>>>> Stashed changes
-
-      textSpan.style.display = 'none';
-      buttonElement.style.backgroundColor = 'transparent';
-      progressContainer.style.display = 'flex';
-      buttonElement.style.pointerEvents = 'none';
-
-      requestAnimationFrame(() => {
-        progressRing.style.strokeDashoffset = '0';
-      });
-
-<<<<<<< Updated upstream
-=======
-      if (allowLocalInstall && ipcRenderer) {
-        const cardImg = card.querySelector('.app-icon');
-        const resolvedIcon = cardImg ? cardImg.src : appObj.icon;
-        ipcRenderer.invoke('install-local-app', { ...appObj, icon: resolvedIcon });
-      }
-
->>>>>>> Stashed changes
-      setTimeout(() => {
-        progressContainer.style.display = 'none';
-        buttonElement.style.backgroundColor = '';
-        textSpan.textContent = 'OPEN';
-        textSpan.style.display = 'inline';
-        buttonElement.classList.add('installed');
-        buttonElement.style.pointerEvents = 'auto';
-<<<<<<< Updated upstream
-
-        buttonElement.onclick = (e) => {
-          e.preventDefault();
-          window.open(appUrl, '_blank');
-        };
-      }, 5000);
-    }
-
-    async function loadApps() {
-      const catalogEl = document.getElementById('catalog');
-      try {
-        const response = await fetch('https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/apps.json?t=' + Date.now());
-        if (!response.ok) throw new Error('Failed to load apps catalog');
-        
-        const apps = await response.json();
-        
-        if (!apps || apps.length === 0) {
-          catalogEl.innerHTML = '<div class="loading">No apps available in the store yet.</div>';
-          return;
-        }
-
-        catalogEl.innerHTML = apps.map(app => {
-          const safeName = (app.name || 'App').replace(/'/g, "\\'");
-          const iconSrc = app.icon && app.icon.trim() !== '' ? app.icon : getFallbackIcon(app.name);
-          
-          return `
-            <div class="app-card">
-              <div>
-                <div class="app-header">
-                  <img 
-                    src="${iconSrc}" 
-                    class="app-icon" 
-                    alt="${app.name}"
-                    onload="handleImageCheck(this, '${safeName}')"
-                    onerror="this.onerror=null; this.src=getFallbackIcon('${safeName}')"
-                  >
-                  <div class="app-info">
-                    <h3>${app.name}</h3>
-                    <div class="app-author">${app.author}</div>
-                  </div>
-=======
-        deleteBtn.classList.add('visible');
-
-        if (!installedApps.includes(appId)) {
-          installedApps.push(appId);
-          localStorage.setItem('swipeStore_installed', JSON.stringify(installedApps));
-        }
-
-        buttonElement.onclick = (e) => {
-          e.preventDefault();
-          openAppWindow(appObj.url, appObj.name, buttonElement);
-        };
-      }, 5000);
-    }
-
-    function deleteApp(buttonElement, appId) {
-      const appObj = allAppsData.find(a => a.id === appId);
-      const textSpan = buttonElement.querySelector('.delete-text');
-      const progressContainer = buttonElement.querySelector('.delete-progress-container');
-      const progressRing = buttonElement.querySelector('.delete-ring');
-      const card = buttonElement.closest('.app-card');
-      const actionBtn = card.querySelector('.action-btn');
-      const actionText = actionBtn.querySelector('.btn-text');
-
-      textSpan.style.display = 'none';
-      buttonElement.style.backgroundColor = 'transparent';
-      progressContainer.style.display = 'flex';
-      buttonElement.style.pointerEvents = 'none';
-
-      requestAnimationFrame(() => {
-        progressRing.style.strokeDashoffset = '0';
-      });
-
-      // Remove from computer if locally installed
-      if (ipcRenderer && appObj) {
-        ipcRenderer.invoke('uninstall-local-app', appObj);
-      }
-
-      setTimeout(() => {
-        progressContainer.style.display = 'none';
-        buttonElement.style.backgroundColor = '';
-        textSpan.textContent = 'DELETE';
-        textSpan.style.display = 'inline';
-        buttonElement.classList.remove('visible');
-        buttonElement.style.pointerEvents = 'auto';
-
-        actionBtn.classList.remove('installed');
-        actionText.textContent = 'GET';
-        actionBtn.onclick = () => installApp(actionBtn, appId);
-
-        installedApps = installedApps.filter(id => id !== appId);
-        localStorage.setItem('swipeStore_installed', JSON.stringify(installedApps));
-
-        if (document.getElementById('my-apps-section').classList.contains('active')) {
-          renderMyApps();
-        }
-      }, 3000);
-    }
-
-    function renderCatalog(apps) {
-      const catalogEl = document.getElementById('catalog');
-      if (!apps || apps.length === 0) {
-        catalogEl.innerHTML = '<div class="loading">No apps available in the store yet.</div>';
-        return;
-      }
-
-      catalogEl.innerHTML = apps.map(app => {
-        const safeName = (app.name || 'App').replace(/'/g, "\\'");
-        const iconSrc = app.icon && app.icon.trim() !== '' ? app.icon : getFallbackIcon(app.name);
-        const isInstalled = installedApps.includes(app.id);
-        
-        return `
-          <div class="app-card">
-            <div>
-              <div class="app-header">
-                <img 
-                  src="${iconSrc}" 
-                  class="app-icon" 
-                  alt="${app.name}"
-                  onload="handleImageCheck(this, '${safeName}')"
-                  onerror="this.onerror=null; this.src=getFallbackIcon('${safeName}')"
-                >
-                <div class="app-info">
-                  <h3>${app.name}</h3>
-                  <div class="app-author">${app.author}</div>
->>>>>>> Stashed changes
+    <script>
+        // Placeholder loader for dynamic app catalog
+        setTimeout(() => {
+            document.getElementById('catalog').innerHTML = `
+                <div class="app-card">
+                    <div class="app-info">
+                        <div class="app-icon" style="background: #0071e3;"></div>
+                        <div class="app-details">
+                            <h3>Example App</h3>
+                            <p>A native standalone sample app for SwipeStore.</p>
+                        </div>
+                    </div>
+                    <button class="get-btn" onclick="alert('Installation ready!')">GET</button>
                 </div>
-                <div class="app-desc">${app.description}</div>
-              </div>
-              <div class="app-footer">
-                <span class="app-type">${app.type || 'Web App'}</span>
-                <button class="action-btn" onclick="installApp(this, '${app.url}')">
-                  <span class="btn-text">GET</span>
-                  <div class="progress-container">
-                    <svg class="progress-svg" viewBox="0 0 22 22">
-                      <circle class="progress-bg" cx="11" cy="11" r="9"></circle>
-                      <circle class="progress-ring" cx="11" cy="11" r="9"></circle>
-                    </svg>
-                    <div class="progress-stop"></div>
-                  </div>
-                </button>
-              </div>
-            </div>
-<<<<<<< Updated upstream
-          `;
-        }).join('');
-=======
-            <div class="app-footer">
-              <span class="app-type">${app.type || 'Web App'}</span>
-              <div class="button-group">
-                <button class="action-btn ${isInstalled ? 'installed' : ''}" onclick="${isInstalled ? `openAppWindow('${app.url}', '${safeName}', this)` : `installApp(this, '${app.id}')`}">
-                  <span class="btn-text">${isInstalled ? 'OPEN' : 'GET'}</span>
-                  <div class="progress-container">
-                    <svg class="progress-svg" viewBox="0 0 22 22">
-                      <circle class="progress-bg" cx="11" cy="11" r="9"></circle>
-                      <circle class="progress-ring" cx="11" cy="11" r="9"></circle>
-                    </svg>
-                    <div class="progress-stop"></div>
-                  </div>
-                </button>
-                <button class="delete-btn ${isInstalled ? 'visible' : ''}" onclick="deleteApp(this, '${app.id}')">
-                  <span class="delete-text">DELETE</span>
-                  <div class="progress-container delete-progress-container">
-                    <svg class="progress-svg" viewBox="0 0 22 22">
-                      <circle class="progress-bg" cx="11" cy="11" r="9"></circle>
-                      <circle class="progress-ring delete-ring" cx="11" cy="11" r="9"></circle>
-                    </svg>
-                    <div class="progress-stop delete-stop"></div>
-                  </div>
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
->>>>>>> Stashed changes
-
-    function renderMyApps() {
-      const myAppsEl = document.getElementById('my-apps-list');
-      const filtered = allAppsData.filter(app => installedApps.includes(app.id));
-
-      if (filtered.length === 0) {
-        myAppsEl.innerHTML = '<div class="empty-state">No installed apps yet. Go to Browse to install some!</div>';
-        return;
-      }
-
-      myAppsEl.innerHTML = filtered.map(app => {
-        const safeName = (app.name || 'App').replace(/'/g, "\\'");
-        const iconSrc = app.icon && app.icon.trim() !== '' ? app.icon : getFallbackIcon(app.name);
-
-        return `
-          <div class="app-card">
-            <div>
-              <div class="app-header">
-                <img 
-                  src="${iconSrc}" 
-                  class="app-icon" 
-                  alt="${app.name}"
-                  onload="handleImageCheck(this, '${safeName}')"
-                  onerror="this.onerror=null; this.src=getFallbackIcon('${safeName}')"
-                >
-                <div class="app-info">
-                  <h3>${app.name}</h3>
-                  <div class="app-author">${app.author}</div>
-                </div>
-              </div>
-              <div class="app-desc">${app.description}</div>
-            </div>
-            <div class="app-footer">
-              <span class="app-type">${app.type || 'Web App'}</span>
-              <div class="button-group">
-                <button class="action-btn installed" onclick="openAppWindow('${app.url}', '${safeName}', this)">
-                  <span class="btn-text">OPEN</span>
-                </button>
-                <button class="delete-btn visible" onclick="deleteApp(this, '${app.id}')">
-                  <span class="delete-text">DELETE</span>
-                  <div class="progress-container delete-progress-container">
-                    <svg class="progress-svg" viewBox="0 0 22 22">
-                      <circle class="progress-bg" cx="11" cy="11" r="9"></circle>
-                      <circle class="progress-ring delete-ring" cx="11" cy="11" r="9"></circle>
-                    </svg>
-                    <div class="progress-stop delete-stop"></div>
-                  </div>
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function loadApps() {
-      try {
-        const response = await fetch('https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/apps.json?t=' + Date.now());
-        if (!response.ok) throw new Error('Failed to load apps catalog');
-        allAppsData = await response.json();
-        renderCatalog(allAppsData);
-      } catch (err) {
-        console.error(err);
-        document.getElementById('catalog').innerHTML = '<div class="error">Could not load apps. Please check your network connection.</div>';
-      }
-    }
-
-    loadApps();
-  </script>
+            `;
+        }, 500);
+    </script>
 </body>
 </html>
