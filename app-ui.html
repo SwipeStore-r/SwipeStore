@@ -124,22 +124,55 @@
       border-radius: 6px;
     }
 
-    .get-btn {
+    /* App Store Style Action Button */
+    .action-btn {
       background-color: var(--bg-color);
       color: var(--accent);
       border: none;
       font-weight: 600;
       font-size: 13px;
-      padding: 6px 16px;
-      border-radius: 20px;
+      width: 76px;
+      height: 30px;
+      border-radius: 15px;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: background 0.2s, color 0.2s;
       text-decoration: none;
-      transition: background 0.2s;
     }
 
-    .get-btn:hover {
-      background-color: var(--accent);
-      color: white;
+    .action-btn:hover {
+      background-color: rgba(0, 113, 227, 0.1);
+    }
+
+    .action-btn.installed {
+      background-color: var(--bg-color);
+      color: var(--accent);
+    }
+
+    /* Circular Progress Spinner Animation */
+    .spinner-container {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .spinner-ring {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border-color);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
 
     .loading, .error {
@@ -170,7 +203,6 @@
     }
 
     function handleImageCheck(img, name) {
-      // Automatically catch broken images OR tiny 1x1 tracking/placeholder pixels
       if (!img.complete || img.naturalWidth <= 2 || img.naturalHeight <= 2) {
         img.onerror = null;
         img.onload = null;
@@ -178,10 +210,34 @@
       }
     }
 
+    function installApp(buttonElement, appUrl) {
+      const textSpan = buttonElement.querySelector('.btn-text');
+      const spinner = buttonElement.querySelector('.spinner-container');
+
+      // Switch to loading state
+      textSpan.style.opacity = '0';
+      spinner.style.display = 'flex';
+      buttonElement.style.pointerEvents = 'none';
+
+      // Simulate 5-second installation process
+      setTimeout(() => {
+        spinner.style.display = 'none';
+        textSpan.textContent = 'OPEN';
+        textSpan.style.opacity = '1';
+        buttonElement.classList.add('installed');
+        buttonElement.style.pointerEvents = 'auto';
+
+        // Change click behavior to open the app once installed
+        buttonElement.onclick = (e) => {
+          e.preventDefault();
+          window.open(appUrl, '_blank');
+        };
+      }, 5000);
+    }
+
     async function loadApps() {
       const catalogEl = document.getElementById('catalog');
       try {
-        // Cache-busting query (?t=...) ensures Electron always fetches the newest apps.json
         const response = await fetch('https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/apps.json?t=' + Date.now());
         if (!response.ok) throw new Error('Failed to load apps catalog');
         
@@ -216,7 +272,12 @@
               </div>
               <div class="app-footer">
                 <span class="app-type">${app.type || 'Web App'}</span>
-                <a href="${app.url}" target="_blank" class="get-btn">GET</a>
+                <button class="action-btn" onclick="installApp(this, '${app.url}')">
+                  <span class="btn-text">GET</span>
+                  <div class="spinner-container">
+                    <div class="spinner-ring"></div>
+                  </div>
+                </button>
               </div>
             </div>
           `;
