@@ -1,147 +1,208 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>SwipeStore — EEA Desktop App Marketplace</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SwipeStore</title>
   <style>
+    :root {
+      --bg-color: #f5f5f7;
+      --card-bg: #ffffff;
+      --text-main: #1d1d1f;
+      --text-secondary: #86868b;
+      --accent: #0071e3;
+      --border-color: #d2d2d7;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
     body {
-      margin: 0; font-family: system-ui, -apple-system, sans-serif;
-      background: #050b1a; color: #f0f6ff;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding: 30px;
+      -webkit-font-smoothing: antialiased;
     }
+
     header {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 16px 28px; background: #0a142e; border-bottom: 1px solid #1b2f5e;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; }
-    .brand img { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; background: #102047; }
-    .badge {
-      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      background: rgba(0, 212, 255, 0.14); color: #38e8ff; border: 1px solid rgba(56, 232, 255, 0.35);
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
     }
-    main { max-width: 1080px; margin: 28px auto; padding: 0 24px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
-    .card {
-      background: #0b1633; border: 1px solid #1c3163; border-radius: 16px;
-      padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-top: 4px;
     }
-    .card-top { display: flex; gap: 14px; align-items: center; }
-    .card-top img { width: 54px; height: 54px; border-radius: 12px; object-fit: cover; background: #102047; }
-    .btn {
-      margin-top: 16px; width: 100%; padding: 10px; border: none; border-radius: 10px;
-      background: linear-gradient(135deg, #0066ff, #00c8ff); color: white;
-      font-weight: 700; cursor: pointer; font-size: 14px;
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
     }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    #dma-lock {
-      text-align: center; padding: 60px 24px; background: #0b1633;
-      border-radius: 20px; border: 1px solid #293e75; display: none;
+
+    .app-card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .app-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .app-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #eee;
+    }
+
+    .app-info h3 {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .app-author {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .app-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+      margin-bottom: 16px;
+      flex-grow: 1;
+    }
+
+    .app-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .app-type {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      background: rgba(0, 0, 0, 0.04);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .get-btn {
+      background-color: var(--bg-color);
+      color: var(--accent);
+      border: none;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 6px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+
+    .get-btn:hover {
+      background-color: var(--accent);
+      color: white;
+    }
+
+    .loading, .error {
+      text-align: center;
+      color: var(--text-secondary);
+      margin-top: 50px;
+      font-size: 15px;
     }
   </style>
 </head>
 <body>
+
   <header>
-    <div class="brand">
-      <img src="assets/icon.png" alt="SwipeStore" />
-      <span>SwipeStore</span>
+    <div>
+      <h1>SwipeStore</h1>
+      <div class="subtitle">Discover decentralized desktop & web apps</div>
     </div>
-    <div id="env-badge" class="badge">Checking EEA DMA Region...</div>
   </header>
 
-  <main>
-    <div id="dma-lock">
-      <h2>Unavailable Outside the European Economic Area (EEA)</h2>
-      <p>SwipeStore operates under the EU Digital Markets Act (DMA) and is exclusively available in the 30 EEA member states.</p>
-    </div>
-
-    <div id="store-content" style="display:none;">
-      <h2>Approved Free Desktop Apps</h2>
-      <div id="apps-grid" class="grid"></div>
-    </div>
-  </main>
+  <div id="catalog" class="catalog-grid">
+    <div class="loading">Loading apps catalog...</div>
+  </div>
 
   <script>
-    const SUPABASE_URL = 'https://osnetzyyjiwdmelxuebp.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_TwjHJNqJoiknFJKFuzo2EA_f_9x1Ipk';
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    async function loadApps() {
+      const catalogEl = document.getElementById('catalog');
+      try {
+        // Fetches directly from your remote GitHub apps.json catalog
+        const response = await fetch('https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/apps.json');
+        if (!response.ok) throw new Error('Failed to load apps catalog');
+        
+        const apps = await response.json();
+        
+        if (!apps || apps.length === 0) {
+          catalogEl.innerHTML = '<div class="loading">No apps available in the store yet.</div>';
+          return;
+        }
 
-    let currentPlatform = 'linux';
-
-    async function init() {
-      const region = await window.swipeStoreNative.checkDmaRegion();
-      currentPlatform = region.platform;
-      const badge = document.getElementById('env-badge');
-
-      if (!region.eligible) {
-        badge.textContent = `Region Blocked (${region.countryCode})`;
-        document.getElementById('dma-lock').style.display = 'block';
-        return;
-      }
-
-      const osLabel = currentPlatform === 'win32' ? 'Windows (.exe)' : 'Linux (.deb)';
-      badge.textContent = `EEA DMA Active (${region.countryCode}) • ${osLabel}`;
-      document.getElementById('store-content').style.display = 'block';
-
-      loadApprovedApps();
-    }
-
-    async function loadApprovedApps() {
-      const { data: apps, error } = await db
-        .from('approved_apps')
-        .select('*')
-        .eq('approved', true)
-        .order('created_at', { ascending: false });
-
-      const grid = document.getElementById('apps-grid');
-      if (error) {
-        grid.innerHTML = `<p>Error loading Supabase apps: ${error.message}</p>`;
-        return;
-      }
-
-      grid.innerHTML = apps.map(app => `
-        <div class="card">
-          <div>
-            <div class="card-top">
-              <img src="${app.icon_url}" alt="${app.name}" />
-              <div>
-                <strong>${app.name}</strong>
-                <div style="font-size:12px; color:#8ba6d9;">${app.developer} • v${app.version}</div>
+        catalogEl.innerHTML = apps.map(app => `
+          <div class="app-card">
+            <div>
+              <div class="app-header">
+                <img src="${app.icon || 'assets/icon.png'}" class="app-icon" alt="${app.name}">
+                <div class="app-info">
+                  <h3>${app.name}</h3>
+                  <div class="app-author">${app.author}</div>
+                </div>
               </div>
+              <div class="app-desc">${app.description}</div>
             </div>
-            <p style="font-size:13px; color:#c4d6f7; margin-top:12px;">${app.summary}</p>
+            <div class="app-footer">
+              <span class="app-type">${app.type || 'Web App'}</span>
+              <a href="${app.url}" target="_blank" class="get-btn">GET</a>
+            </div>
           </div>
-          <button class="btn" id="btn-${app.id}" onclick='startInstall(${JSON.stringify(app)})'>
-            Get (Free)
-          </button>
-        </div>
-      `).join('');
+        `).join('');
+
+      } catch (err) {
+        console.error(err);
+        catalogEl.innerHTML = '<div class="error">Could not load apps. Please check your network connection.</div>';
+      }
     }
 
-    window.swipeStoreNative.onInstallStatus((status) => {
-      const btn = document.getElementById(`btn-${status.id}`);
-      if (!btn) return;
-      if (status.stage === 'downloading') btn.textContent = `Downloading ${status.progress}%...`;
-      if (status.stage === 'verifying') btn.textContent = 'Verifying SHA-256...';
-      if (status.stage === 'installing') btn.textContent = 'Installing natively...';
-      if (status.stage === 'installed') {
-        btn.textContent = 'Installed ✓';
-        btn.style.background = '#10b981';
-      }
-      if (status.stage === 'error') {
-        btn.disabled = false;
-        btn.textContent = 'Retry Install';
-        alert(`Installation failed: ${status.message}`);
-      }
-    });
-
-    async function startInstall(app) {
-      const btn = document.getElementById(`btn-${app.id}`);
-      btn.disabled = true;
-      btn.textContent = 'Preparing...';
-      await window.swipeStoreNative.installApp(app);
-    }
-
-    init();
+    loadApps();
   </script>
 </body>
 </html>
