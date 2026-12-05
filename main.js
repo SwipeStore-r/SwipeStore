@@ -408,6 +408,16 @@ function createWindow() {
             if (/^https?:\/\//i.test(url)) shell.openExternal(url);
             return { action: 'deny' };
         });
+
+        // An app page has no reason to use the camera, microphone, location or
+        // notifications, so it is refused rather than prompted.
+        const deniedPermissions = ['media', 'geolocation', 'notifications'];
+        contents.session.setPermissionRequestHandler((webContents, permission, callback) => {
+            callback(deniedPermissions.indexOf(permission) === -1);
+        });
+        contents.session.setPermissionCheckHandler((webContents, permission) => {
+            return deniedPermissions.indexOf(permission) === -1;
+        });
     });
 
     mainWindow.loadFile('app-ui.html');
