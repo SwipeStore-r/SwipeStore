@@ -5,6 +5,7 @@
     "author": "Knits AB",
     "description": "A new OS as an app!",
     "type": "Web App",
+    "version": "1.0.0",
     "url": "https://knits-nine.vercel.app/appers",
     "icon": "https://knits-nine.vercel.app/favicon.svg"
   }

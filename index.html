@@ -555,7 +555,7 @@
             <div class="card-head">
                 <div>
                     <h2>SwipeStore for desktop</h2>
-                    <p class="card-note">The desktop app browses this same catalog and installs apps as real launchers — it keeps itself up to date in place.</p>
+                    <p class="card-note">The desktop app browses this same catalog and installs apps as real launchers — it keeps itself up to date in place. It ships as a Linux .deb package.</p>
                 </div>
                 <span class="version-tag" id="release-tag">Desktop</span>
             </div>
@@ -587,35 +587,10 @@
                         <span class="format" id="chromebook-format">.deb for Linux</span>
                     </span>
                 </a>
-                <a class="download-btn" id="download-windows" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest">
-                    <span class="download-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
-                            <path d="M3 9h18"></path>
-                            <path d="M9 9v11"></path>
-                        </svg>
-                    </span>
-                    <span class="download-text">
-                        <span class="platform">Windows</span>
-                        <span class="format" id="windows-format">.exe installer</span>
-                    </span>
-                </a>
-                <a class="download-btn" id="download-macos" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest" hidden>
-                    <span class="download-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M15.5 4.2c.6-.8 1-1.9.9-3-.9.1-1.9.6-2.6 1.4-.6.7-1.1 1.8-.9 2.9 1 .1 1.9-.5 2.6-1.3z"></path>
-                            <path d="M17.7 12.6c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.6.8-3.3.8-.7 0-1.7-.8-2.9-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.8-.4 6.9 1.1 9.2.8 1.1 1.6 2.3 2.8 2.3 1.1 0 1.5-.7 2.9-.7 1.3 0 1.7.7 2.9.7 1.2 0 2-1.1 2.7-2.2.9-1.3 1.2-2.5 1.2-2.6-.1 0-2.4-.9-2.4-3.5z"></path>
-                        </svg>
-                    </span>
-                    <span class="download-text">
-                        <span class="platform">macOS</span>
-                        <span class="format" id="macos-format">.dmg</span>
-                    </span>
-                </a>
             </div>
 
             <p class="download-note" id="download-note">
-                Looking for the newest build? <a href="https://github.com/SwipeStore-r/SwipeStore/releases" target="_blank" rel="noopener">See all releases</a>.
+                Every release is a Linux .deb package. Looking for the newest build? <a href="https://github.com/SwipeStore-r/SwipeStore/releases" target="_blank" rel="noopener">See all releases</a>.
             </p>
         </div>
     </div>
@@ -623,14 +598,14 @@
     <div class="submit-section" id="submit">
         <div class="card">
             <h2>Submit an app</h2>
-            <p class="card-note" style="margin-bottom: 22px;">Send it in and it lands in <code>apps.json</code>, so it shows up in the desktop app and here on the site.</p>
+            <p class="card-note" style="margin-bottom: 22px;">Send it in and it is added to the catalog automatically, so it shows up in SwipeStore's Browse right away.</p>
 
-            <form id="app-submit-form" action="https://formspree.io/f/xaejwoqd" method="POST">
+            <form id="app-submit-form">
                 <div class="form-group">
                     <label for="appType">App Type</label>
                     <select id="appType" name="appType" required>
                         <option value="Web App">Web App (Runs inside SwipeStore)</option>
-                        <option value="Desktop App">Desktop App (.exe / .deb)</option>
+                        <option value="Desktop App">Desktop App (.deb)</option>
                     </select>
                 </div>
 
@@ -670,16 +645,13 @@
             </form>
 
             <div class="success-panel" id="success-panel" hidden>
-                <h3>Added to the queue</h3>
-                <p>Your submission reached the SwipeStore inbox. Use the entry below to add the app to <code>apps.json</code> right away:</p>
-                <pre id="json-preview"></pre>
-                <button type="button" class="pill ghost" id="copy-json" style="font-size: 13px; padding: 10px 18px;">Copy apps.json entry</button>
+                <h3>It is in SwipeStore</h3>
+                <p id="success-text">Your app was added to the catalog and is waiting in SwipeStore's Browse.</p>
             </div>
         </div>
     </div>
 
     <script>
-        const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xaejwoqd';
         const REPO = 'SwipeStore-r/SwipeStore';
         const RELEASE_API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
 
@@ -691,7 +663,7 @@
         const submitBtn = document.getElementById('submitBtn');
         const feedback = document.getElementById('feedback-msg');
         const successPanel = document.getElementById('success-panel');
-        const jsonPreview = document.getElementById('json-preview');
+        const successText = document.getElementById('success-text');
 
         function showFeedback(message, tone) {
             feedback.textContent = message;
@@ -748,16 +720,8 @@
             reader.readAsDataURL(file);
         });
 
-        function slug(value) {
-            return String(value || 'app')
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')
-                .replace(/^-+|-+$/g, '') || 'app';
-        }
-
-        function appsJsonEntry() {
+        function submitPayload() {
             return {
-                id: slug(document.getElementById('appName').value),
                 name: document.getElementById('appName').value.trim(),
                 author: document.getElementById('appAuthor').value.trim(),
                 description: document.getElementById('appDesc').value.trim(),
@@ -776,26 +740,27 @@
             }
 
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Sending…';
-            showFeedback('Sending your app to the SwipeStore inbox…', '');
+            submitBtn.textContent = 'Submitting…';
+            successPanel.hidden = true;
+            showFeedback('Adding your app to the SwipeStore catalog…', '');
 
             try {
-                const response = await fetch(FORMSPREE_ENDPOINT, {
+                // The Vercel function commits the app to apps.json, so it is in
+                // SwipeStore's Browse as soon as this answers.
+                const response = await fetch('/api/submit', {
                     method: 'POST',
-                    body: new FormData(form),
-                    headers: { Accept: 'application/json' }
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify(submitPayload())
                 });
 
-                if (!response.ok) {
-                    const payload = await response.json().catch(() => null);
-                    const detail = payload && payload.errors && payload.errors.length
-                        ? payload.errors.map((error) => error.message).join(', ')
-                        : 'Formspree answered with HTTP ' + response.status + '.';
-                    throw new Error(detail);
+                const payload = await response.json().catch(() => null);
+                if (!response.ok || !payload || !payload.ok) {
+                    throw new Error((payload && payload.error) || ('The submission could not be saved (HTTP ' + response.status + ').'));
                 }
 
-                showFeedback('Submission sent. Thanks!', 'success');
-                jsonPreview.textContent = JSON.stringify(appsJsonEntry(), null, 2);
+                showFeedback('Submitted — ' + payload.app.name + ' is in SwipeStore Browse now.', 'success');
+                successText.textContent = payload.app.name + ' is in the catalog as version ' +
+                    payload.app.version + ', so it is already in SwipeStore Browse.';
                 successPanel.hidden = false;
                 form.reset();
                 iconDataInput.value = '';
@@ -811,30 +776,18 @@
             }
         });
 
-        document.getElementById('copy-json').addEventListener('click', async function () {
-            try {
-                await navigator.clipboard.writeText(jsonPreview.textContent);
-                this.textContent = 'Copied';
-                setTimeout(() => { this.textContent = 'Copy apps.json entry'; }, 1800);
-            } catch (err) {
-                showFeedback('Copy failed — select the text and copy it by hand.', 'error');
-            }
-        });
-
         (async function loadDownloads() {
             const linux = document.getElementById('download-linux');
             const chromebook = document.getElementById('download-chromebook');
-            const windows = document.getElementById('download-windows');
-            const macos = document.getElementById('download-macos');
             const note = document.getElementById('download-note');
             const tag = document.getElementById('release-tag');
 
-            // Every button hands out the same newest release: the exact
-            // installer for its platform, stamped with that release's version.
+            // Every button hands out the same newest .deb release: the exact
+            // package for its computer, stamped with that release's version.
             function installer(assets, patterns, stamp) {
                 const usable = assets
                     .filter((asset) => /^https:\/\/github\.com\//i.test(asset.browser_download_url || ''))
-                    .filter((asset) => !/\.(blockmap|yml|yaml|json)$/i.test(asset.name || ''));
+                    .filter((asset) => /\.deb$/i.test(asset.name || ''));
                 const stamped = usable.filter((asset) => !stamp || (asset.name || '').indexOf(stamp) !== -1);
                 const pool = stamped.length ? stamped : usable;
                 for (const pattern of patterns) {
@@ -863,16 +816,14 @@
                 const assets = Array.isArray(release.assets) ? release.assets : [];
                 const stamp = String(release.tag_name || '').replace(/^v/i, '');
 
-                fill(windows, installer(assets, [/SwipeStore[\s.-].*Setup.*\.exe$/i, /\.exe$/i, /\.msi$/i], stamp), 'windows-format');
-                fill(macos, installer(assets, [/\.dmg$/i, /\.zip$/i], stamp), 'macos-format');
                 // Chromebooks run Linux, so their installer is a .deb too: it
                 // opens with "Install with Linux" in Files and in the terminal.
                 fill(chromebook, installer(assets, [/swipestorechrome.*\.deb$/i, /\.deb$/i], stamp), 'chromebook-format');
-                fill(linux, installer(assets, [/swipestore[-_].*\.deb$/i, /\.deb$/i, /\.AppImage$/i], stamp), 'linux-format');
+                fill(linux, installer(assets, [/swipestore[-_].*\.deb$/i, /\.deb$/i], stamp), 'linux-format');
 
                 tag.textContent = release.tag_name || 'Latest';
                 note.innerHTML = 'Each button downloads ' + (release.tag_name || 'the newest release') +
-                    ', and SwipeStore updates itself in place so you never reinstall it. ' +
+                    ' as a Linux .deb package, and SwipeStore updates itself in place so you never reinstall it. ' +
                     '<a href="' + (release.html_url || 'https://github.com/' + REPO + '/releases') + '" target="_blank" rel="noopener">See all releases</a>.';
             } catch (err) {
                 tag.textContent = 'Desktop';

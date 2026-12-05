@@ -1,6 +1,6 @@
 {
   "name": "swipestore",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Cross-platform desktop marketplace for apps",
   "author": "SwipeStore <quizkeen12@gmail.com>",
   "homepage": "https://swiipestore.vercel.app",
@@ -8,8 +8,7 @@
   "scripts": {
     "start": "electron .",
     "dist:linux": "electron-builder --linux deb",
-    "dist:chrome": "electron-builder --linux deb --x64 --arm64 --config electron-builder.chrome.json",
-    "dist:win": "electron-builder --win"
+    "dist:chrome": "electron-builder --linux deb --x64 --arm64 --config electron-builder.chrome.json"
   },
   "devDependencies": {
     "electron": "^28.0.0",
@@ -24,9 +23,6 @@
     "linux": {
       "target": ["deb"],
       "icon": "assets/icon.png"
-    },
-    "win": {
-      "target": ["nsis"]
     }
   }
 }

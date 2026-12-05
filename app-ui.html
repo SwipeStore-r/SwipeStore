@@ -7,18 +7,18 @@
     <link rel="icon" type="image/png" href="assets/icon.png">
     <style>
         :root {
-            --tint: #0060fc;
-            --tint-strong: #0030cc;
-            --tint-soft: rgba(0, 96, 252, 0.12);
-            --bg: #f2f2f7;
+            --tint: #0a84ff;
+            --tint-strong: #0066d6;
+            --tint-soft: rgba(10, 132, 255, 0.12);
+            --bg: #eef4fd;
             --card: #ffffff;
-            --field: #f2f2f7;
-            --text: #1c1c1e;
-            --muted: #8e8e93;
-            --separator: rgba(60, 60, 67, 0.13);
+            --field: #eef3fb;
+            --text: #0d1b2a;
+            --muted: #6c7a90;
+            --separator: rgba(10, 60, 120, 0.12);
             --danger: #ff3b30;
             --success: #248a3d;
-            --shadow: 0 14px 40px rgba(0, 0, 0, 0.07);
+            --shadow: 0 14px 40px rgba(4, 44, 96, 0.10);
         }
 
         * {
@@ -29,8 +29,8 @@
             margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background:
-                radial-gradient(900px 420px at 50% -260px, rgba(0, 96, 252, 0.14), transparent 72%),
-                var(--bg);
+                radial-gradient(900px 460px at 50% -280px, rgba(10, 132, 255, 0.28), transparent 72%),
+                linear-gradient(180deg, #eaf3ff, var(--bg) 420px);
             color: var(--text);
             display: flex;
             flex-direction: column;
@@ -46,7 +46,7 @@
             justify-content: space-between;
             align-items: center;
             gap: 16px;
-            background: rgba(242, 242, 247, 0.78);
+            background: rgba(238, 244, 253, 0.80);
             backdrop-filter: blur(24px) saturate(180%);
             -webkit-backdrop-filter: blur(24px) saturate(180%);
             border-bottom: 1px solid var(--separator);
@@ -64,14 +64,14 @@
             height: 32px;
             border-radius: 9px;
             overflow: hidden;
-            background: linear-gradient(150deg, #4a9dff, var(--tint));
+            background: linear-gradient(150deg, #5ac8fa, var(--tint));
             color: #ffffff;
             font-weight: 700;
             font-size: 17px;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 16px rgba(0, 96, 252, 0.28);
+            box-shadow: 0 6px 16px rgba(10, 132, 255, 0.35);
             flex-shrink: 0;
         }
 
@@ -107,7 +107,7 @@
         .nav {
             display: flex;
             gap: 2px;
-            background: #e6e6ec;
+            background: rgba(10, 132, 255, 0.10);
             border-radius: 12px;
             padding: 3px;
         }
@@ -126,9 +126,9 @@
         }
 
         .nav-btn.active {
-            background: #ffffff;
-            color: var(--text);
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+            background: var(--tint);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(10, 132, 255, 0.34);
         }
 
         main {
@@ -200,13 +200,13 @@
             height: 58px;
             min-width: 58px;
             border-radius: 15px;
-            background: linear-gradient(150deg, #4a9dff, var(--tint));
+            background: linear-gradient(150deg, #5ac8fa, var(--tint));
             position: relative;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 16px rgba(0, 96, 252, 0.2);
+            box-shadow: 0 6px 16px rgba(10, 132, 255, 0.24);
         }
 
         .app-icon img {
@@ -247,14 +247,14 @@
 
         .app-meta {
             font-size: 11px;
-            color: #aeadb5;
+            color: #93a1b6;
             text-transform: uppercase;
             letter-spacing: 0.05em;
         }
 
         .chip {
             background: var(--tint-soft);
-            color: var(--tint);
+            color: var(--tint-strong);
             font-size: 10px;
             font-weight: 700;
             padding: 3px 8px;
@@ -272,7 +272,7 @@
 
         .btn {
             background: var(--tint-soft);
-            color: var(--tint);
+            color: var(--tint-strong);
             border: none;
             font-family: inherit;
             font-weight: 700;
@@ -287,7 +287,7 @@
         }
 
         .btn:hover {
-            background: rgba(0, 96, 252, 0.18);
+            background: rgba(10, 132, 255, 0.20);
         }
 
         .btn:disabled {
@@ -319,7 +319,7 @@
         }
 
         .btn.quiet:hover {
-            background: rgba(120, 120, 128, 0.12);
+            background: rgba(10, 60, 120, 0.08);
         }
 
         .empty {
@@ -373,36 +373,11 @@
             flex-shrink: 0;
         }
 
-        .switch {
-            width: 52px;
-            height: 32px;
-            border-radius: 999px;
-            border: none;
-            background: #e4e3e9;
-            position: relative;
-            cursor: pointer;
-            transition: background 0.18s ease;
-            flex-shrink: 0;
-        }
-
-        .switch span {
-            position: absolute;
-            top: 3px;
-            left: 3px;
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            background: #ffffff;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
-            transition: transform 0.18s ease;
-        }
-
-        .switch[aria-checked="true"] {
-            background: var(--success);
-        }
-
-        .switch[aria-checked="true"] span {
-            transform: translateX(20px);
+        .permission-button {
+            max-width: 260px;
+            text-align: center;
+            line-height: 1.35;
+            white-space: normal;
         }
 
         .footnote {
@@ -417,7 +392,7 @@
             left: 50%;
             bottom: 24px;
             transform: translate(-50%, 20px);
-            background: rgba(28, 28, 30, 0.94);
+            background: rgba(13, 27, 42, 0.94);
             color: #ffffff;
             font-size: 13px;
             font-weight: 500;
@@ -429,6 +404,7 @@
             pointer-events: none;
             transition: opacity 0.2s ease, transform 0.2s ease;
             text-align: center;
+            z-index: 30;
         }
 
         .toast.show {
@@ -462,7 +438,7 @@
         .update-track {
             height: 6px;
             border-radius: 999px;
-            background: rgba(120, 120, 128, 0.16);
+            background: rgba(10, 60, 120, 0.14);
             overflow: hidden;
         }
 
@@ -473,15 +449,63 @@
             transition: width 0.9s linear;
         }
 
+        .viewer {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            background: var(--card);
+        }
+
+        .viewer[hidden] {
+            display: none;
+        }
+
+        .viewer-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: rgba(238, 244, 253, 0.9);
+            border-bottom: 1px solid var(--separator);
+        }
+
+        .viewer-title {
+            flex: 1;
+            font-size: 13.5px;
+            font-weight: 650;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .viewer-frame {
+            flex: 1;
+            width: 100%;
+            border: none;
+            background: #ffffff;
+        }
+
+        .viewer-note {
+            margin: 0;
+            padding: 9px 14px;
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: var(--muted);
+            background: var(--bg);
+            border-top: 1px solid var(--separator);
+        }
+
         .sheet {
             position: fixed;
             inset: 0;
-            z-index: 10;
+            z-index: 25;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 24px;
-            background: rgba(28, 28, 30, 0.34);
+            background: rgba(13, 27, 42, 0.34);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
         }
@@ -527,6 +551,7 @@
         @media (max-width: 620px) {
             header {
                 padding: 12px 16px;
+                flex-wrap: wrap;
             }
 
             main {
@@ -557,6 +582,7 @@
         </div>
         <nav class="nav" aria-label="Views">
             <button id="tab-browse" class="nav-btn active">Browse</button>
+            <button id="tab-myapps" class="nav-btn">My Apps</button>
             <button id="tab-settings" class="nav-btn">Settings</button>
         </nav>
     </header>
@@ -573,6 +599,12 @@
             <div id="catalog" class="app-list"></div>
         </section>
 
+        <section id="myapps-view" hidden>
+            <h2>My Apps</h2>
+            <p class="section-note">Everything installed from SwipeStore. Apps follow the catalog on their own, so they update without a reinstall.</p>
+            <div id="my-apps" class="app-list" style="margin-top: 18px;"></div>
+        </section>
+
         <section id="settings-view" hidden>
             <h2>Settings</h2>
             <p class="section-note">Choose how SwipeStore puts apps on this computer.</p>
@@ -580,10 +612,12 @@
             <div class="card">
                 <div class="row">
                     <div class="row-text">
-                        <h3>SwipeStore Local Installer</h3>
-                        <p id="installer-desc">When this is on, GET adds a real launcher for the app to this computer and REMOVE deletes it again. When it is off, GET opens the app in your browser.</p>
+                        <h3>Installations</h3>
+                        <p id="permission-status">Not chosen yet. SwipeStore asks the first time you install an app.</p>
                     </div>
-                    <button id="installer-toggle" class="switch" role="switch" aria-checked="false" aria-label="SwipeStore Local Installer"><span></span></button>
+                    <div class="row-actions">
+                        <button id="permission-button" class="btn primary permission-button">Let SwipeStore install apps on this device?</button>
+                    </div>
                 </div>
             </div>
 
@@ -606,9 +640,30 @@
                 </div>
             </div>
 
-            <p class="footnote">Installed apps are recorded in your SwipeStore app-data folder, so SwipeStore can remove exactly the launchers it created.</p>
+            <p class="footnote">Installed apps are recorded in your SwipeStore app-data folder, so SwipeStore can update or delete exactly the launchers it created.</p>
         </section>
     </main>
+
+    <section id="viewer" class="viewer" hidden>
+        <div class="viewer-bar">
+            <button id="viewer-done" class="btn quiet">Done</button>
+            <span class="viewer-title" id="viewer-title"></span>
+            <button id="viewer-external" class="btn quiet">Open in browser</button>
+        </div>
+        <iframe id="viewer-frame" class="viewer-frame" title="App"></iframe>
+        <p class="viewer-note" id="viewer-note">This app is running inside SwipeStore.</p>
+    </section>
+
+    <div id="permission-sheet" class="sheet" hidden>
+        <div class="sheet-card">
+            <h3>Allow Installations from SwipeStore</h3>
+            <p>SwipeStore puts the apps you install on this computer as standalone apps, each with its own launcher. Decline and apps open inside SwipeStore instead.</p>
+            <div class="sheet-actions">
+                <button id="permission-decline" class="btn quiet">Decline</button>
+                <button id="permission-allow" class="btn primary">Allow</button>
+            </div>
+        </div>
+    </div>
 
     <div id="update-sheet" class="sheet" hidden>
         <div class="sheet-card">
@@ -643,27 +698,35 @@
         const state = {
             apps: [],
             installed: new Set(),
-            settings: { localInstaller: false },
+            records: {},
+            settings: { installPermission: 'unset' },
             version: '',
             busy: new Set(),
             update: null,
-            storeUi: null,
             storeUiRelease: null,
             updating: null,
-            pendingUpdate: null
+            pendingUpdate: null,
+            pendingInstall: null,
+            viewer: null
         };
 
         const el = {
             catalog: document.getElementById('catalog'),
+            myApps: document.getElementById('my-apps'),
             catalogNote: document.getElementById('catalog-note'),
             badge: document.getElementById('header-badge'),
             toast: document.getElementById('toast'),
             browseView: document.getElementById('browse-view'),
+            myAppsView: document.getElementById('myapps-view'),
             settingsView: document.getElementById('settings-view'),
             tabBrowse: document.getElementById('tab-browse'),
+            tabMyApps: document.getElementById('tab-myapps'),
             tabSettings: document.getElementById('tab-settings'),
-            toggle: document.getElementById('installer-toggle'),
-            installerDesc: document.getElementById('installer-desc'),
+            permissionStatus: document.getElementById('permission-status'),
+            permissionButton: document.getElementById('permission-button'),
+            permissionSheet: document.getElementById('permission-sheet'),
+            permissionAllow: document.getElementById('permission-allow'),
+            permissionDecline: document.getElementById('permission-decline'),
             updateStatus: document.getElementById('update-status'),
             versionText: document.getElementById('version-text'),
             checkUpdates: document.getElementById('check-updates'),
@@ -671,7 +734,13 @@
             updateSheet: document.getElementById('update-sheet'),
             sheetText: document.getElementById('update-sheet-text'),
             sheetLater: document.getElementById('sheet-later'),
-            sheetClose: document.getElementById('sheet-close-app')
+            sheetClose: document.getElementById('sheet-close-app'),
+            viewer: document.getElementById('viewer'),
+            viewerTitle: document.getElementById('viewer-title'),
+            viewerFrame: document.getElementById('viewer-frame'),
+            viewerNote: document.getElementById('viewer-note'),
+            viewerDone: document.getElementById('viewer-done'),
+            viewerExternal: document.getElementById('viewer-external')
         };
 
         let toastTimer = null;
@@ -686,11 +755,13 @@
         }
 
         function showView(name) {
-            const onBrowse = name === 'browse';
-            el.browseView.hidden = !onBrowse;
-            el.settingsView.hidden = onBrowse;
-            el.tabBrowse.classList.toggle('active', onBrowse);
-            el.tabSettings.classList.toggle('active', !onBrowse);
+            const views = { browse: el.browseView, myapps: el.myAppsView, settings: el.settingsView };
+            const tabs = { browse: el.tabBrowse, myapps: el.tabMyApps, settings: el.tabSettings };
+
+            for (const key of Object.keys(views)) {
+                views[key].hidden = key !== name;
+                tabs[key].classList.toggle('active', key === name);
+            }
         }
 
         function iconElement(app) {
@@ -761,11 +832,12 @@
             details.className = 'app-details';
 
             const isStoreUi = isStoreUiApp(app);
+            const installed = state.installed.has(app.id);
             const updating = state.updating && state.updating.id === app.id;
 
             const title = document.createElement('h3');
             title.textContent = app.name;
-            if (state.installed.has(app.id)) {
+            if (installed) {
                 const chip = document.createElement('span');
                 chip.className = 'chip';
                 chip.textContent = isStoreUi ? 'Store UI' : 'Installed';
@@ -792,20 +864,21 @@
                 const progress = progressElement(state.updating.pct, state.updating.label);
                 state.updating.view = progress;
                 actions.appendChild(progress);
-            } else if (state.installed.has(app.id)) {
+            } else if (installed) {
                 if (isStoreUi) {
                     const label = state.storeUiRelease ? 'Update to ' + state.storeUiRelease.version : 'Update';
                     const update = actionButton(label, '', () => startStoreUiUpdate(app));
                     update.disabled = busy || !!state.updating;
                     actions.appendChild(update);
                 } else {
+                    // Delete only exists once the app is installed.
                     const open = actionButton('Open', '', () => {
                         if (!bridge) return toast('Open only works in the SwipeStore app.', 'error');
                         bridge.openUrl(app.url);
                     });
-                    const remove = actionButton(busy ? 'Removing…' : 'Remove', 'quiet', () => uninstallApp(app));
-                    remove.disabled = busy;
+                    const remove = actionButton(busy ? 'Deleting…' : 'Delete', 'quiet', () => deleteApp(app));
                     open.disabled = busy;
+                    remove.disabled = busy;
                     actions.appendChild(open);
                     actions.appendChild(remove);
                 }
@@ -820,29 +893,58 @@
             return card;
         }
 
-        function renderCatalog() {
-            el.catalog.innerHTML = '';
+        function renderList(container, apps, emptyText) {
+            container.innerHTML = '';
 
-            if (!state.apps.length) {
+            if (!apps.length) {
                 const empty = document.createElement('div');
                 empty.className = 'empty';
-                empty.textContent = 'No apps in the catalog yet. Submit one from the SwipeStore website and it will show up here.';
-                el.catalog.appendChild(empty);
+                empty.textContent = emptyText;
+                container.appendChild(empty);
                 return;
             }
 
-            for (const app of state.apps) {
-                el.catalog.appendChild(appCard(app));
+            for (const app of apps) {
+                container.appendChild(appCard(app));
             }
         }
 
+        function installedApps() {
+            const fromCatalog = state.apps.filter((app) => state.installed.has(app.id));
+            const seen = new Set(fromCatalog.map((app) => app.id));
+
+            // Apps whose catalog entry was removed still show, so they can be
+            // opened or deleted from the record of what was installed.
+            const records = Object.keys(state.records)
+                .filter((id) => state.installed.has(id) && !seen.has(id))
+                .map((id) => state.records[id])
+                .map((record) => ({
+                    id: record.id,
+                    name: record.name,
+                    author: record.author || 'Unknown',
+                    description: record.description || '',
+                    type: record.type || 'Web App',
+                    version: record.version || '',
+                    url: record.url,
+                    icon: record.icon || ''
+                }));
+
+            return fromCatalog.concat(records);
+        }
+
+        function renderAll() {
+            renderList(el.catalog, state.apps, 'No apps in the catalog yet. Submit one from the SwipeStore website and it shows up here.');
+            renderList(el.myApps, installedApps(), 'No apps installed yet. Install one from Browse and it shows up here.');
+        }
+
         function renderSettings() {
-            const on = !!state.settings.localInstaller;
-            el.toggle.setAttribute('aria-checked', on ? 'true' : 'false');
-            el.installerDesc.textContent = on
-                ? 'On. GET adds a real launcher to this computer and Remove deletes it again.'
-                : 'Off. GET opens the app in your browser. Turn this on to install apps as real launchers on this computer.';
-            el.versionText.textContent = state.version ? state.version : 'unknown version';
+            const permission = state.settings.installPermission;
+            el.permissionStatus.textContent = permission === 'allow'
+                ? 'On. Installed apps go on this computer as standalone apps, each with its own launcher.'
+                : permission === 'decline'
+                    ? 'Off. Apps you install open inside SwipeStore.'
+                    : 'Not chosen yet. SwipeStore asks the first time you install an app.';
+            el.versionText.textContent = state.version || 'unknown version';
         }
 
         function renderUpdate() {
@@ -865,9 +967,31 @@
                 el.updateStatus.textContent = 'SwipeStore ' + info.version + ' is available (you have ' + info.currentVersion + ').';
                 el.installUpdate.hidden = false;
             } else {
-                el.updateStatus.textContent = 'SwipeStore ' + info.version + ' is available, but no installer is published for this platform yet.';
+                el.updateStatus.textContent = 'SwipeStore ' + info.version + ' is available, but no Linux installer is published for this computer yet.';
                 el.installUpdate.hidden = true;
             }
+        }
+
+        function openPermissionSheet() {
+            el.permissionSheet.hidden = false;
+        }
+
+        function closePermissionSheet() {
+            el.permissionSheet.hidden = true;
+        }
+
+        function openViewer(app) {
+            state.viewer = { name: app.name, url: app.url };
+            el.viewerTitle.textContent = app.name;
+            el.viewerNote.textContent = 'Opened inside SwipeStore. Allow installations in Settings to keep an app on this computer instead.';
+            el.viewerFrame.src = app.url;
+            el.viewer.hidden = false;
+        }
+
+        function closeViewer() {
+            el.viewer.hidden = true;
+            el.viewerFrame.removeAttribute('src');
+            state.viewer = null;
         }
 
         async function loadCatalog() {
@@ -889,7 +1013,7 @@
 
             if (!state.apps.some(isStoreUiApp)) {
                 state.apps = [Object.assign({}, STORE_UI_PREVIEW, {
-                    version: state.storeUi ? state.storeUi.version : ''
+                    version: state.version
                 })].concat(state.apps);
             }
 
@@ -904,50 +1028,99 @@
 
         async function loadInstalled() {
             if (!bridge) return;
-            const installed = await bridge.getInstalled();
+
+            const [installed, records] = await Promise.all([
+                bridge.getInstalled(),
+                bridge.getInstalledRecords()
+            ]);
+
             state.installed = new Set(Array.isArray(installed) ? installed : []);
+            state.records = records && typeof records === 'object' && !Array.isArray(records) ? records : {};
+        }
+
+        // Installed apps follow the catalog, so an app that was shipped a new
+        // version updates its launcher without anyone installing it again.
+        async function syncInstalled() {
+            if (!bridge) return;
+
+            const result = await bridge.syncInstalled();
+            const updated = result && Array.isArray(result.updated) ? result.updated : [];
+            if (!updated.length) return;
+
+            await loadInstalled();
+            const names = updated.map((app) => app.name).join(', ');
+            toast(names + (updated.length === 1 ? ' was' : ' were') + ' updated without reinstalling.', 'success');
         }
 
         async function installApp(app) {
             if (!bridge) return toast('Installing only works in the SwipeStore app.', 'error');
 
+            if (state.settings.installPermission === 'unset') {
+                state.pendingInstall = app;
+                openPermissionSheet();
+                return;
+            }
+
+            await runInstall(app);
+        }
+
+        async function runInstall(app) {
             state.busy.add(app.id);
-            renderCatalog();
+            renderAll();
 
             const result = await bridge.installApp(app);
             state.busy.delete(app.id);
 
             if (!result || !result.ok) {
-                renderCatalog();
+                renderAll();
                 return toast('Could not install ' + app.name + ': ' + ((result && result.error) || 'unknown error'), 'error');
             }
 
-            if (result.mode === 'browser') {
-                renderCatalog();
-                return toast(app.name + ' opened in your browser. Turn on the local installer in Settings to install it as an app.', '');
+            if (result.mode === 'in-app') {
+                renderAll();
+                return openViewer(app);
             }
 
             await loadInstalled();
-            renderCatalog();
-            toast(app.name + ' was installed on this computer.', 'success');
+            renderAll();
+            toast(app.name + ' was installed on this computer as a standalone app.', 'success');
         }
 
-        async function uninstallApp(app) {
+        async function deleteApp(app) {
             if (!bridge) return;
 
             state.busy.add(app.id);
-            renderCatalog();
+            renderAll();
 
             const result = await bridge.uninstallApp(app.id);
             state.busy.delete(app.id);
             await loadInstalled();
-            renderCatalog();
+            renderAll();
 
             if (!result || !result.ok) {
-                return toast('Could not remove ' + app.name + ': ' + ((result && result.error) || 'unknown error'), 'error');
+                return toast('Could not delete ' + app.name + ': ' + ((result && result.error) || 'unknown error'), 'error');
             }
 
-            toast(app.name + ' was removed from this computer.', 'success');
+            toast(app.name + ' was deleted from this computer.', 'success');
+        }
+
+        async function choosePermission(permission) {
+            state.settings = bridge
+                ? await bridge.setSettings({ installPermission: permission })
+                : { installPermission: permission };
+            renderSettings();
+
+            const pending = state.pendingInstall;
+            state.pendingInstall = null;
+            closePermissionSheet();
+
+            if (permission === 'allow') {
+                if (pending) return runInstall(pending);
+                return toast('SwipeStore can install apps on this computer now.', 'success');
+            }
+
+            if (pending) return openViewer(pending);
+            toast('Apps now open inside SwipeStore.', '');
         }
 
         const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -975,17 +1148,17 @@
 
             state.updating = { id: app.id, pct: 2, label: 'Checking GitHub' };
             state.storeUiRelease = null;
-            renderCatalog();
+            renderAll();
 
             const started = await bridge.prepareStoreUiUpdate();
             if (started && started.ok && started.phase === 'current') {
                 state.updating = null;
-                renderCatalog();
+                renderAll();
                 return toast('SwipeStoreCs ' + started.version + ' is already the newest release.', 'success');
             }
             if (!started || !started.ok) {
                 state.updating = null;
-                renderCatalog();
+                renderAll();
                 return toast('SwipeStoreCs cannot update right now: ' + ((started && started.error) || 'unknown error'), 'error');
             }
 
@@ -1023,14 +1196,14 @@
 
                 if (status.phase === 'downloading' && Date.now() - changedAt > STALL_MS) {
                     state.updating = null;
-                    renderCatalog();
+                    renderAll();
                     return toast('The SwipeStoreCs download stopped receiving data, so it was cancelled. Tap Update to try again.', 'error');
                 }
             }
 
             if (!status || status.phase !== 'ready') {
                 state.updating = null;
-                renderCatalog();
+                renderAll();
                 return toast('The SwipeStoreCs update could not be downloaded: ' + ((status && status.error) || 'unknown error'), 'error');
             }
 
@@ -1043,7 +1216,7 @@
             const update = Object.assign({}, started, status);
             state.updating = null;
             state.pendingUpdate = update;
-            renderCatalog();
+            renderAll();
             openUpdateSheet(update);
         }
 
@@ -1071,16 +1244,6 @@
 
             el.updateStatus.textContent = 'The SwipeStoreCs update could not be installed: ' + ((result && result.error) || 'unknown error');
             toast('Could not install the update: ' + ((result && result.error) || 'unknown error'), 'error');
-        }
-
-        async function toggleInstaller() {
-            if (!bridge) return toast('Settings only work in the SwipeStore app.', 'error');
-
-            const next = !state.settings.localInstaller;
-            state.settings = await bridge.setSettings({ localInstaller: next });
-            renderSettings();
-            renderCatalog();
-            toast(next ? 'The local installer is on.' : 'The local installer is off.', 'success');
         }
 
         async function checkUpdates(manual) {
@@ -1128,12 +1291,21 @@
         async function refreshCatalog() {
             await loadCatalog();
             await loadInstalled();
-            renderCatalog();
+            await syncInstalled();
+            renderAll();
         }
 
         el.tabBrowse.addEventListener('click', () => showView('browse'));
+        el.tabMyApps.addEventListener('click', () => showView('myapps'));
         el.tabSettings.addEventListener('click', () => showView('settings'));
-        el.toggle.addEventListener('click', toggleInstaller);
+        el.permissionButton.addEventListener('click', openPermissionSheet);
+        el.permissionAllow.addEventListener('click', () => choosePermission('allow'));
+        el.permissionDecline.addEventListener('click', () => choosePermission('decline'));
+        el.viewerDone.addEventListener('click', closeViewer);
+        el.viewerExternal.addEventListener('click', () => {
+            if (bridge && state.viewer) bridge.openUrl(state.viewer.url);
+            else if (state.viewer) window.open(state.viewer.url, '_blank');
+        });
         el.sheetLater.addEventListener('click', closeUpdateSheet);
         el.sheetClose.addEventListener('click', finishStoreUiUpdate);
         el.checkUpdates.addEventListener('click', () => checkUpdates(true));
@@ -1145,7 +1317,6 @@
 
         (async function init() {
             if (bridge) {
-                state.storeUi = await bridge.getStoreUi();
                 state.settings = await bridge.getSettings();
                 state.version = await bridge.getVersion();
                 el.badge.textContent = 'Version ' + state.version;
@@ -1155,9 +1326,8 @@
                 const release = await bridge.checkStoreUiRelease();
                 if (release && release.ok && release.available) {
                     state.storeUiRelease = release;
-                    toast('SwipeStoreCs ' + release.version + ' is available — tap Update.', '');
+                    toast('SwipeStoreCs ' + release.version + ' is available — tap Update in My Apps.', '');
                 }
-                renderCatalog();
 
                 bridge.onUpdateAvailable((info) => {
                     state.update = info;
@@ -1168,12 +1338,11 @@
                 state.installed.add(STORE_UI_ID);
             }
 
-            await refreshCatalog();
+            await loadCatalog();
+            await loadInstalled();
+            await syncInstalled();
             renderSettings();
-
-            if (state.storeUi && state.storeUi.updatedTo) {
-                toast('SwipeStoreCs was updated to ' + state.storeUi.updatedTo + '.', 'success');
-            }
+            renderAll();
         })();
     </script>
 </body>

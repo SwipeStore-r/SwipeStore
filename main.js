@@ -149,7 +149,7 @@ async function prepareStoreUiUpdate() {
     storeUiDownload = null;
 
     const current = app.getVersion();
-    const release = await updater.checkForUpdate({ currentVersion: current, platform: process.platform, arch: process.arch });
+    const release = await updater.checkForUpdate({ currentVersion: current, arch: process.arch });
 
     if (!release.ok) return { ok: false, error: release.error };
     if (!release.available) {
@@ -223,7 +223,7 @@ async function installStoreUiUpdate() {
         return { ok: false, error: job.error || 'The installer has not finished downloading' };
     }
 
-    const result = updater.install(job.path, { platform: process.platform });
+    const result = updater.install(job.path);
     if (!result.ok) return { ok: false, error: result.error };
 
     if (result.mode === 'silent') {
@@ -237,18 +237,30 @@ async function installStoreUiUpdate() {
     return { ok: true, relaunching: false, version: job.version, note: result.note };
 }
 
+// Installation permission: "allow" puts an app on the computer as a
+// standalone app, "decline" keeps it inside SwipeStore, and "unset" means
+// SwipeStore still has to ask.
+const INSTALL_PERMISSIONS = ['allow', 'decline', 'unset'];
+
 function readSettings() {
     try {
         const raw = JSON.parse(fs.readFileSync(settingsPath(), 'utf8'));
-        return { localInstaller: !!(raw && raw.localInstaller) };
+        const permission = raw && INSTALL_PERMISSIONS.indexOf(raw.installPermission) !== -1
+            ? raw.installPermission
+            // Settings written by 1.1.0 only had this on/off switch.
+            : (raw && raw.localInstaller ? 'allow' : 'unset');
+        return { installPermission: permission };
     } catch (err) {
-        return { localInstaller: false };
+        return { installPermission: 'unset' };
     }
 }
 
 function writeSettings(next) {
+    const permission = next && INSTALL_PERMISSIONS.indexOf(next.installPermission) !== -1
+        ? next.installPermission
+        : 'unset';
     fs.mkdirSync(path.dirname(settingsPath()), { recursive: true });
-    fs.writeFileSync(settingsPath(), JSON.stringify(next, null, 2));
+    fs.writeFileSync(settingsPath(), JSON.stringify({ installPermission: permission }, null, 2));
 }
 
 function cleanIcon(value) {
@@ -268,6 +280,7 @@ function sanitizeApps(raw) {
             author: entry.author || 'Unknown',
             description: entry.description || '',
             type: entry.type || 'Web App',
+            version: typeof entry.version === 'string' ? entry.version.slice(0, 40) : '',
             url: String(entry.url),
             icon: cleanIcon(entry.icon)
         }));
@@ -297,10 +310,32 @@ async function loadCatalog() {
     }
 }
 
+// Installed apps follow the catalog: a newer entry rewrites its launcher in
+// place instead of asking anyone to install the app again.
+async function syncInstalledApps() {
+    const catalog = await loadCatalog();
+    const context = platformContext();
+    const known = installer.listInstalled(storePath());
+    const updated = [];
+
+    for (const app of catalog.apps) {
+        if (app.id === STORE_UI_ID || !known[app.id]) continue;
+        try {
+            const result = await installer.refresh(app, context, storePath());
+            if (result.ok && result.changed) {
+                updated.push({ id: app.id, name: app.name, version: app.version || '' });
+            }
+        } catch (err) {
+            // One broken app must not stop the others from updating.
+        }
+    }
+
+    return { updated: updated };
+}
+
 async function checkForUpdates() {
     lastUpdate = await updater.checkForUpdate({
         currentVersion: app.getVersion(),
-        platform: process.platform,
         arch: process.arch
     });
 
@@ -329,7 +364,6 @@ async function checkStoreUiRelease() {
     const current = app.getVersion();
     const release = await updater.checkForUpdate({
         currentVersion: current,
-        platform: process.platform,
         arch: process.arch
     });
 
@@ -413,13 +447,15 @@ ipcMain.handle('apps:installed', () => {
     return installed.indexOf(STORE_UI_ID) === -1 ? [STORE_UI_ID].concat(installed) : installed;
 });
 
+ipcMain.handle('apps:records', () => installer.listInstalled(storePath()));
+
+ipcMain.handle('apps:sync', () => syncInstalledApps());
+
 ipcMain.handle('settings:get', () => readSettings());
 
 ipcMain.handle('settings:set', (event, next) => {
-    const merged = Object.assign({}, readSettings(), next || {});
-    const clean = { localInstaller: !!merged.localInstaller };
-    writeSettings(clean);
-    return clean;
+    writeSettings(Object.assign({}, readSettings(), next || {}));
+    return readSettings();
 });
 
 ipcMain.handle('app:install', async (event, entry) => {
@@ -429,9 +465,10 @@ ipcMain.handle('app:install', async (event, entry) => {
         return { ok: false, error: 'SwipeStoreCs is the Store UI and already part of SwipeStore' };
     }
 
-    if (!readSettings().localInstaller) {
-        await shell.openExternal(target.url);
-        return { ok: true, mode: 'browser' };
+    // Without permission the app never lands on the computer: it opens inside
+    // SwipeStore instead, and the Store UI asks once before that happens.
+    if (readSettings().installPermission !== 'allow') {
+        return { ok: true, mode: 'in-app', url: target.url };
     }
 
     try {

@@ -4,7 +4,9 @@
 //  - Linux:   ~/.local/share/applications/swipestore-<id>.desktop
 //  - Windows: Desktop and Start Menu internet shortcuts (.url)
 //  - macOS:   ~/Applications/<name>.webloc
-// Installed apps are tracked in userData/installed.json so they can be removed again.
+// Installed apps are tracked in userData/installed.json with the catalog
+// details they were installed from, so they can be updated in place and
+// removed again.
 
 const fs = require('fs');
 const path = require('path');
@@ -103,8 +105,9 @@ function listInstalled(storePath) {
     return readStore(storePath);
 }
 
-async function install(app, context, storePath) {
-    const store = readStore(storePath);
+// Writes the launcher files for one app and returns where they went, so both a
+// first install and an in-place update go through the same code.
+async function writeLaunchers(app, context, previous) {
     const iconDir = path.join(context.userData, 'icons');
     fs.mkdirSync(iconDir, { recursive: true });
 
@@ -121,17 +124,53 @@ async function install(app, context, storePath) {
         fs.writeFileSync(file, content, 'utf8');
     }
 
+    if (previous && previous.iconPath && previous.iconPath !== iconPath && fs.existsSync(previous.iconPath)) {
+        fs.rmSync(previous.iconPath, { force: true });
+    }
+
+    return { files: files, iconPath: iconPath };
+}
+
+async function install(app, context, storePath) {
+    const store = readStore(storePath);
+    const previous = store[app.id];
+    const written = await writeLaunchers(app, context, previous);
+    const now = new Date().toISOString();
+
     store[app.id] = {
         id: app.id,
         name: app.name,
+        description: app.description || '',
         url: app.url,
-        iconPath: iconPath,
-        files: files,
-        installedAt: new Date().toISOString()
+        version: typeof app.version === 'string' ? app.version : '',
+        icon: app.icon || '',
+        iconPath: written.iconPath,
+        files: written.files,
+        installedAt: (previous && previous.installedAt) || now,
+        updatedAt: now
     };
     writeStore(storePath, store);
 
-    return { ok: true, files: files, iconPath: iconPath };
+    return { ok: true, files: written.files, iconPath: written.iconPath, updated: !!previous };
+}
+
+// Installed apps follow the catalog: when an app's name, url, version, copy or
+// icon changes, its launcher is rewritten in place, so updating an app never
+// asks anyone to install it again.
+async function refresh(app, context, storePath) {
+    const store = readStore(storePath);
+    const record = store[app.id];
+    if (!record) return { ok: false, error: 'Not installed' };
+
+    const same = record.url === app.url
+        && record.name === app.name
+        && (record.description || '') === (app.description || '')
+        && (record.version || '') === (app.version || '')
+        && (record.icon || '') === (app.icon || '');
+    if (same) return { ok: true, changed: false };
+
+    const result = await install(app, context, storePath);
+    return Object.assign({}, result, { ok: true, changed: true });
 }
 
 function uninstall(appId, storePath) {
@@ -158,6 +197,7 @@ function uninstall(appId, storePath) {
 
 module.exports = {
     install: install,
+    refresh: refresh,
     uninstall: uninstall,
     listInstalled: listInstalled,
     launcherTargets: launcherTargets

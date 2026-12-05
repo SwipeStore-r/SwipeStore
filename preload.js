@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('swipeStoreNative', {
     getVersion: () => ipcRenderer.invoke('app:version'),
     getCatalog: () => ipcRenderer.invoke('catalog:get'),
     getInstalled: () => ipcRenderer.invoke('apps:installed'),
+    getInstalledRecords: () => ipcRenderer.invoke('apps:records'),
+    syncInstalled: () => ipcRenderer.invoke('apps:sync'),
     installApp: (app) => ipcRenderer.invoke('app:install', app),
     uninstallApp: (id) => ipcRenderer.invoke('app:uninstall', id),
     openUrl: (url) => ipcRenderer.invoke('app:open', url),
