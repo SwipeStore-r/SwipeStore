@@ -1,0 +1,88 @@
+// Checks that the app webview is hardened and that its own session refuses the
+// permissions an app page has no reason to use, while the Store UI session is
+// untouched. Run with `npm test`; no display or network is needed.
+
+const assert = require('assert');
+const fs = require('fs');
+const Module = require('module');
+const path = require('path');
+
+const stubPath = path.join(__dirname, 'electron-stub.js');
+const resolve = Module._resolveFilename;
+Module._resolveFilename = function (request, ...rest) {
+    if (request === 'electron') return stubPath;
+    return resolve.call(this, request, ...rest);
+};
+
+const stub = require(stubPath);
+require(path.join(__dirname, '..', 'main.js'));
+
+(async () => {
+    await new Promise((done) => setImmediate(done));
+    const host = stub.state.window.webContents;
+
+    // will-attach-webview: no preload, no Node, http(s) only.
+    let prevented = false;
+    const guestPrefs = { preload: 'file:///preload.js', nodeIntegration: true };
+    host.emit('will-attach-webview',
+        { preventDefault: () => { prevented = true; } },
+        guestPrefs,
+        { src: 'https://app.example.com' });
+    assert.equal(guestPrefs.preload, undefined);
+    assert.equal(guestPrefs.nodeIntegration, false);
+    assert.equal(guestPrefs.contextIsolation, true);
+    assert.equal(prevented, false);
+
+    host.emit('will-attach-webview',
+        { preventDefault: () => { prevented = true; } },
+        { preload: '' },
+        { src: 'file:///etc/passwd' });
+    assert.equal(prevented, true, 'non-web src must be refused');
+
+    // did-attach-webview: the guest gets its own session, and only that session
+    // is restricted.
+    const guest = new stub.FakeWebContents();
+    host.emit('did-attach-webview', {}, guest);
+    assert.notEqual(guest.session, host.session, 'the guest has its own session');
+    assert.ok(guest.session.requestHandler, 'guest request handler installed');
+    assert.ok(guest.session.checkHandler, 'guest check handler installed');
+    assert.equal(host.session.requestHandler, null, 'the Store UI session is untouched');
+    assert.equal(host.session.checkHandler, null, 'the Store UI session is untouched');
+
+    const request = guest.session.requestHandler;
+    const check = guest.session.checkHandler;
+    const ask = (permission) => {
+        let allowed = null;
+        request(null, permission, (value) => { allowed = value; });
+        return allowed;
+    };
+
+    for (const permission of ['media', 'geolocation', 'notifications', 'hid', 'serial', 'usb']) {
+        assert.equal(ask(permission), false, permission + ' must be refused');
+        assert.equal(check(null, permission), false, permission + ' check must be refused');
+    }
+    for (const permission of ['fullscreen', 'pointerLock', 'clipboard-sanitized-write', 'midi']) {
+        assert.equal(ask(permission), true, permission + ' must be untouched');
+        assert.equal(check(null, permission), true, permission + ' check must be untouched');
+    }
+
+    // Popups leave for the browser.
+    const opened = [];
+    stub.shell.openExternal = async (url) => { opened.push(url); };
+    assert.deepEqual(guest.windowOpenHandler({ url: 'https://app.example.com/x' }), { action: 'deny' });
+    await new Promise((done) => setImmediate(done));
+    assert.deepEqual(opened, ['https://app.example.com/x']);
+    assert.deepEqual(guest.windowOpenHandler({ url: 'file:///etc/passwd' }), { action: 'deny' });
+    await new Promise((done) => setImmediate(done));
+    assert.deepEqual(opened, ['https://app.example.com/x'], 'non-web popups stay closed');
+
+    // The page itself asks for the partition, and no iframe is left.
+    const html = fs.readFileSync(path.join(__dirname, '..', 'app-ui.html'), 'utf8');
+    assert.match(html, /<webview[^>]*id="viewer-frame"[^>]*partition="persist:apps"/);
+    assert.doesNotMatch(html, /<iframe/i);
+
+    console.log('ok - app page permissions are refused');
+})().catch((err) => {
+    console.error(err);
+    process.exit(1);
+});
