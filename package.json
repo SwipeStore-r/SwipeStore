@@ -1,6 +1,6 @@
 {
   "name": "swipestore",
-  "version": "1.0.0",
+      "version": "1.1.0",
   "description": "Cross-platform desktop marketplace for apps",
   "main": "main.js",
   "scripts": {
