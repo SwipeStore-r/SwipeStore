@@ -66,9 +66,10 @@ let storeUiUpdate = null;
 let storeUiDownload = null;
 
 // A cached check or download is reused only while it is fresh: GitHub is asked
-// again after this long, and a download that stopped moving counts as failed.
+// again after this long, and a download with no new bytes for the shorter
+// timeout is dead — its request is aborted so Update can be tapped again.
 const STORE_UI_RECHECK_MS = 10 * 60 * 1000;
-const STORE_UI_STALL_MS = 150 * 1000;
+const STORE_UI_STALL_MS = 30 * 1000;
 
 function storeUiVersion() {
     return app.getVersion();
@@ -111,6 +112,26 @@ function storeUiCheckIsStale(update, now) {
     return now - (update.checkedAt || 0) > STORE_UI_RECHECK_MS;
 }
 
+function stopStoreUiWatchdog(job) {
+    if (job && job.watchdog) clearTimeout(job.watchdog);
+    if (job) job.watchdog = null;
+}
+
+// No new bytes for STORE_UI_STALL_MS means the download is dead: mark it
+// failed, wipe the partial file and abort its request, so the UI stops spinning
+// and Update can be tapped again without restarting SwipeStore.
+function armStoreUiWatchdog(job) {
+    stopStoreUiWatchdog(job);
+    job.watchdog = setTimeout(() => {
+        if (storeUiUpdate !== job || job.phase !== 'downloading') return;
+        job.phase = 'error';
+        job.error = 'The download stalled — tap Update to try again';
+        job.progressAt = Date.now();
+        if (job.controller) job.controller.abort();
+    }, STORE_UI_STALL_MS);
+    if (typeof job.watchdog.unref === 'function') job.watchdog.unref();
+}
+
 async function prepareStoreUiUpdate() {
     const now = Date.now();
     if (storeUiUpdate && !storeUiCheckIsStale(storeUiUpdate, now)) {
@@ -118,12 +139,17 @@ async function prepareStoreUiUpdate() {
     }
 
     // Each new check starts clean, so an old result or a broken download never
-    // hides a newer release and a retry always starts over.
+    // hides a newer release and a retry always starts over. A download that is
+    // still running is aborted first, so a retry never races it for the file.
+    if (storeUiUpdate && storeUiUpdate.phase === 'downloading' && storeUiUpdate.controller) {
+        storeUiUpdate.controller.abort();
+    }
+    stopStoreUiWatchdog(storeUiUpdate);
     storeUiUpdate = null;
     storeUiDownload = null;
 
     const current = app.getVersion();
-    const release = await updater.checkForUpdate({ currentVersion: current, platform: process.platform });
+    const release = await updater.checkForUpdate({ currentVersion: current, platform: process.platform, arch: process.arch });
 
     if (!release.ok) return { ok: false, error: release.error };
     if (!release.available) {
@@ -141,26 +167,41 @@ async function prepareStoreUiUpdate() {
         path: path.join(app.getPath('temp'), release.asset.name),
         error: '',
         checkedAt: now,
-        progressAt: now
+        progressAt: now,
+        controller: new AbortController(),
+        watchdog: null
     };
     storeUiUpdate = job;
+    armStoreUiWatchdog(job);
 
     storeUiDownload = Promise.resolve()
         .then(() => updater.download(release.asset.url, job.path, {
+            signal: job.controller.signal,
             onProgress: (received, total) => {
                 if (storeUiUpdate !== job) return;
                 job.received = received;
                 job.progressAt = Date.now();
                 if (total) job.total = total;
+                armStoreUiWatchdog(job);
             }
         }))
         .catch(() => false)
         .then((ok) => {
+            stopStoreUiWatchdog(job);
             if (storeUiUpdate !== job) return false;
-            job.phase = ok ? 'ready' : 'error';
-            job.progressAt = Date.now();
-            if (!ok) job.error = 'The installer download failed';
-            return ok;
+            if (ok) {
+                job.phase = 'ready';
+                job.progressAt = Date.now();
+                return true;
+            }
+            // The watchdog may already have reported the stall with its own
+            // message, so never overwrite that.
+            if (job.phase !== 'error') {
+                job.phase = 'error';
+                job.progressAt = Date.now();
+                job.error = 'The installer download failed';
+            }
+            return false;
         });
 
     return Object.assign({ ok: true }, publicStoreUiUpdate());
@@ -170,7 +211,11 @@ async function installStoreUiUpdate() {
     if (!storeUiUpdate) return { ok: false, error: 'There is no SwipeStoreCs update yet' };
 
     const job = storeUiUpdate;
-    if (job.phase === 'downloading' && storeUiDownload) await storeUiDownload;
+    // The watchdog turns a dead download into an error within 30 s, so this
+    // loop always ends instead of leaving the installer sheet spinning.
+    while (job.phase === 'downloading' && storeUiUpdate === job) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+    }
     if (storeUiUpdate !== job) {
         return { ok: false, error: 'A newer check replaced this update — tap Update again' };
     }
@@ -255,7 +300,8 @@ async function loadCatalog() {
 async function checkForUpdates() {
     lastUpdate = await updater.checkForUpdate({
         currentVersion: app.getVersion(),
-        platform: process.platform
+        platform: process.platform,
+        arch: process.arch
     });
 
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -275,6 +321,25 @@ async function applyUpdate() {
     if (!downloaded) return { ok: false, error: 'The update download failed' };
 
     return Object.assign({ path: destination }, updater.install(destination));
+}
+
+// Checks GitHub for a newer SwipeStoreCs without downloading anything, so the
+// Store UI shows that a newer release exists as soon as SwipeStore opens.
+async function checkStoreUiRelease() {
+    const current = app.getVersion();
+    const release = await updater.checkForUpdate({
+        currentVersion: current,
+        platform: process.platform,
+        arch: process.arch
+    });
+
+    return {
+        ok: !!release.ok,
+        available: !!(release.ok && release.available),
+        version: release.version || '',
+        currentVersion: current,
+        error: release.ok ? '' : release.error || ''
+    };
 }
 
 function createWindow() {
@@ -403,6 +468,8 @@ ipcMain.handle('store-ui:info', () => ({
 }));
 
 ipcMain.handle('store-ui:prepare-update', () => prepareStoreUiUpdate());
+
+ipcMain.handle('store-ui:check-release', () => checkStoreUiRelease());
 
 ipcMain.handle('store-ui:status', () => Object.assign({ ok: true }, publicStoreUiUpdate()));
 

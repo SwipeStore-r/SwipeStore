@@ -5,7 +5,8 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist:linux": "electron-builder --linux deb",
+            "dist:linux": "electron-builder --linux deb",
+        "dist:chrome": "electron-builder --linux deb --x64 --arm64 --config electron-builder.chrome.json",
     "dist:win": "electron-builder --win"
   },
   "devDependencies": {

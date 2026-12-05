@@ -16,10 +16,12 @@ function download(url, destination, options) {
     const timeoutMs = settings.timeoutMs || 15000;
     const makeDirectory = !!settings.mkdir;
     const onProgress = typeof settings.onProgress === 'function' ? settings.onProgress : null;
+    const signal = settings.signal || null;
 
     function attempt(target, hops) {
         return new Promise((resolve) => {
             if (!/^https?:\/\//i.test(String(target || ''))) return resolve(false);
+            if (signal && signal.aborted) return resolve(false);
 
             let settled = false;
             const finish = (value) => {
@@ -56,6 +58,17 @@ function download(url, destination, options) {
                     finish(false);
                 });
             });
+
+            // A caller that gives up (a stalled installer, a replaced update)
+            // aborts the request and wipes the partial file, so no half
+            // download is ever treated as an installer.
+            if (signal) {
+                signal.addEventListener('abort', () => {
+                    request.destroy();
+                    fs.rmSync(destination, { force: true });
+                    finish(false);
+                }, { once: true });
+            }
 
             request.on('error', () => {
                 fs.rmSync(destination, { force: true });

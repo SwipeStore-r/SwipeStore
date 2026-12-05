@@ -1,0 +1,12 @@
+{
+    "appId": "com.swipestore.app",
+    "productName": "SwipeStore",
+    "directories": {
+        "output": "dist"
+    },
+    "linux": {
+        "target": ["deb"],
+        "category": "Utility",
+        "artifactName": "swipestorechrome_${version}_${arch}.deb"
+    }
+}

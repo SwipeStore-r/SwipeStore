@@ -38,6 +38,12 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: npm run dist:linux
 
+      # Chromebooks run Linux (Crostini), so these .deb files open with both
+      # "Install with Linux" in Files and `sudo apt install` in the terminal.
+      - name: Build the Chromebook installers
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run dist:chrome
+
       - name: Build for Windows
         if: matrix.os == 'windows-latest'
         run: npm run dist:win

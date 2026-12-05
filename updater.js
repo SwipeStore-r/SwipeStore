@@ -29,7 +29,7 @@ function isNewer(candidate, current) {
     return false;
 }
 
-function pickAsset(assets, platform, version) {
+function pickAsset(assets, platform, version, arch) {
     const list = Array.isArray(assets)
         ? assets
             .filter((asset) => asset && /^https:\/\/github\.com\//i.test(asset.browser_download_url || ''))
@@ -42,6 +42,16 @@ function pickAsset(assets, platform, version) {
     const stamped = stamp ? list.filter((asset) => (asset.name || '').indexOf(stamp) !== -1) : [];
     const pool = stamped.length ? stamped : list;
 
+    // Releases also carry arm64 (Chromebook) packages, so prefer the package
+    // built for this computer and only fall back when no name says which one it is.
+    const tokens = (arch || process.arch) === 'arm64'
+        ? ['arm64', 'aarch64']
+        : ['amd64', 'x64', 'x86_64', 'intel'];
+    const forArch = pool.filter((asset) => tokens.some((token) => (asset.name || '').toLowerCase().indexOf(token) !== -1));
+    // Only Linux packages spell their architecture in the file name; Windows
+    // and macOS installers do not, so they keep the whole pool.
+    const matching = platform === 'linux' && forArch.length ? forArch : pool;
+
     const patterns = platform === 'win32'
         ? [/SwipeStore[-.].*Setup.*\.exe$/i, /\.exe$/i, /\.msi$/i]
         : platform === 'darwin'
@@ -49,7 +59,7 @@ function pickAsset(assets, platform, version) {
             : [/\.deb$/i, /\.AppImage$/i];
 
     for (const pattern of patterns) {
-        const asset = pool.find((entry) => pattern.test(entry.name || ''));
+        const asset = matching.find((entry) => pattern.test(entry.name || ''));
         if (asset) return { name: asset.name, url: asset.browser_download_url, size: asset.size || 0 };
     }
 
@@ -60,6 +70,7 @@ async function checkForUpdate(options) {
     const settings = options || {};
     const currentVersion = settings.currentVersion || '0.0.0';
     const platform = settings.platform || process.platform;
+    const arch = settings.arch || process.arch;
     const fetchImpl = settings.fetchImpl || fetch;
 
     const controller = new AbortController();
@@ -89,7 +100,7 @@ async function checkForUpdate(options) {
             version: version,
             currentVersion: currentVersion,
             available: isNewer(version, currentVersion),
-            asset: pickAsset(release.assets, platform, version),
+            asset: pickAsset(release.assets, platform, version, arch),
             pageUrl: release.html_url || RELEASES_PAGE
         };
     } catch (err) {
@@ -108,6 +119,7 @@ function download(url, destination, options) {
     return transfer(url, destination, {
         mkdir: true,
         timeoutMs: 120000,
+        signal: settings.signal,
         onProgress: settings.onProgress
     });
 }

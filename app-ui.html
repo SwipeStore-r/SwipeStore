@@ -648,6 +648,7 @@
             busy: new Set(),
             update: null,
             storeUi: null,
+            storeUiRelease: null,
             updating: null,
             pendingUpdate: null
         };
@@ -793,7 +794,8 @@
                 actions.appendChild(progress);
             } else if (state.installed.has(app.id)) {
                 if (isStoreUi) {
-                    const update = actionButton('Update', '', () => startStoreUiUpdate(app));
+                    const label = state.storeUiRelease ? 'Update to ' + state.storeUiRelease.version : 'Update';
+                    const update = actionButton(label, '', () => startStoreUiUpdate(app));
                     update.disabled = busy || !!state.updating;
                     actions.appendChild(update);
                 } else {
@@ -972,6 +974,7 @@
             if (state.updating) return;
 
             state.updating = { id: app.id, pct: 2, label: 'Checking GitHub' };
+            state.storeUiRelease = null;
             renderCatalog();
 
             const started = await bridge.prepareStoreUiUpdate();
@@ -986,19 +989,43 @@
                 return toast('SwipeStoreCs cannot update right now: ' + ((started && started.error) || 'unknown error'), 'error');
             }
 
+            // No new bytes for this long means the download is dead; SwipeStore
+            // also aborts it, so the progress view stops spinning on its own.
+            const STALL_MS = 30000;
+
             let status = started;
+            let bytes = started.received + '/' + started.total;
+            let changedAt = Date.now();
+
             while (status.phase === 'downloading') {
                 const total = status.total || 0;
                 const pct = total ? Math.min(99, Math.round((status.received / total) * 100)) : 8;
                 state.updating.pct = pct;
-                state.updating.label = total ? 'Downloading ' + pct + '%' : 'Downloading';
+                state.updating.label = total ? 'Downloading ' + pct + '%' : 'Waiting for the first bytes';
                 if (state.updating.view) {
                     state.updating.view.setPct(pct);
                     state.updating.view.setText(state.updating.label);
                 }
+
                 await sleep(400);
-                status = await bridge.getStoreUiUpdate();
-                if (!status || !status.ok) break;
+                const next = await bridge.getStoreUiUpdate();
+                if (!next || !next.ok) {
+                    status = null;
+                    break;
+                }
+
+                const nextBytes = next.received + '/' + next.total;
+                if (nextBytes !== bytes) {
+                    bytes = nextBytes;
+                    changedAt = Date.now();
+                }
+                status = next;
+
+                if (status.phase === 'downloading' && Date.now() - changedAt > STALL_MS) {
+                    state.updating = null;
+                    renderCatalog();
+                    return toast('The SwipeStoreCs download stopped receiving data, so it was cancelled. Tap Update to try again.', 'error');
+                }
             }
 
             if (!status || status.phase !== 'ready') {
@@ -1122,6 +1149,16 @@
                 state.settings = await bridge.getSettings();
                 state.version = await bridge.getVersion();
                 el.badge.textContent = 'Version ' + state.version;
+
+                // Ask GitHub once when SwipeStore opens whether SwipeStoreCs has
+                // a newer release, so the Update button can name it right away.
+                const release = await bridge.checkStoreUiRelease();
+                if (release && release.ok && release.available) {
+                    state.storeUiRelease = release;
+                    toast('SwipeStoreCs ' + release.version + ' is available — tap Update.', '');
+                }
+                renderCatalog();
+
                 bridge.onUpdateAvailable((info) => {
                     state.update = info;
                     renderUpdate();

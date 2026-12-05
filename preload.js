@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('swipeStoreNative', {
     uninstallApp: (id) => ipcRenderer.invoke('app:uninstall', id),
     openUrl: (url) => ipcRenderer.invoke('app:open', url),
     getStoreUi: () => ipcRenderer.invoke('store-ui:info'),
+    checkStoreUiRelease: () => ipcRenderer.invoke('store-ui:check-release'),
     prepareStoreUiUpdate: () => ipcRenderer.invoke('store-ui:prepare-update'),
     getStoreUiUpdate: () => ipcRenderer.invoke('store-ui:status'),
     installStoreUiUpdate: () => ipcRenderer.invoke('store-ui:install'),
