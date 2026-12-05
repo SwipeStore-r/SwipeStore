@@ -1,8 +1,12 @@
 'use strict';
 
 // Lightweight updater: compares the running app version with the newest GitHub
-// release of swipestore and hands back the installer asset for this platform.
+// release of swipestore, hands back the installer asset for this platform and
+// then applies that installer over the existing installation in place, so users
+// never have to reinstall SwipeStore by hand.
 
+const fs = require('fs');
+const childProcess = require('child_process');
 const { download: transfer } = require('./download');
 
 const REPO = 'SwipeStore-r/SwipeStore';
@@ -94,6 +98,56 @@ function download(url, destination) {
     return transfer(url, destination, { mkdir: true, timeoutMs: 120000 });
 }
 
+// Starts the downloaded installer over the existing installation. Windows runs
+// the NSIS setup silently, Linux uses pkexec + dpkg when polkit is installed,
+// and anything else falls back to the system's package opener.
+function install(assetPath, options) {
+    const settings = options || {};
+    const platform = settings.platform || process.platform;
+    const spawnImpl = settings.spawnImpl || childProcess.spawn;
+    const file = String(assetPath || '');
+
+    if (!file || !fs.existsSync(file)) {
+        return { ok: false, error: 'The downloaded installer is missing' };
+    }
+
+    const launch = (command, args) => {
+        try {
+            const child = spawnImpl(command, args, { detached: true, stdio: 'ignore', windowsHide: true });
+            if (!child || !child.pid) return false;
+            if (typeof child.unref === 'function') child.unref();
+            return true;
+        } catch (err) {
+            return false;
+        }
+    };
+
+    if (platform === 'win32') {
+        if (!launch(file, ['/S'])) {
+            return { ok: false, error: 'The SwipeStore setup could not be started' };
+        }
+        return { ok: true, mode: 'silent', note: 'SwipeStore quits and updates itself in place.' };
+    }
+
+    if (platform === 'darwin') {
+        if (!launch('open', [file])) {
+            return { ok: false, error: 'The SwipeStore installer could not be opened' };
+        }
+        return { ok: true, mode: 'open', note: 'Finish the installer to update SwipeStore in place.' };
+    }
+
+    if (/\.deb$/i.test(file) && fs.existsSync('/usr/bin/pkexec')) {
+        if (launch('pkexec', ['dpkg', '--install', file])) {
+            return { ok: true, mode: 'silent', note: 'SwipeStore quits and updates itself in place.' };
+        }
+    }
+
+    if (!launch('xdg-open', [file])) {
+        return { ok: false, error: 'The package installer could not be opened' };
+    }
+    return { ok: true, mode: 'open', note: 'Finish the installer to update SwipeStore in place.' };
+}
+
 module.exports = {
     REPO: REPO,
     RELEASES_PAGE: RELEASES_PAGE,
@@ -101,5 +155,6 @@ module.exports = {
     isNewer: isNewer,
     pickAsset: pickAsset,
     checkForUpdate: checkForUpdate,
-    download: download
+    download: download,
+    install: install
 };

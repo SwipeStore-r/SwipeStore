@@ -6,14 +6,18 @@
     <title>SwipeStore</title>
     <style>
         :root {
-            --primary: #0071e3;
-            --bg: #f5f5f7;
-            --card-bg: #ffffff;
-            --text: #1d1d1f;
-            --text-secondary: #6e6e73;
-            --border: #d2d2d7;
+            --tint: #f54f32;
+            --tint-strong: #e0432a;
+            --tint-soft: rgba(245, 79, 50, 0.12);
+            --bg: #f2f2f7;
+            --card: #ffffff;
+            --field: #f2f2f7;
+            --text: #1c1c1e;
+            --muted: #8e8e93;
+            --separator: rgba(60, 60, 67, 0.13);
             --danger: #ff3b30;
             --success: #248a3d;
+            --shadow: 0 14px 40px rgba(0, 0, 0, 0.07);
         }
 
         * {
@@ -21,93 +25,107 @@
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
             margin: 0;
-            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background:
+                radial-gradient(900px 420px at 50% -260px, rgba(245, 79, 50, 0.14), transparent 72%),
+                var(--bg);
+            color: var(--text);
             display: flex;
             flex-direction: column;
             height: 100vh;
             overflow: hidden;
             user-select: none;
+            -webkit-font-smoothing: antialiased;
         }
 
         header {
-            padding: 20px 24px 14px;
-            background: var(--bg);
-            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 16px;
+            background: rgba(242, 242, 247, 0.78);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-bottom: 1px solid var(--separator);
         }
 
         .brand {
             display: flex;
             align-items: center;
             gap: 10px;
+            min-width: 0;
         }
 
         .logo-mark {
-            width: 30px;
-            height: 30px;
+            width: 32px;
+            height: 32px;
             border-radius: 9px;
-            background: linear-gradient(135deg, #0071e3, #5e5ce6);
+            background: linear-gradient(150deg, #ff8a65, var(--tint));
             color: #ffffff;
             font-weight: 700;
-            font-size: 16px;
+            font-size: 17px;
             display: flex;
             align-items: center;
             justify-content: center;
+            box-shadow: 0 6px 16px rgba(245, 79, 50, 0.28);
+            flex-shrink: 0;
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            min-width: 0;
         }
 
         h1 {
-            font-size: 22px;
+            font-size: 19px;
             font-weight: 700;
             margin: 0;
             letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .badge {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            letter-spacing: 0.02em;
         }
 
         .nav {
             display: flex;
-            gap: 4px;
-            background: #e9e9ec;
-            border-radius: 10px;
+            gap: 2px;
+            background: #e6e6ec;
+            border-radius: 12px;
             padding: 3px;
         }
 
         .nav-btn {
             border: none;
             background: transparent;
-            color: var(--text-secondary);
+            color: var(--muted);
+            font-family: inherit;
             font-size: 13px;
             font-weight: 600;
-            padding: 6px 14px;
-            border-radius: 8px;
+            padding: 7px 16px;
+            border-radius: 9px;
             cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
         }
 
         .nav-btn.active {
             background: #ffffff;
             color: var(--text);
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-        }
-
-        .badge {
-            background: #e4e4e8;
-            color: var(--text-secondary);
-            font-size: 11px;
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 10px;
-            white-space: nowrap;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
         }
 
         main {
             flex: 1;
             overflow-y: auto;
-            padding: 24px;
+            padding: 24px 24px 44px;
         }
 
         section {
@@ -115,40 +133,37 @@
             margin: 0 auto;
         }
 
+        h2 {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin: 6px 0 6px;
+        }
+
         .section-head {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
             gap: 16px;
-            margin-bottom: 16px;
-        }
-
-        .section-head h2 {
-            font-size: 18px;
-            margin: 0 0 4px;
-            font-weight: 700;
-            letter-spacing: -0.01em;
+            margin-bottom: 18px;
         }
 
         .section-note {
             margin: 0;
-            font-size: 12px;
-            color: var(--text-secondary);
-            line-height: 1.4;
+            font-size: 13.5px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        #settings-view > .section-note {
+            margin-bottom: 22px;
         }
 
         .app-list {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .app-card,
-        .card {
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 16px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+            background: var(--card);
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
         }
 
         .app-card {
@@ -156,6 +171,12 @@
             align-items: center;
             justify-content: space-between;
             gap: 16px;
+            padding: 15px 18px;
+            background: var(--card);
+        }
+
+        .app-card + .app-card {
+            border-top: 1px solid var(--separator);
         }
 
         .app-info {
@@ -169,14 +190,14 @@
             width: 58px;
             height: 58px;
             min-width: 58px;
-            border-radius: 14px;
-            background: linear-gradient(135deg, #ff9500, #ff2d55);
+            border-radius: 15px;
+            background: linear-gradient(150deg, #ff9f7a, var(--tint));
             position: relative;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+            box-shadow: 0 6px 16px rgba(245, 79, 50, 0.2);
         }
 
         .app-icon img {
@@ -200,34 +221,35 @@
 
         .app-details h3 {
             margin: 0 0 3px;
-            font-size: 16px;
+            font-size: 16.5px;
             font-weight: 600;
             display: flex;
             align-items: center;
             gap: 8px;
+            letter-spacing: -0.01em;
         }
 
         .app-details p {
-            margin: 0 0 4px;
+            margin: 0 0 5px;
             font-size: 13px;
-            color: var(--text-secondary);
-            line-height: 1.4;
+            color: var(--muted);
+            line-height: 1.45;
         }
 
         .app-meta {
             font-size: 11px;
-            color: #a1a1a6;
+            color: #aeadb5;
             text-transform: uppercase;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.05em;
         }
 
         .chip {
-            background: #e8f5ec;
-            color: var(--success);
+            background: var(--tint-soft);
+            color: var(--tint);
             font-size: 10px;
             font-weight: 700;
             padding: 3px 8px;
-            border-radius: 8px;
+            border-radius: 999px;
             text-transform: uppercase;
             letter-spacing: 0.04em;
         }
@@ -235,59 +257,78 @@
         .app-actions {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             flex-shrink: 0;
         }
 
         .btn {
-            background-color: #f0f0f2;
-            color: var(--primary);
+            background: var(--tint-soft);
+            color: var(--tint);
             border: none;
-            font-weight: 600;
-            font-size: 13px;
-            padding: 8px 18px;
-            border-radius: 20px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 9px 19px;
+            border-radius: 999px;
             cursor: pointer;
             transition: background 0.15s ease, opacity 0.15s ease;
             white-space: nowrap;
         }
 
         .btn:hover {
-            background-color: #e4e4e8;
+            background: rgba(245, 79, 50, 0.18);
         }
 
         .btn:disabled {
-            opacity: 0.5;
+            opacity: 0.45;
             cursor: default;
         }
 
         .btn.primary {
-            background-color: var(--primary);
+            background: var(--tint);
             color: #ffffff;
+            letter-spacing: 0.02em;
+            text-transform: none;
+            font-size: 13px;
+            padding: 9px 18px;
         }
 
         .btn.primary:hover {
-            background-color: #0062c4;
+            background: var(--tint-strong);
         }
 
         .btn.quiet {
             background: transparent;
-            color: var(--text-secondary);
-            padding: 8px 12px;
+            color: var(--muted);
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 9px 12px;
         }
 
         .btn.quiet:hover {
-            background: #ececef;
+            background: rgba(120, 120, 128, 0.12);
         }
 
         .empty {
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 32px 20px;
+            background: var(--card);
+            border-radius: 22px;
+            padding: 44px 24px;
             text-align: center;
-            color: var(--text-secondary);
-            font-size: 13px;
-            line-height: 1.5;
+            color: var(--muted);
+            font-size: 13.5px;
+            line-height: 1.55;
+            box-shadow: var(--shadow);
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 22px;
+            padding: 4px 20px;
+            box-shadow: var(--shadow);
         }
 
         .row {
@@ -295,40 +336,40 @@
             align-items: center;
             justify-content: space-between;
             gap: 24px;
+            padding: 16px 0;
         }
 
         .row + .row {
-            margin-top: 20px;
-            padding-top: 20px;
-            border-top: 1px solid #ededf0;
+            border-top: 1px solid var(--separator);
         }
 
         .row-text h3 {
-            margin: 0 0 6px;
-            font-size: 15px;
+            margin: 0 0 5px;
+            font-size: 14.5px;
             font-weight: 600;
         }
 
         .row-text p {
             margin: 0;
             font-size: 12.5px;
-            color: var(--text-secondary);
+            color: var(--muted);
             line-height: 1.5;
             max-width: 440px;
         }
 
         .row-actions {
             display: flex;
-            gap: 8px;
+            align-items: center;
+            gap: 6px;
             flex-shrink: 0;
         }
 
         .switch {
             width: 52px;
-            height: 30px;
-            border-radius: 16px;
+            height: 32px;
+            border-radius: 999px;
             border: none;
-            background: #d6d6db;
+            background: #e4e3e9;
             position: relative;
             cursor: pointer;
             transition: background 0.18s ease;
@@ -339,27 +380,27 @@
             position: absolute;
             top: 3px;
             left: 3px;
-            width: 24px;
-            height: 24px;
+            width: 26px;
+            height: 26px;
             border-radius: 50%;
             background: #ffffff;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
             transition: transform 0.18s ease;
         }
 
         .switch[aria-checked="true"] {
-            background: #34c759;
+            background: var(--success);
         }
 
         .switch[aria-checked="true"] span {
-            transform: translateX(22px);
+            transform: translateX(20px);
         }
 
         .footnote {
-            margin: 18px 2px 0;
+            margin: 18px 4px 0;
             font-size: 11.5px;
-            color: #a1a1a6;
-            line-height: 1.5;
+            color: var(--muted);
+            line-height: 1.55;
         }
 
         .toast {
@@ -367,12 +408,12 @@
             left: 50%;
             bottom: 24px;
             transform: translate(-50%, 20px);
-            background: #1d1d1f;
+            background: rgba(28, 28, 30, 0.94);
             color: #ffffff;
             font-size: 13px;
             font-weight: 500;
             padding: 12px 20px;
-            border-radius: 14px;
+            border-radius: 16px;
             max-width: 520px;
             box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
             opacity: 0;
@@ -393,6 +434,26 @@
         .toast.success {
             background: var(--success);
         }
+
+        @media (max-width: 620px) {
+            header {
+                padding: 12px 16px;
+            }
+
+            main {
+                padding: 18px 16px 40px;
+            }
+
+            h2 {
+                font-size: 26px;
+            }
+
+            .row {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -400,34 +461,32 @@
     <header>
         <div class="brand">
             <span class="logo-mark">S</span>
-            <h1>SwipeStore</h1>
+            <div class="brand-text">
+                <h1>SwipeStore</h1>
+                <span class="badge" id="header-badge">Desktop</span>
+            </div>
         </div>
-        <nav class="nav">
+        <nav class="nav" aria-label="Views">
             <button id="tab-browse" class="nav-btn active">Browse</button>
             <button id="tab-settings" class="nav-btn">Settings</button>
         </nav>
-        <span class="badge" id="header-badge">Desktop</span>
     </header>
 
     <main>
         <section id="browse-view">
             <div class="section-head">
                 <div>
-                    <h2>Browse apps</h2>
+                    <h2>Browse</h2>
                     <p class="section-note" id="catalog-note">Loading the SwipeStore catalog…</p>
                 </div>
-                <button id="refresh-catalog" class="btn">Refresh</button>
+                <button id="refresh-catalog" class="btn quiet">Refresh</button>
             </div>
             <div id="catalog" class="app-list"></div>
         </section>
 
         <section id="settings-view" hidden>
-            <div class="section-head">
-                <div>
-                    <h2>Settings</h2>
-                    <p class="section-note">Choose how SwipeStore puts apps on this computer.</p>
-                </div>
-            </div>
+            <h2>Settings</h2>
+            <p class="section-note">Choose how SwipeStore puts apps on this computer.</p>
 
             <div class="card">
                 <div class="row">
@@ -446,8 +505,14 @@
                         <p id="update-status">You are running SwipeStore <strong id="version-text">…</strong>.</p>
                     </div>
                     <div class="row-actions">
-                        <button id="check-updates" class="btn">Check for updates</button>
-                        <button id="install-update" class="btn primary" hidden>Download update</button>
+                        <button id="check-updates" class="btn quiet">Check for updates</button>
+                        <button id="install-update" class="btn primary" hidden>Update now</button>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="row-text">
+                        <h3>In-place updates</h3>
+                        <p>SwipeStore upgrades over the copy you already have, so your installed apps and launchers stay exactly where they are.</p>
                     </div>
                 </div>
             </div>
@@ -754,14 +819,17 @@
 
             if (!result || !result.ok) {
                 el.updateStatus.textContent = 'The update could not be started: ' + ((result && result.error) || 'unknown error');
-                if (result && result.path) {
-                    toast('Downloaded, but the installer could not be opened. It is in your temp folder.', 'error');
-                }
                 return;
             }
 
-            el.updateStatus.textContent = 'The installer was downloaded and opened. Finish installing, then restart SwipeStore.';
-            toast('Installer opened — finish the update, then restart SwipeStore.', 'success');
+            if (result.mode === 'silent') {
+                el.updateStatus.textContent = 'SwipeStore is updating itself. It will close and reopen when the update finishes.';
+                toast('Updating SwipeStore in place…', 'success');
+                return;
+            }
+
+            el.updateStatus.textContent = 'The installer was opened. Finish it and SwipeStore will be updated in place.';
+            toast('Installer opened — finish it to update SwipeStore.', 'success');
         }
 
         async function refreshCatalog() {
@@ -784,7 +852,7 @@
             if (bridge) {
                 state.settings = await bridge.getSettings();
                 state.version = await bridge.getVersion();
-                el.badge.textContent = 'v' + state.version;
+                el.badge.textContent = 'Version ' + state.version;
                 bridge.onUpdateAvailable((info) => {
                     state.update = info;
                     renderUpdate();

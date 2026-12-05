@@ -7,128 +7,198 @@
     <link rel="icon" type="image/png" href="/assets/icon.png">
     <style>
         :root {
-            --primary: #0071e3;
-            --bg: #000000;
-            --card-bg: #161617;
-            --text: #f5f5f7;
-            --text-secondary: #86868b;
-            --border: #333336;
+            --tint: #f54f32;
+            --tint-strong: #e0432a;
+            --tint-soft: rgba(245, 79, 50, 0.12);
+            --bg: #f2f2f7;
+            --card: #ffffff;
+            --field: #f2f2f7;
+            --text: #1c1c1e;
+            --muted: #8e8e93;
+            --separator: rgba(60, 60, 67, 0.13);
             --danger: #ff3b30;
-            --success: #34c759;
+            --success: #248a3d;
+            --shadow: 0 18px 50px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
             margin: 0;
-            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background:
+                radial-gradient(1100px 620px at 50% -420px, rgba(245, 79, 50, 0.2), transparent 72%),
+                var(--bg);
+            color: var(--text);
             display: flex;
             flex-direction: column;
             align-items: center;
             min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
         }
 
         header {
             width: 100%;
-            padding: 22px 40px;
+            padding: 14px 28px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            box-sizing: border-box;
-            border-bottom: 1px solid var(--border);
+            gap: 16px;
             position: sticky;
             top: 0;
-            background: rgba(0, 0, 0, 0.8);
-            backdrop-filter: blur(16px);
             z-index: 10;
+            background: rgba(242, 242, 247, 0.78);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-bottom: 1px solid var(--separator);
         }
 
-        .logo {
-            font-size: 19px;
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-mark {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: linear-gradient(150deg, #ff8a65, var(--tint));
+            color: #ffffff;
+            font-size: 17px;
             font-weight: 700;
-            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 16px rgba(245, 79, 50, 0.3);
+        }
+
+        .brand-name {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
         }
 
         .header-links {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
         }
 
         .nav-link {
-            color: var(--text-secondary);
+            color: var(--muted);
             text-decoration: none;
-            font-size: 13px;
-            font-weight: 500;
-            padding: 8px 12px;
-            border-radius: 20px;
+            font-size: 13.5px;
+            font-weight: 600;
+            padding: 9px 14px;
+            border-radius: 999px;
+            transition: background 0.15s ease, color 0.15s ease;
         }
 
         .nav-link:hover {
             color: var(--text);
-            background: #1c1c1e;
+            background: rgba(255, 255, 255, 0.7);
         }
 
         .hero {
             text-align: center;
-            max-width: 720px;
-            padding: 76px 20px 34px;
+            max-width: 760px;
+            padding: 62px 24px 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .tile {
+            width: 88px;
+            height: 88px;
+            border-radius: 22px;
+            background: linear-gradient(150deg, #ff8a65, var(--tint));
+            color: #ffffff;
+            font-size: 44px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 18px 40px rgba(245, 79, 50, 0.32);
+            margin-bottom: 8px;
+        }
+
+        .eyebrow {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            color: var(--tint);
+            background: var(--tint-soft);
+            border-radius: 999px;
+            padding: 6px 14px;
         }
 
         h1 {
-            font-size: 52px;
+            font-size: clamp(40px, 7vw, 64px);
+            line-height: 1.05;
             font-weight: 700;
-            margin: 0 0 16px 0;
-            letter-spacing: -0.03em;
-            background: linear-gradient(135deg, #ffffff 30%, #86868b 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.035em;
+            margin: 6px 0 0;
         }
 
         .hero p {
-            font-size: 18px;
-            color: var(--text-secondary);
-            line-height: 1.5;
-            margin: 0 0 32px 0;
+            font-size: 17px;
+            line-height: 1.55;
+            color: var(--muted);
+            margin: 0;
+            max-width: 560px;
         }
 
         .hero-actions {
             display: flex;
-            justify-content: center;
-            gap: 12px;
             flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 14px;
         }
 
-        .cta-btn {
-            background-color: var(--primary);
-            color: white;
-            border: none;
-            font-weight: 600;
-            font-size: 15px;
-            padding: 13px 28px;
-            border-radius: 30px;
-            cursor: pointer;
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--tint);
+            color: #ffffff;
             text-decoration: none;
-            transition: opacity 0.2s;
-            display: inline-block;
+            font-size: 14.5px;
+            font-weight: 650;
+            padding: 13px 26px;
+            border-radius: 999px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 12px 26px rgba(245, 79, 50, 0.24);
+            transition: background 0.15s ease, transform 0.15s ease;
         }
 
-        .cta-btn:hover {
-            opacity: 0.9;
+        .pill:hover {
+            background: var(--tint-strong);
+            transform: translateY(-1px);
         }
 
-        .cta-btn.secondary {
-            background: #1c1c1e;
+        .pill.ghost {
+            background: rgba(255, 255, 255, 0.85);
             color: var(--text);
-            border: 1px solid var(--border);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+            border: 1px solid var(--separator);
+        }
+
+        .pill.ghost:hover {
+            background: #ffffff;
         }
 
         .download-section,
         .submit-section {
             width: 100%;
-            max-width: 640px;
-            padding: 20px 20px 10px;
+            max-width: 660px;
+            padding: 16px 24px 0;
             box-sizing: border-box;
         }
 
@@ -136,42 +206,44 @@
             padding-bottom: 90px;
         }
 
-        .form-card,
-        .download-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 24px;
-            padding: 32px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-            text-align: left;
+        .card {
+            background: var(--card);
+            border-radius: 28px;
+            padding: 30px;
+            box-shadow: var(--shadow);
         }
 
-        .form-card h2,
-        .download-card h2 {
-            margin-top: 0;
-            font-size: 22px;
-            font-weight: 600;
-            margin-bottom: 8px;
+        .card-head {
             display: flex;
-            align-items: center;
-            gap: 10px;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 20px;
         }
 
-        .card-subtitle {
+        .card h2 {
+            margin: 0 0 6px;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .card-note {
+            margin: 0;
             font-size: 14px;
-            color: var(--text-secondary);
-            margin: 0 0 24px 0;
             line-height: 1.5;
+            color: var(--muted);
         }
 
         .version-tag {
             font-size: 11px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            background: #232326;
-            border-radius: 8px;
-            padding: 3px 8px;
-            letter-spacing: 0.02em;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            color: var(--tint);
+            background: var(--tint-soft);
+            border-radius: 999px;
+            padding: 5px 11px;
+            white-space: nowrap;
         }
 
         .download-grid {
@@ -182,54 +254,91 @@
 
         .download-btn {
             display: flex;
-            flex-direction: column;
-            gap: 3px;
-            padding: 16px 18px;
-            border-radius: 16px;
-            background: #232326;
-            border: 1px solid var(--border);
+            align-items: center;
+            gap: 12px;
+            padding: 15px 16px;
+            border-radius: 20px;
+            background: var(--field);
+            border: 1px solid transparent;
             color: var(--text);
             text-decoration: none;
-            transition: border-color 0.2s, background 0.2s;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
         }
 
         .download-btn:hover {
-            border-color: #4a4a4f;
-            background: #2c2c2e;
+            background: #ffffff;
+            border-color: var(--separator);
+            transform: translateY(-1px);
         }
 
-        .download-btn .platform {
+        .download-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: #ffffff;
+            color: var(--tint);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            flex-shrink: 0;
+        }
+
+        .download-icon svg {
+            width: 20px;
+            height: 20px;
+            display: block;
+        }
+
+        .download-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .platform {
             font-size: 15px;
-            font-weight: 600;
+            font-weight: 650;
         }
 
-        .download-btn .format {
+        .format {
             font-size: 12px;
-            color: var(--text-secondary);
+            color: var(--muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .download-note {
-            margin: 18px 0 0 0;
+            margin: 18px 0 0;
             font-size: 12.5px;
-            color: var(--text-secondary);
             line-height: 1.6;
+            color: var(--muted);
         }
 
         .download-note a {
-            color: var(--primary);
+            color: var(--tint);
             text-decoration: none;
+            font-weight: 600;
+        }
+
+        .download-note a:hover {
+            text-decoration: underline;
         }
 
         .form-group {
-            margin-bottom: 20px;
+            margin-bottom: 16px;
         }
 
         label {
             display: block;
-            font-size: 13px;
-            font-weight: 500;
-            color: var(--text-secondary);
-            margin-bottom: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 7px;
         }
 
         input[type="text"],
@@ -237,31 +346,33 @@
         input[type="file"],
         select {
             width: 100%;
-            padding: 12px 16px;
-            background: #2c2c2e;
-            border: 1px solid var(--border);
-            border-radius: 12px;
+            padding: 13px 15px;
+            background: var(--field);
+            border: 1px solid transparent;
+            border-radius: 14px;
             color: var(--text);
-            font-size: 14px;
-            box-sizing: border-box;
-            outline: none;
+            font-size: 14.5px;
             font-family: inherit;
+            outline: none;
+            transition: border-color 0.15s ease, background 0.15s ease;
         }
 
         input[type="file"] {
-            padding: 10px;
+            padding: 11px;
             cursor: pointer;
         }
 
         input:focus,
         select:focus {
-            border-color: var(--primary);
+            border-color: var(--tint);
+            background: #ffffff;
         }
 
         .hint {
             font-size: 12px;
-            color: var(--text-secondary);
-            margin-top: 6px;
+            color: var(--muted);
+            margin-top: 7px;
+            line-height: 1.5;
         }
 
         .icon-preview-row {
@@ -274,37 +385,46 @@
         #iconPreview {
             width: 44px;
             height: 44px;
-            border-radius: 10px;
+            border-radius: 12px;
             display: none;
             object-fit: cover;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
         }
 
         #fileStatus {
             font-size: 12px;
-            color: var(--text-secondary);
+            color: var(--muted);
         }
 
         .submit-btn {
             width: 100%;
-            background-color: var(--primary);
-            color: white;
+            background: var(--tint);
+            color: #ffffff;
             border: none;
-            font-weight: 600;
+            font-family: inherit;
+            font-weight: 650;
             font-size: 15px;
-            padding: 14px;
-            border-radius: 14px;
+            padding: 15px;
+            border-radius: 999px;
             cursor: pointer;
-            margin-top: 10px;
+            margin-top: 8px;
+            box-shadow: 0 12px 26px rgba(245, 79, 50, 0.22);
+            transition: background 0.15s ease, opacity 0.15s ease;
+        }
+
+        .submit-btn:hover {
+            background: var(--tint-strong);
         }
 
         .submit-btn:disabled {
-            opacity: 0.5;
+            opacity: 0.45;
             cursor: default;
+            box-shadow: none;
         }
 
         #feedback-msg {
             margin-top: 16px;
-            font-size: 14px;
+            font-size: 13.5px;
             text-align: center;
             font-weight: 500;
             line-height: 1.5;
@@ -316,58 +436,72 @@
         }
 
         .success-panel {
-            margin-top: 20px;
-            border-top: 1px solid var(--border);
+            margin-top: 22px;
+            border-top: 1px solid var(--separator);
             padding-top: 20px;
         }
 
         .success-panel h3 {
-            margin: 0 0 6px 0;
+            margin: 0 0 6px;
             font-size: 15px;
+            font-weight: 650;
         }
 
         .success-panel p {
-            margin: 0 0 12px 0;
+            margin: 0 0 12px;
             font-size: 13px;
-            color: var(--text-secondary);
+            color: var(--muted);
             line-height: 1.5;
         }
 
         .success-panel pre {
-            margin: 0 0 12px 0;
-            background: #101012;
-            border: 1px solid var(--border);
-            border-radius: 12px;
+            margin: 0 0 12px;
+            background: var(--field);
+            border-radius: 16px;
             padding: 14px;
             font-size: 11.5px;
             line-height: 1.55;
             overflow-x: auto;
-            color: #c7c7cc;
+            color: #48484a;
             white-space: pre-wrap;
             word-break: break-all;
             max-height: 220px;
         }
 
+        .success-panel code {
+            background: var(--field);
+            border-radius: 6px;
+            padding: 2px 6px;
+            font-size: 12px;
+        }
+
         @media (max-width: 560px) {
             header {
-                padding: 18px 20px;
+                padding: 12px 16px;
             }
 
             .nav-link {
-                padding: 8px;
+                padding: 8px 10px;
             }
 
-            h1 {
-                font-size: 38px;
+            .hero {
+                padding: 44px 20px 24px;
             }
 
+            .download-screen,
             .download-grid {
                 grid-template-columns: 1fr;
             }
 
-            .form-card,
-            .download-card {
-                padding: 24px;
+            .card {
+                padding: 22px;
+                border-radius: 24px;
+            }
+
+            .download-section,
+            .submit-section {
+                padding-left: 16px;
+                padding-right: 16px;
             }
         }
     </style>
@@ -375,35 +509,63 @@
 <body>
 
     <header>
-        <div class="logo">SwipeStore</div>
+        <div class="brand">
+            <span class="logo-mark">S</span>
+            <span class="brand-name">SwipeStore</span>
+        </div>
         <div class="header-links">
             <a href="#download" class="nav-link">Download</a>
-            <a href="#submit" class="cta-btn" style="padding: 8px 18px; font-size: 13px;">Submit App</a>
+            <a href="#submit" class="pill" style="padding: 9px 18px; font-size: 13px;">Submit App</a>
         </div>
     </header>
 
     <div class="hero">
+        <span class="tile" aria-hidden="true">S</span>
+        <span class="eyebrow">The app market on your own computer</span>
         <h1>Apps without limits.</h1>
-        <p>Discover and install decentralized desktop &amp; web apps directly to your system with a seamless experience.</p>
+        <p>Browse a live catalog, install apps as real launchers, and keep everything updated — no store rules, no gatekeeping.</p>
         <div class="hero-actions">
-            <a href="#download" class="cta-btn">Download SwipeStore</a>
-            <a href="#submit" class="cta-btn secondary">Submit Your App</a>
+            <a href="#download" class="pill">Download SwipeStore</a>
+            <a href="#submit" class="pill ghost">Submit your app</a>
         </div>
     </div>
 
     <div class="download-section" id="download">
-        <div class="download-card">
-            <h2>Download SwipeStore <span class="version-tag" id="release-tag">Desktop</span></h2>
-            <p class="card-subtitle">The desktop app browses the same catalog as this site, and can install apps as real launchers on your computer.</p>
+        <div class="card">
+            <div class="card-head">
+                <div>
+                    <h2>SwipeStore for desktop</h2>
+                    <p class="card-note">The desktop app browses this same catalog and installs apps as real launchers — it keeps itself up to date in place.</p>
+                </div>
+                <span class="version-tag" id="release-tag">Desktop</span>
+            </div>
 
             <div class="download-grid">
                 <a class="download-btn" id="download-linux" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest">
-                    <span class="platform">Linux</span>
-                    <span class="format" id="linux-format">.deb package</span>
+                    <span class="download-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+                            <path d="M8 20h8"></path>
+                            <path d="M12 16v4"></path>
+                        </svg>
+                    </span>
+                    <span class="download-text">
+                        <span class="platform">Linux</span>
+                        <span class="format" id="linux-format">.deb package</span>
+                    </span>
                 </a>
                 <a class="download-btn" id="download-windows" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest">
-                    <span class="platform">Windows</span>
-                    <span class="format" id="windows-format">.exe installer</span>
+                    <span class="download-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                            <path d="M3 9h18"></path>
+                            <path d="M9 9v11"></path>
+                        </svg>
+                    </span>
+                    <span class="download-text">
+                        <span class="platform">Windows</span>
+                        <span class="format" id="windows-format">.exe installer</span>
+                    </span>
                 </a>
             </div>
 
@@ -414,9 +576,9 @@
     </div>
 
     <div class="submit-section" id="submit">
-        <div class="form-card">
-            <h2>Submit an App to SwipeStore</h2>
-            <p class="card-subtitle">Send in your app and it will be added to <code>apps.json</code>, so it shows up in the desktop app and here on the site.</p>
+        <div class="card">
+            <h2>Submit an app</h2>
+            <p class="card-note" style="margin-bottom: 22px;">Send it in and it lands in <code>apps.json</code>, so it shows up in the desktop app and here on the site.</p>
 
             <form id="app-submit-form" action="https://formspree.io/f/xaejwoqd" method="POST">
                 <div class="form-group">
@@ -466,7 +628,7 @@
                 <h3>Added to the queue</h3>
                 <p>Your submission reached the SwipeStore inbox. Use the entry below to add the app to <code>apps.json</code> right away:</p>
                 <pre id="json-preview"></pre>
-                <button type="button" class="cta-btn secondary" id="copy-json" style="font-size: 13px; padding: 9px 18px;">Copy apps.json entry</button>
+                <button type="button" class="pill ghost" id="copy-json" style="font-size: 13px; padding: 10px 18px;">Copy apps.json entry</button>
             </div>
         </div>
     </div>
@@ -489,7 +651,7 @@
         function showFeedback(message, tone) {
             feedback.textContent = message;
             feedback.className = 'show';
-            feedback.style.color = tone === 'error' ? 'var(--danger)' : tone === 'success' ? 'var(--success)' : 'var(--text-secondary)';
+            feedback.style.color = tone === 'error' ? 'var(--danger)' : tone === 'success' ? 'var(--success)' : 'var(--muted)';
         }
 
         fileInput.addEventListener('change', function (event) {
@@ -510,7 +672,7 @@
                 return;
             }
 
-            fileStatus.style.color = 'var(--text-secondary)';
+            fileStatus.style.color = 'var(--muted)';
             fileStatus.textContent = 'Optimizing icon…';
 
             const reader = new FileReader();
@@ -594,7 +756,7 @@
                 iconDataInput.value = '';
                 iconPreview.style.display = 'none';
                 iconPreview.removeAttribute('src');
-                fileStatus.style.color = 'var(--text-secondary)';
+                fileStatus.style.color = 'var(--muted)';
                 fileStatus.textContent = 'Select a PNG or JPG image';
             } catch (err) {
                 showFeedback('Submission failed: ' + err.message, 'error');
@@ -641,7 +803,7 @@
                 }
 
                 tag.textContent = release.tag_name || 'Latest';
-                note.innerHTML = 'SwipeStore updates itself when a newer release is published. ' +
+                note.innerHTML = 'SwipeStore updates itself in place when a newer release is published. ' +
                     '<a href="' + (release.html_url || 'https://github.com/' + REPO + '/releases') + '" target="_blank" rel="noopener">See all releases</a>.';
             } catch (err) {
                 tag.textContent = 'Desktop';

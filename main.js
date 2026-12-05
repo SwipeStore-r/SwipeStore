@@ -112,10 +112,7 @@ async function applyUpdate() {
     const downloaded = await updater.download(lastUpdate.asset.url, destination);
     if (!downloaded) return { ok: false, error: 'The update download failed' };
 
-    const problem = await shell.openPath(destination);
-    if (problem) return { ok: false, error: problem, path: destination };
-
-    return { ok: true, path: destination };
+    return Object.assign({ path: destination }, updater.install(destination));
 }
 
 function createWindow() {
@@ -156,13 +153,19 @@ app.whenReady().then(async () => {
         title: 'SwipeStore update',
         message: 'SwipeStore ' + result.version + ' is available',
         detail: 'You are running ' + app.getVersion() + '. ' +
-            (result.asset ? 'The new installer will be downloaded and opened for you.' : 'Open the releases page to download it.')
+            (result.asset ? 'SwipeStore updates itself in place and keeps your installed apps.' : 'Open the releases page to download it.')
     });
 
     if (response !== 0) return;
     if (result.asset) {
         const applied = await applyUpdate();
-        if (!applied.ok) await shell.openExternal(result.pageUrl);
+        if (!applied.ok) {
+            await shell.openExternal(result.pageUrl);
+            return;
+        }
+        if (applied.mode === 'silent') {
+            setTimeout(() => app.exit(0), 900);
+        }
         return;
     }
     await shell.openExternal(result.pageUrl);
