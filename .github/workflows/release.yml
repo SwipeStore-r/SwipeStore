@@ -26,6 +26,11 @@ jobs:
       - name: Install Dependencies
         run: npm install
 
+      # The webview permission harness is plain Node with an electron stub, so
+      # it runs here without a display and fails the build if a refusal regresses.
+      - name: Test the app-page refusals
+        run: npm test
+
       # The installers are stamped with package.json's version, so a tag that
       # disagrees would publish a package that cannot update itself.
       - name: Check the tag matches the version

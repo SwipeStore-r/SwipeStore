@@ -4,6 +4,11 @@
     "directories": {
         "output": "dist"
     },
+    "files": [
+        "**/*",
+        "!test",
+        "!test/**"
+    ],
     "linux": {
         "target": ["deb"],
         "category": "Utility",
