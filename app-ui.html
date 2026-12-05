@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SwipeStore</title>
+    <link rel="icon" type="image/png" href="assets/icon.png">
     <style>
         :root {
-            --tint: #f54f32;
-            --tint-strong: #e0432a;
-            --tint-soft: rgba(245, 79, 50, 0.12);
+            --tint: #0f7e82;
+            --tint-strong: #025267;
+            --tint-soft: rgba(15, 126, 130, 0.12);
             --bg: #f2f2f7;
             --card: #ffffff;
             --field: #f2f2f7;
@@ -28,7 +29,7 @@
             margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background:
-                radial-gradient(900px 420px at 50% -260px, rgba(245, 79, 50, 0.14), transparent 72%),
+                radial-gradient(900px 420px at 50% -260px, rgba(15, 126, 130, 0.14), transparent 72%),
                 var(--bg);
             color: var(--text);
             display: flex;
@@ -62,15 +63,23 @@
             width: 32px;
             height: 32px;
             border-radius: 9px;
-            background: linear-gradient(150deg, #ff8a65, var(--tint));
+            overflow: hidden;
+            background: linear-gradient(150deg, #8fd6d2, var(--tint));
             color: #ffffff;
             font-weight: 700;
             font-size: 17px;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 16px rgba(245, 79, 50, 0.28);
+            box-shadow: 0 6px 16px rgba(15, 126, 130, 0.28);
             flex-shrink: 0;
+        }
+
+        .logo-mark img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
 
         .brand-text {
@@ -191,13 +200,13 @@
             height: 58px;
             min-width: 58px;
             border-radius: 15px;
-            background: linear-gradient(150deg, #ff9f7a, var(--tint));
+            background: linear-gradient(150deg, #8fd6d2, var(--tint));
             position: relative;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 16px rgba(245, 79, 50, 0.2);
+            box-shadow: 0 6px 16px rgba(15, 126, 130, 0.2);
         }
 
         .app-icon img {
@@ -278,7 +287,7 @@
         }
 
         .btn:hover {
-            background: rgba(245, 79, 50, 0.18);
+            background: rgba(15, 126, 130, 0.18);
         }
 
         .btn:disabled {
@@ -540,7 +549,7 @@
 
     <header>
         <div class="brand">
-            <span class="logo-mark">S</span>
+            <span class="logo-mark"><img src="assets/icon.png" alt="SwipeStore"></span>
             <div class="brand-text">
                 <h1>SwipeStore</h1>
                 <span class="badge" id="header-badge">Desktop</span>
@@ -627,6 +636,7 @@
             description: 'The SwipeStore Store UI. It ships with SwipeStore, installs your apps and cannot be removed.',
             type: 'Store UI',
             url: 'https://swiipestore.vercel.app',
+            icon: 'assets/icon.png',
             builtin: true
         };
 

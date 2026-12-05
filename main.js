@@ -19,7 +19,8 @@ const STORE_UI_APP = {
     author: 'SwipeStore',
     description: 'The SwipeStore Store UI. It installs your apps, updates SwipeStore and opens everything else, so it ships with SwipeStore and stays installed.',
     type: 'Store UI',
-    url: 'https://swiipestore.vercel.app'
+    url: 'https://swiipestore.vercel.app',
+    icon: 'assets/icon.png'
 };
 
 let mainWindow = null;
@@ -184,6 +185,7 @@ function createWindow() {
         minHeight: 520,
         backgroundColor: '#f5f5f7',
         title: 'SwipeStore',
+        icon: path.join(__dirname, 'assets', 'icon.png'),
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,

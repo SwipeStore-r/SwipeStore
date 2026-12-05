@@ -7,9 +7,9 @@
     <link rel="icon" type="image/png" href="/assets/icon.png">
     <style>
         :root {
-            --tint: #f54f32;
-            --tint-strong: #e0432a;
-            --tint-soft: rgba(245, 79, 50, 0.12);
+            --tint: #0f7e82;
+            --tint-strong: #025267;
+            --tint-soft: rgba(15, 126, 130, 0.12);
             --bg: #f2f2f7;
             --card: #ffffff;
             --field: #f2f2f7;
@@ -29,7 +29,7 @@
             margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background:
-                radial-gradient(1100px 620px at 50% -420px, rgba(245, 79, 50, 0.2), transparent 72%),
+                radial-gradient(1100px 620px at 50% -420px, rgba(15, 126, 130, 0.2), transparent 72%),
                 var(--bg);
             color: var(--text);
             display: flex;
@@ -65,14 +65,22 @@
             width: 32px;
             height: 32px;
             border-radius: 9px;
-            background: linear-gradient(150deg, #ff8a65, var(--tint));
+            overflow: hidden;
+            background: linear-gradient(150deg, #8fd6d2, var(--tint));
             color: #ffffff;
             font-size: 17px;
             font-weight: 700;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 16px rgba(245, 79, 50, 0.3);
+            box-shadow: 0 6px 16px rgba(15, 126, 130, 0.3);
+        }
+
+        .logo-mark img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
 
         .brand-name {
@@ -116,15 +124,23 @@
             width: 88px;
             height: 88px;
             border-radius: 22px;
-            background: linear-gradient(150deg, #ff8a65, var(--tint));
+            overflow: hidden;
+            background: linear-gradient(150deg, #8fd6d2, var(--tint));
             color: #ffffff;
             font-size: 44px;
             font-weight: 700;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 18px 40px rgba(245, 79, 50, 0.32);
+            box-shadow: 0 18px 40px rgba(15, 126, 130, 0.32);
             margin-bottom: 8px;
+        }
+
+        .tile img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
 
         .eyebrow {
@@ -174,7 +190,7 @@
             border-radius: 999px;
             border: none;
             cursor: pointer;
-            box-shadow: 0 12px 26px rgba(245, 79, 50, 0.24);
+            box-shadow: 0 12px 26px rgba(15, 126, 130, 0.24);
             transition: background 0.15s ease, transform 0.15s ease;
         }
 
@@ -408,7 +424,7 @@
             border-radius: 999px;
             cursor: pointer;
             margin-top: 8px;
-            box-shadow: 0 12px 26px rgba(245, 79, 50, 0.22);
+            box-shadow: 0 12px 26px rgba(15, 126, 130, 0.22);
             transition: background 0.15s ease, opacity 0.15s ease;
         }
 
@@ -510,7 +526,7 @@
 
     <header>
         <div class="brand">
-            <span class="logo-mark">S</span>
+            <span class="logo-mark"><img src="assets/icon.png" alt="SwipeStore"></span>
             <span class="brand-name">SwipeStore</span>
         </div>
         <div class="header-links">
@@ -520,7 +536,7 @@
     </header>
 
     <div class="hero">
-        <span class="tile" aria-hidden="true">S</span>
+        <span class="tile" aria-hidden="true"><img src="assets/icon.png" alt=""></span>
         <span class="eyebrow">The app market on your own computer</span>
         <h1>Apps without limits.</h1>
         <p>Browse a live catalog, install apps as real launchers, and keep everything updated — no store rules, no gatekeeping.</p>
