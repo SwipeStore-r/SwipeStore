@@ -975,6 +975,11 @@
             renderCatalog();
 
             const started = await bridge.prepareStoreUiUpdate();
+            if (started && started.ok && started.phase === 'current') {
+                state.updating = null;
+                renderCatalog();
+                return toast('SwipeStoreCs ' + started.version + ' is already the newest release.', 'success');
+            }
             if (!started || !started.ok) {
                 state.updating = null;
                 renderCatalog();

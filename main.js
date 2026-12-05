@@ -65,6 +65,11 @@ let storeUiUpdatedTo = null;
 let storeUiUpdate = null;
 let storeUiDownload = null;
 
+// A cached check or download is reused only while it is fresh: GitHub is asked
+// again after this long, and a download that stopped moving counts as failed.
+const STORE_UI_RECHECK_MS = 10 * 60 * 1000;
+const STORE_UI_STALL_MS = 150 * 1000;
+
 function storeUiVersion() {
     return app.getVersion();
 }
@@ -97,54 +102,83 @@ function publicStoreUiUpdate() {
     };
 }
 
+function storeUiCheckIsStale(update, now) {
+    if (!update) return true;
+    if (update.phase === 'error') return true;
+    if (update.phase === 'downloading') {
+        return now - (update.progressAt || update.checkedAt || 0) > STORE_UI_STALL_MS;
+    }
+    return now - (update.checkedAt || 0) > STORE_UI_RECHECK_MS;
+}
+
 async function prepareStoreUiUpdate() {
-    if (storeUiUpdate && storeUiUpdate.phase !== 'error') {
+    const now = Date.now();
+    if (storeUiUpdate && !storeUiCheckIsStale(storeUiUpdate, now)) {
         return Object.assign({ ok: true }, publicStoreUiUpdate());
     }
+
+    // Each new check starts clean, so an old result or a broken download never
+    // hides a newer release and a retry always starts over.
+    storeUiUpdate = null;
+    storeUiDownload = null;
 
     const current = app.getVersion();
     const release = await updater.checkForUpdate({ currentVersion: current, platform: process.platform });
 
     if (!release.ok) return { ok: false, error: release.error };
     if (!release.available) {
-        return { ok: false, error: 'SwipeStoreCs ' + current + ' is already the newest release' };
+        return { ok: true, phase: 'current', version: current };
     }
     if (!release.asset) {
         return { ok: false, error: 'Release ' + release.version + ' has no installer for this computer yet' };
     }
 
-    storeUiUpdate = {
+    const job = {
         phase: 'downloading',
         version: release.version,
         received: 0,
         total: release.asset.size || 0,
         path: path.join(app.getPath('temp'), release.asset.name),
-        error: ''
+        error: '',
+        checkedAt: now,
+        progressAt: now
     };
+    storeUiUpdate = job;
 
-    storeUiDownload = updater.download(release.asset.url, storeUiUpdate.path, {
-        onProgress: (received, total) => {
-            if (!storeUiUpdate) return;
-            storeUiUpdate.received = received;
-            if (total) storeUiUpdate.total = total;
-        }
-    }).then((ok) => {
-        if (!storeUiUpdate) return;
-        storeUiUpdate.phase = ok ? 'ready' : 'error';
-        if (!ok) storeUiUpdate.error = 'The installer download failed';
-    });
+    storeUiDownload = Promise.resolve()
+        .then(() => updater.download(release.asset.url, job.path, {
+            onProgress: (received, total) => {
+                if (storeUiUpdate !== job) return;
+                job.received = received;
+                job.progressAt = Date.now();
+                if (total) job.total = total;
+            }
+        }))
+        .catch(() => false)
+        .then((ok) => {
+            if (storeUiUpdate !== job) return false;
+            job.phase = ok ? 'ready' : 'error';
+            job.progressAt = Date.now();
+            if (!ok) job.error = 'The installer download failed';
+            return ok;
+        });
 
     return Object.assign({ ok: true }, publicStoreUiUpdate());
 }
 
 async function installStoreUiUpdate() {
     if (!storeUiUpdate) return { ok: false, error: 'There is no SwipeStoreCs update yet' };
-    if (storeUiUpdate.phase === 'downloading' && storeUiDownload) await storeUiDownload;
-    if (storeUiUpdate.phase !== 'ready') {
-        return { ok: false, error: storeUiUpdate.error || 'The installer has not finished downloading' };
+
+    const job = storeUiUpdate;
+    if (job.phase === 'downloading' && storeUiDownload) await storeUiDownload;
+    if (storeUiUpdate !== job) {
+        return { ok: false, error: 'A newer check replaced this update — tap Update again' };
+    }
+    if (job.phase !== 'ready') {
+        return { ok: false, error: job.error || 'The installer has not finished downloading' };
     }
 
-    const result = updater.install(storeUiUpdate.path, { platform: process.platform });
+    const result = updater.install(job.path, { platform: process.platform });
     if (!result.ok) return { ok: false, error: result.error };
 
     if (result.mode === 'silent') {
@@ -152,10 +186,10 @@ async function installStoreUiUpdate() {
             app.relaunch();
             app.exit(0);
         }, 400);
-        return { ok: true, relaunching: true, version: storeUiUpdate.version, note: result.note };
+        return { ok: true, relaunching: true, version: job.version, note: result.note };
     }
 
-    return { ok: true, relaunching: false, version: storeUiUpdate.version, note: result.note };
+    return { ok: true, relaunching: false, version: job.version, note: result.note };
 }
 
 function readSettings() {
