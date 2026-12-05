@@ -2,7 +2,8 @@
 
 // Shared HTTPS download helper for installer.js (app icons) and updater.js
 // (release installers). Follows redirects, enforces a timeout and removes
-// partial files when a download fails.
+// partial files when a download fails. Callers can pass onProgress to follow
+// the bytes of a large installer.
 
 const fs = require('fs');
 const path = require('path');
@@ -14,6 +15,7 @@ function download(url, destination, options) {
     const settings = options || {};
     const timeoutMs = settings.timeoutMs || 15000;
     const makeDirectory = !!settings.mkdir;
+    const onProgress = typeof settings.onProgress === 'function' ? settings.onProgress : null;
 
     function attempt(target, hops) {
         return new Promise((resolve) => {
@@ -38,7 +40,15 @@ function download(url, destination, options) {
                     return finish(false);
                 }
                 if (makeDirectory) fs.mkdirSync(path.dirname(destination), { recursive: true });
+                const total = Number(response.headers['content-length']) || 0;
                 const file = fs.createWriteStream(destination);
+                if (onProgress) {
+                    let received = 0;
+                    response.on('data', (chunk) => {
+                        received += chunk.length;
+                        onProgress(received, total);
+                    });
+                }
                 response.pipe(file);
                 file.on('finish', () => file.close(() => finish(true)));
                 file.on('error', () => {

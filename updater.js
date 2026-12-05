@@ -29,22 +29,31 @@ function isNewer(candidate, current) {
     return false;
 }
 
-function pickAsset(assets, platform) {
+function pickAsset(assets, platform, version) {
     const list = Array.isArray(assets)
-        ? assets.filter((asset) => asset && /^https:\/\/github\.com\//i.test(asset.browser_download_url || ''))
+        ? assets
+            .filter((asset) => asset && /^https:\/\/github\.com\//i.test(asset.browser_download_url || ''))
+            .filter((asset) => !/\.(blockmap|yml|yaml|json)$/i.test(asset.name || ''))
         : [];
-    const find = (pattern) => list.find((asset) => pattern.test(asset.name || '')) || null;
 
-    let asset = null;
-    if (platform === 'win32') {
-        asset = find(/\.exe$/i) || find(/\.msi$/i);
-    } else if (platform === 'darwin') {
-        asset = find(/\.dmg$/i) || find(/\.zip$/i);
-    } else {
-        asset = find(/\.deb$/i) || find(/\.AppImage$/i);
+    // Prefer installers stamped with this release's version, so a leftover
+    // asset from an older build is never handed out.
+    const stamp = String(version || '').replace(/^v/i, '');
+    const stamped = stamp ? list.filter((asset) => (asset.name || '').indexOf(stamp) !== -1) : [];
+    const pool = stamped.length ? stamped : list;
+
+    const patterns = platform === 'win32'
+        ? [/SwipeStore[-.].*Setup.*\.exe$/i, /\.exe$/i, /\.msi$/i]
+        : platform === 'darwin'
+            ? [/\.dmg$/i, /\.zip$/i]
+            : [/\.deb$/i, /\.AppImage$/i];
+
+    for (const pattern of patterns) {
+        const asset = pool.find((entry) => pattern.test(entry.name || ''));
+        if (asset) return { name: asset.name, url: asset.browser_download_url, size: asset.size || 0 };
     }
 
-    return asset ? { name: asset.name, url: asset.browser_download_url, size: asset.size || 0 } : null;
+    return null;
 }
 
 async function checkForUpdate(options) {
@@ -80,7 +89,7 @@ async function checkForUpdate(options) {
             version: version,
             currentVersion: currentVersion,
             available: isNewer(version, currentVersion),
-            asset: pickAsset(release.assets, platform),
+            asset: pickAsset(release.assets, platform, version),
             pageUrl: release.html_url || RELEASES_PAGE
         };
     } catch (err) {
@@ -94,8 +103,13 @@ async function checkForUpdate(options) {
     }
 }
 
-function download(url, destination) {
-    return transfer(url, destination, { mkdir: true, timeoutMs: 120000 });
+function download(url, destination, options) {
+    const settings = options || {};
+    return transfer(url, destination, {
+        mkdir: true,
+        timeoutMs: 120000,
+        onProgress: settings.onProgress
+    });
 }
 
 // Starts the downloaded installer over the existing installation. Windows runs

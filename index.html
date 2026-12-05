@@ -7,9 +7,9 @@
     <link rel="icon" type="image/png" href="/assets/icon.png">
     <style>
         :root {
-            --tint: #0f7e82;
-            --tint-strong: #025267;
-            --tint-soft: rgba(15, 126, 130, 0.12);
+            --tint: #0060fc;
+            --tint-strong: #0030cc;
+            --tint-soft: rgba(0, 96, 252, 0.12);
             --bg: #f2f2f7;
             --card: #ffffff;
             --field: #f2f2f7;
@@ -29,7 +29,7 @@
             margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background:
-                radial-gradient(1100px 620px at 50% -420px, rgba(15, 126, 130, 0.2), transparent 72%),
+                radial-gradient(1100px 620px at 50% -420px, rgba(0, 96, 252, 0.2), transparent 72%),
                 var(--bg);
             color: var(--text);
             display: flex;
@@ -66,14 +66,14 @@
             height: 32px;
             border-radius: 9px;
             overflow: hidden;
-            background: linear-gradient(150deg, #8fd6d2, var(--tint));
+            background: linear-gradient(150deg, #4a9dff, var(--tint));
             color: #ffffff;
             font-size: 17px;
             font-weight: 700;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 16px rgba(15, 126, 130, 0.3);
+            box-shadow: 0 6px 16px rgba(0, 96, 252, 0.3);
         }
 
         .logo-mark img {
@@ -125,14 +125,14 @@
             height: 88px;
             border-radius: 22px;
             overflow: hidden;
-            background: linear-gradient(150deg, #8fd6d2, var(--tint));
+            background: linear-gradient(150deg, #4a9dff, var(--tint));
             color: #ffffff;
             font-size: 44px;
             font-weight: 700;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 18px 40px rgba(15, 126, 130, 0.32);
+            box-shadow: 0 18px 40px rgba(0, 96, 252, 0.32);
             margin-bottom: 8px;
         }
 
@@ -190,7 +190,7 @@
             border-radius: 999px;
             border: none;
             cursor: pointer;
-            box-shadow: 0 12px 26px rgba(15, 126, 130, 0.24);
+            box-shadow: 0 12px 26px rgba(0, 96, 252, 0.24);
             transition: background 0.15s ease, transform 0.15s ease;
         }
 
@@ -264,8 +264,12 @@
 
         .download-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
             gap: 12px;
+        }
+
+        .download-btn[hidden] {
+            display: none;
         }
 
         .download-btn {
@@ -424,7 +428,7 @@
             border-radius: 999px;
             cursor: pointer;
             margin-top: 8px;
-            box-shadow: 0 12px 26px rgba(15, 126, 130, 0.22);
+            box-shadow: 0 12px 26px rgba(0, 96, 252, 0.22);
             transition: background 0.15s ease, opacity 0.15s ease;
         }
 
@@ -581,6 +585,18 @@
                     <span class="download-text">
                         <span class="platform">Windows</span>
                         <span class="format" id="windows-format">.exe installer</span>
+                    </span>
+                </a>
+                <a class="download-btn" id="download-macos" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest" hidden>
+                    <span class="download-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M15.5 4.2c.6-.8 1-1.9.9-3-.9.1-1.9.6-2.6 1.4-.6.7-1.1 1.8-.9 2.9 1 .1 1.9-.5 2.6-1.3z"></path>
+                            <path d="M17.7 12.6c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.6.8-3.3.8-.7 0-1.7-.8-2.9-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.8-.4 6.9 1.1 9.2.8 1.1 1.6 2.3 2.8 2.3 1.1 0 1.5-.7 2.9-.7 1.3 0 1.7.7 2.9.7 1.2 0 2-1.1 2.7-2.2.9-1.3 1.2-2.5 1.2-2.6-.1 0-2.4-.9-2.4-3.5z"></path>
+                        </svg>
+                    </span>
+                    <span class="download-text">
+                        <span class="platform">macOS</span>
+                        <span class="format" id="macos-format">.dmg</span>
                     </span>
                 </a>
             </div>
@@ -795,8 +811,35 @@
         (async function loadDownloads() {
             const linux = document.getElementById('download-linux');
             const windows = document.getElementById('download-windows');
+            const macos = document.getElementById('download-macos');
             const note = document.getElementById('download-note');
             const tag = document.getElementById('release-tag');
+
+            // Every button hands out the same newest release: the exact
+            // installer for its platform, stamped with that release's version.
+            function installer(assets, patterns, stamp) {
+                const usable = assets
+                    .filter((asset) => /^https:\/\/github\.com\//i.test(asset.browser_download_url || ''))
+                    .filter((asset) => !/\.(blockmap|yml|yaml|json)$/i.test(asset.name || ''));
+                const stamped = usable.filter((asset) => !stamp || (asset.name || '').indexOf(stamp) !== -1);
+                const pool = stamped.length ? stamped : usable;
+                for (const pattern of patterns) {
+                    const found = pool.find((asset) => pattern.test(asset.name || ''));
+                    if (found) return found;
+                }
+                return null;
+            }
+
+            function fill(link, asset, formatId) {
+                if (!asset) {
+                    link.hidden = true;
+                    return;
+                }
+                link.hidden = false;
+                link.href = asset.browser_download_url;
+                document.getElementById(formatId).textContent =
+                    asset.name + ' · ' + Math.round((asset.size || 0) / (1024 * 1024)) + ' MB';
+            }
 
             try {
                 const response = await fetch(RELEASE_API, { headers: { Accept: 'application/vnd.github+json' } });
@@ -804,22 +847,15 @@
 
                 const release = await response.json();
                 const assets = Array.isArray(release.assets) ? release.assets : [];
-                const find = (pattern) => assets.find((asset) => pattern.test(asset.name || ''));
+                const stamp = String(release.tag_name || '').replace(/^v/i, '');
 
-                const deb = find(/\.deb$/i);
-                const exe = find(/\.exe$/i) || find(/\.msi$/i);
-
-                if (deb) {
-                    linux.href = deb.browser_download_url;
-                    document.getElementById('linux-format').textContent = deb.name + ' · ' + Math.round(deb.size / (1024 * 1024)) + ' MB';
-                }
-                if (exe) {
-                    windows.href = exe.browser_download_url;
-                    document.getElementById('windows-format').textContent = exe.name + ' · ' + Math.round(exe.size / (1024 * 1024)) + ' MB';
-                }
+                fill(windows, installer(assets, [/SwipeStore[-.].*Setup.*\.exe$/i, /\.exe$/i, /\.msi$/i], stamp), 'windows-format');
+                fill(macos, installer(assets, [/\.dmg$/i, /\.zip$/i], stamp), 'macos-format');
+                fill(linux, installer(assets, [/\.deb$/i, /\.AppImage$/i], stamp), 'linux-format');
 
                 tag.textContent = release.tag_name || 'Latest';
-                note.innerHTML = 'SwipeStore updates itself in place when a newer release is published. ' +
+                note.innerHTML = 'Each button downloads ' + (release.tag_name || 'the newest release') +
+                    ', and SwipeStore updates itself in place so you never reinstall it. ' +
                     '<a href="' + (release.html_url || 'https://github.com/' + REPO + '/releases') + '" target="_blank" rel="noopener">See all releases</a>.';
             } catch (err) {
                 tag.textContent = 'Desktop';

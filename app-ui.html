@@ -7,9 +7,9 @@
     <link rel="icon" type="image/png" href="assets/icon.png">
     <style>
         :root {
-            --tint: #0f7e82;
-            --tint-strong: #025267;
-            --tint-soft: rgba(15, 126, 130, 0.12);
+            --tint: #0060fc;
+            --tint-strong: #0030cc;
+            --tint-soft: rgba(0, 96, 252, 0.12);
             --bg: #f2f2f7;
             --card: #ffffff;
             --field: #f2f2f7;
@@ -29,7 +29,7 @@
             margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background:
-                radial-gradient(900px 420px at 50% -260px, rgba(15, 126, 130, 0.14), transparent 72%),
+                radial-gradient(900px 420px at 50% -260px, rgba(0, 96, 252, 0.14), transparent 72%),
                 var(--bg);
             color: var(--text);
             display: flex;
@@ -64,14 +64,14 @@
             height: 32px;
             border-radius: 9px;
             overflow: hidden;
-            background: linear-gradient(150deg, #8fd6d2, var(--tint));
+            background: linear-gradient(150deg, #4a9dff, var(--tint));
             color: #ffffff;
             font-weight: 700;
             font-size: 17px;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 16px rgba(15, 126, 130, 0.28);
+            box-shadow: 0 6px 16px rgba(0, 96, 252, 0.28);
             flex-shrink: 0;
         }
 
@@ -200,13 +200,13 @@
             height: 58px;
             min-width: 58px;
             border-radius: 15px;
-            background: linear-gradient(150deg, #8fd6d2, var(--tint));
+            background: linear-gradient(150deg, #4a9dff, var(--tint));
             position: relative;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 16px rgba(15, 126, 130, 0.2);
+            box-shadow: 0 6px 16px rgba(0, 96, 252, 0.2);
         }
 
         .app-icon img {
@@ -287,7 +287,7 @@
         }
 
         .btn:hover {
-            background: rgba(15, 126, 130, 0.18);
+            background: rgba(0, 96, 252, 0.18);
         }
 
         .btn:disabled {
@@ -731,7 +731,7 @@
 
             const text = document.createElement('span');
             text.className = 'update-label';
-            text.textContent = label + ' ' + pct + '%';
+            text.textContent = label;
 
             const track = document.createElement('div');
             track.className = 'update-track';
@@ -950,9 +950,14 @@
 
         const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-        function openUpdateSheet(prepared, app) {
-            el.sheetText.textContent = (app.name || 'SwipeStoreCs') + ' ' + prepared.targetVersion +
-                ' is ready. SwipeStore has to close so the new version can take its place — then open SwipeStore again and you are on the updated version.';
+        function sizeLabel(bytes) {
+            return Math.max(1, Math.round((bytes || 0) / (1024 * 1024))) + ' MB';
+        }
+
+        function openUpdateSheet(update) {
+            el.sheetText.textContent = 'SwipeStoreCs ' + update.version + ' is downloaded (' + sizeLabel(update.total) +
+                '). SwipeStore has to close so the installer can replace this copy — then open SwipeStore again and you are on ' +
+                update.version + '. Nothing needs reinstalling.';
             el.updateSheet.hidden = false;
         }
 
@@ -960,64 +965,80 @@
             el.updateSheet.hidden = true;
         }
 
-        // SwipeStoreCs updates itself: four one-second stages, then SwipeStore
-        // asks to close so the new version can replace the running copy.
+        // SwipeStoreCs installs the newest GitHub release over this copy: the
+        // release installer downloads first, then SwipeStore closes into it.
         async function startStoreUiUpdate(app) {
             if (!bridge) return toast('Updating SwipeStoreCs only works in the SwipeStore app.', 'error');
             if (state.updating) return;
 
-            state.updating = { id: app.id, pct: 5, label: 'Preparing' };
+            state.updating = { id: app.id, pct: 2, label: 'Checking GitHub' };
             renderCatalog();
 
-            const prepared = await bridge.prepareStoreUiUpdate();
-            if (!prepared || !prepared.ok) {
+            const started = await bridge.prepareStoreUiUpdate();
+            if (!started || !started.ok) {
                 state.updating = null;
                 renderCatalog();
-                return toast('Could not prepare the SwipeStoreCs update: ' + ((prepared && prepared.error) || 'unknown error'), 'error');
+                return toast('SwipeStoreCs cannot update right now: ' + ((started && started.error) || 'unknown error'), 'error');
             }
 
-            const stages = [
-                { pct: 25, label: 'Downloading' },
-                { pct: 50, label: 'Unpacking' },
-                { pct: 75, label: 'Verifying' },
-                { pct: 100, label: 'Ready' }
-            ];
-
-            for (const stage of stages) {
-                await sleep(1000);
-                state.updating.pct = stage.pct;
-                state.updating.label = stage.label;
+            let status = started;
+            while (status.phase === 'downloading') {
+                const total = status.total || 0;
+                const pct = total ? Math.min(99, Math.round((status.received / total) * 100)) : 8;
+                state.updating.pct = pct;
+                state.updating.label = total ? 'Downloading ' + pct + '%' : 'Downloading';
                 if (state.updating.view) {
-                    state.updating.view.setPct(stage.pct);
-                    state.updating.view.setText(stage.label + ' ' + stage.pct + '%');
+                    state.updating.view.setPct(pct);
+                    state.updating.view.setText(state.updating.label);
                 }
+                await sleep(400);
+                status = await bridge.getStoreUiUpdate();
+                if (!status || !status.ok) break;
             }
 
+            if (!status || status.phase !== 'ready') {
+                state.updating = null;
+                renderCatalog();
+                return toast('The SwipeStoreCs update could not be downloaded: ' + ((status && status.error) || 'unknown error'), 'error');
+            }
+
+            if (state.updating.view) {
+                state.updating.view.setPct(100);
+                state.updating.view.setText('Ready');
+            }
+            await sleep(300);
+
+            const update = Object.assign({}, started, status);
             state.updating = null;
-            state.pendingUpdate = prepared;
+            state.pendingUpdate = update;
             renderCatalog();
-            openUpdateSheet(prepared, app);
+            openUpdateSheet(update);
         }
 
         async function finishStoreUiUpdate() {
-            const prepared = state.pendingUpdate;
-            if (!bridge || !prepared) return closeUpdateSheet();
+            const update = state.pendingUpdate;
+            if (!bridge || !update) return closeUpdateSheet();
 
+            el.sheetClose.disabled = true;
+            el.sheetText.textContent = 'Installing SwipeStoreCs ' + update.version + ' and closing SwipeStore…';
+
+            const result = await bridge.installStoreUiUpdate();
             state.pendingUpdate = null;
-            const result = await bridge.restartForStoreUiUpdate(prepared.targetVersion);
+            el.sheetClose.disabled = false;
             closeUpdateSheet();
 
-            if (result && result.relaunching) {
-                el.updateStatus.textContent = 'SwipeStore is closing to install SwipeStoreCs ' + prepared.targetVersion + '…';
-                return toast('SwipeStore is closing to update…', 'success');
+            if (result && result.ok && result.relaunching) {
+                el.updateStatus.textContent = 'SwipeStore is closing so the installer can update it to ' + result.version + '…';
+                return toast('SwipeStore is closing to install ' + result.version + '…', 'success');
             }
 
             if (result && result.ok) {
-                el.updateStatus.textContent = 'SwipeStoreCs ' + prepared.targetVersion + ' is ready. Close SwipeStore and open it again to finish the update.';
-                return toast('Close SwipeStore and open it again to finish the update.', '');
+                el.updateStatus.textContent = 'The ' + result.version + ' installer is open. Finish it, then open SwipeStore again — it updates itself in place.';
+                return toast('Finish the installer, then open SwipeStore again.', 'success');
             }
 
-            toast('The SwipeStoreCs update could not be applied: ' + ((result && result.error) || 'unknown error'), 'error');
+            el.updateStatus.textContent = 'The SwipeStoreCs update could not be installed: ' + ((result && result.error) || 'unknown error');
+            toast('Could not install the update: ' + ((result && result.error) || 'unknown error'), 'error');
         }
 
         async function toggleInstaller() {

@@ -50,12 +50,9 @@ function storeUiStatePath() {
 function readStoreUiState() {
     try {
         const raw = JSON.parse(fs.readFileSync(storeUiStatePath(), 'utf8'));
-        return {
-            version: raw && raw.version ? String(raw.version) : '',
-            pending: raw && raw.pending ? String(raw.pending) : ''
-        };
+        return { lastVersion: raw && raw.lastVersion ? String(raw.lastVersion) : '' };
     } catch (err) {
-        return { version: '', pending: '' };
+        return { lastVersion: '' };
     }
 }
 
@@ -65,9 +62,11 @@ function writeStoreUiState(next) {
 }
 
 let storeUiUpdatedTo = null;
+let storeUiUpdate = null;
+let storeUiDownload = null;
 
 function storeUiVersion() {
-    return readStoreUiState().version || app.getVersion();
+    return app.getVersion();
 }
 
 function storeUiEntry() {
@@ -78,18 +77,85 @@ function withStoreUi(apps) {
     return [storeUiEntry()].concat(apps.filter((entry) => entry.id !== STORE_UI_ID));
 }
 
-function bumpPatchVersion(version) {
-    const parts = updater.parseVersion(version) || [1, 0, 0];
-    return parts[0] + '.' + parts[1] + '.' + (parts[2] + 1);
+// SwipeStoreCs is updated by running the newest release's installer over this
+// copy, so this notices when SwipeStore reopens on a different version.
+function noteStoreUiVersion() {
+    const current = app.getVersion();
+    const state = readStoreUiState();
+    if (state.lastVersion && state.lastVersion !== current) storeUiUpdatedTo = current;
+    if (state.lastVersion !== current) writeStoreUiState({ lastVersion: current });
 }
 
-// Applies an update that was prepared before SwipeStore closed, so the new
-// Store UI version is in place the moment SwipeStore opens again.
-function applyStoreUiUpdate() {
-    const state = readStoreUiState();
-    if (!state.pending) return;
-    writeStoreUiState({ version: state.pending, pending: '' });
-    storeUiUpdatedTo = state.pending;
+function publicStoreUiUpdate() {
+    if (!storeUiUpdate) return { phase: 'idle', version: '', received: 0, total: 0, error: '' };
+    return {
+        phase: storeUiUpdate.phase,
+        version: storeUiUpdate.version,
+        received: storeUiUpdate.received,
+        total: storeUiUpdate.total,
+        error: storeUiUpdate.error || ''
+    };
+}
+
+async function prepareStoreUiUpdate() {
+    if (storeUiUpdate && storeUiUpdate.phase !== 'error') {
+        return Object.assign({ ok: true }, publicStoreUiUpdate());
+    }
+
+    const current = app.getVersion();
+    const release = await updater.checkForUpdate({ currentVersion: current, platform: process.platform });
+
+    if (!release.ok) return { ok: false, error: release.error };
+    if (!release.available) {
+        return { ok: false, error: 'SwipeStoreCs ' + current + ' is already the newest release' };
+    }
+    if (!release.asset) {
+        return { ok: false, error: 'Release ' + release.version + ' has no installer for this computer yet' };
+    }
+
+    storeUiUpdate = {
+        phase: 'downloading',
+        version: release.version,
+        received: 0,
+        total: release.asset.size || 0,
+        path: path.join(app.getPath('temp'), release.asset.name),
+        error: ''
+    };
+
+    storeUiDownload = updater.download(release.asset.url, storeUiUpdate.path, {
+        onProgress: (received, total) => {
+            if (!storeUiUpdate) return;
+            storeUiUpdate.received = received;
+            if (total) storeUiUpdate.total = total;
+        }
+    }).then((ok) => {
+        if (!storeUiUpdate) return;
+        storeUiUpdate.phase = ok ? 'ready' : 'error';
+        if (!ok) storeUiUpdate.error = 'The installer download failed';
+    });
+
+    return Object.assign({ ok: true }, publicStoreUiUpdate());
+}
+
+async function installStoreUiUpdate() {
+    if (!storeUiUpdate) return { ok: false, error: 'There is no SwipeStoreCs update yet' };
+    if (storeUiUpdate.phase === 'downloading' && storeUiDownload) await storeUiDownload;
+    if (storeUiUpdate.phase !== 'ready') {
+        return { ok: false, error: storeUiUpdate.error || 'The installer has not finished downloading' };
+    }
+
+    const result = updater.install(storeUiUpdate.path, { platform: process.platform });
+    if (!result.ok) return { ok: false, error: result.error };
+
+    if (result.mode === 'silent') {
+        setTimeout(() => {
+            app.relaunch();
+            app.exit(0);
+        }, 400);
+        return { ok: true, relaunching: true, version: storeUiUpdate.version, note: result.note };
+    }
+
+    return { ok: true, relaunching: false, version: storeUiUpdate.version, note: result.note };
 }
 
 function readSettings() {
@@ -197,7 +263,7 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
-    applyStoreUiUpdate();
+    noteStoreUiVersion();
     createWindow();
 
     app.on('activate', () => {
@@ -302,33 +368,11 @@ ipcMain.handle('store-ui:info', () => ({
     appVersion: app.getVersion()
 }));
 
-ipcMain.handle('store-ui:prepare-update', () => {
-    const current = storeUiVersion();
-    const state = readStoreUiState();
-    const target = bumpPatchVersion(current);
-    writeStoreUiState({ version: state.version || current, pending: target });
-    return { ok: true, currentVersion: current, targetVersion: target };
-});
+ipcMain.handle('store-ui:prepare-update', () => prepareStoreUiUpdate());
 
-// Closing SwipeStore is what finishes the update: the prepared version is
-// written, then SwipeStore relaunches into it.
-ipcMain.handle('store-ui:restart', (event, targetVersion) => {
-    const state = readStoreUiState();
-    const version = String(targetVersion || state.pending || '');
-    if (!version) return { ok: false, error: 'There is no SwipeStoreCs update waiting' };
+ipcMain.handle('store-ui:status', () => Object.assign({ ok: true }, publicStoreUiUpdate()));
 
-    writeStoreUiState({ version: state.version || storeUiVersion(), pending: version });
-
-    if (!app.isPackaged) {
-        return { ok: true, relaunching: false, version: version };
-    }
-
-    setTimeout(() => {
-        app.relaunch();
-        app.exit(0);
-    }, 400);
-    return { ok: true, relaunching: true, version: version };
-});
+ipcMain.handle('store-ui:install', () => installStoreUiUpdate());
 
 ipcMain.handle('updates:check', () => checkForUpdates());
 
