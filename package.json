@@ -2,6 +2,8 @@
   "name": "swipestore",
       "version": "1.1.0",
   "description": "Cross-platform desktop marketplace for apps",
+  "author": "SwipeStore <quizkeen12@gmail.com>",
+  "homepage": "https://swiipestore.vercel.app",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -20,7 +22,8 @@
       "output": "dist"
     },
     "linux": {
-      "target": ["deb"]
+      "target": ["deb"],
+      "icon": "assets/icon.png"
     },
     "win": {
       "target": ["nsis"]
