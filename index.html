@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SwipeStore - Decentralized App Marketplace</title>
+    <link rel="icon" type="image/png" href="/assets/icon.png">
     <style>
         :root {
             --primary: #0071e3;
@@ -30,28 +31,53 @@
 
         header {
             width: 100%;
-            padding: 24px 40px;
+            padding: 22px 40px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             box-sizing: border-box;
             border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(16px);
+            z-index: 10;
         }
 
         .logo {
-            font-size: 20px;
+            font-size: 19px;
             font-weight: 700;
             letter-spacing: -0.01em;
         }
 
+        .header-links {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 8px 12px;
+            border-radius: 20px;
+        }
+
+        .nav-link:hover {
+            color: var(--text);
+            background: #1c1c1e;
+        }
+
         .hero {
             text-align: center;
-            max-width: 700px;
-            padding: 70px 20px 30px;
+            max-width: 720px;
+            padding: 76px 20px 34px;
         }
 
         h1 {
-            font-size: 48px;
+            font-size: 52px;
             font-weight: 700;
             margin: 0 0 16px 0;
             letter-spacing: -0.03em;
@@ -60,11 +86,18 @@
             -webkit-text-fill-color: transparent;
         }
 
-        p {
+        .hero p {
             font-size: 18px;
             color: var(--text-secondary);
             line-height: 1.5;
             margin: 0 0 32px 0;
+        }
+
+        .hero-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
         .cta-btn {
@@ -73,7 +106,7 @@
             border: none;
             font-weight: 600;
             font-size: 15px;
-            padding: 12px 28px;
+            padding: 13px 28px;
             border-radius: 30px;
             cursor: pointer;
             text-decoration: none;
@@ -85,32 +118,106 @@
             opacity: 0.9;
         }
 
+        .cta-btn.secondary {
+            background: #1c1c1e;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .download-section,
         .submit-section {
             width: 100%;
-            max-width: 600px;
-            padding: 20px 20px 80px;
+            max-width: 640px;
+            padding: 20px 20px 10px;
             box-sizing: border-box;
         }
 
-        .form-card {
+        .submit-section {
+            padding-bottom: 90px;
+        }
+
+        .form-card,
+        .download-card {
             background: var(--card-bg);
             border: 1px solid var(--border);
             border-radius: 24px;
             padding: 32px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
             text-align: left;
         }
 
-        .form-card h2 {
+        .form-card h2,
+        .download-card h2 {
             margin-top: 0;
             font-size: 22px;
             font-weight: 600;
             margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
 
-        .form-card p {
+        .card-subtitle {
             font-size: 14px;
-            margin-bottom: 24px;
+            color: var(--text-secondary);
+            margin: 0 0 24px 0;
+            line-height: 1.5;
+        }
+
+        .version-tag {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: #232326;
+            border-radius: 8px;
+            padding: 3px 8px;
+            letter-spacing: 0.02em;
+        }
+
+        .download-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .download-btn {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            padding: 16px 18px;
+            border-radius: 16px;
+            background: #232326;
+            border: 1px solid var(--border);
+            color: var(--text);
+            text-decoration: none;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .download-btn:hover {
+            border-color: #4a4a4f;
+            background: #2c2c2e;
+        }
+
+        .download-btn .platform {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .download-btn .format {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .download-note {
+            margin: 18px 0 0 0;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .download-note a {
+            color: var(--primary);
+            text-decoration: none;
         }
 
         .form-group {
@@ -127,7 +234,8 @@
 
         input[type="text"],
         input[type="url"],
-        input[type="file"] {
+        input[type="file"],
+        select {
             width: 100%;
             padding: 12px 16px;
             background: #2c2c2e;
@@ -137,6 +245,7 @@
             font-size: 14px;
             box-sizing: border-box;
             outline: none;
+            font-family: inherit;
         }
 
         input[type="file"] {
@@ -144,10 +253,35 @@
             cursor: pointer;
         }
 
+        input:focus,
+        select:focus {
+            border-color: var(--primary);
+        }
+
         .hint {
             font-size: 12px;
             color: var(--text-secondary);
             margin-top: 6px;
+        }
+
+        .icon-preview-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        #iconPreview {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: none;
+            object-fit: cover;
+        }
+
+        #fileStatus {
+            font-size: 12px;
+            color: var(--text-secondary);
         }
 
         .submit-btn {
@@ -163,11 +297,78 @@
             margin-top: 10px;
         }
 
+        .submit-btn:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
         #feedback-msg {
             margin-top: 16px;
             font-size: 14px;
             text-align: center;
             font-weight: 500;
+            line-height: 1.5;
+            display: none;
+        }
+
+        #feedback-msg.show {
+            display: block;
+        }
+
+        .success-panel {
+            margin-top: 20px;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+        }
+
+        .success-panel h3 {
+            margin: 0 0 6px 0;
+            font-size: 15px;
+        }
+
+        .success-panel p {
+            margin: 0 0 12px 0;
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .success-panel pre {
+            margin: 0 0 12px 0;
+            background: #101012;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 11.5px;
+            line-height: 1.55;
+            overflow-x: auto;
+            color: #c7c7cc;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 220px;
+        }
+
+        @media (max-width: 560px) {
+            header {
+                padding: 18px 20px;
+            }
+
+            .nav-link {
+                padding: 8px;
+            }
+
+            h1 {
+                font-size: 38px;
+            }
+
+            .download-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-card,
+            .download-card {
+                padding: 24px;
+            }
         }
     </style>
 </head>
@@ -175,67 +376,279 @@
 
     <header>
         <div class="logo">SwipeStore</div>
-        <a href="#submit" class="cta-btn" style="padding: 8px 18px; font-size: 13px;">Submit App</a>
+        <div class="header-links">
+            <a href="#download" class="nav-link">Download</a>
+            <a href="#submit" class="cta-btn" style="padding: 8px 18px; font-size: 13px;">Submit App</a>
+        </div>
     </header>
 
     <div class="hero">
         <h1>Apps without limits.</h1>
-        <p>Discover and install decentralized desktop & web apps directly to your system with a seamless experience.</p>
-        <a href="#submit" class="cta-btn">Submit Your App</a>
+        <p>Discover and install decentralized desktop &amp; web apps directly to your system with a seamless experience.</p>
+        <div class="hero-actions">
+            <a href="#download" class="cta-btn">Download SwipeStore</a>
+            <a href="#submit" class="cta-btn secondary">Submit Your App</a>
+        </div>
+    </div>
+
+    <div class="download-section" id="download">
+        <div class="download-card">
+            <h2>Download SwipeStore <span class="version-tag" id="release-tag">Desktop</span></h2>
+            <p class="card-subtitle">The desktop app browses the same catalog as this site, and can install apps as real launchers on your computer.</p>
+
+            <div class="download-grid">
+                <a class="download-btn" id="download-linux" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest">
+                    <span class="platform">Linux</span>
+                    <span class="format" id="linux-format">.deb package</span>
+                </a>
+                <a class="download-btn" id="download-windows" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest">
+                    <span class="platform">Windows</span>
+                    <span class="format" id="windows-format">.exe installer</span>
+                </a>
+            </div>
+
+            <p class="download-note" id="download-note">
+                Looking for the newest build? <a href="https://github.com/SwipeStore-r/SwipeStore/releases" target="_blank" rel="noopener">See all releases</a>.
+            </p>
+        </div>
     </div>
 
     <div class="submit-section" id="submit">
         <div class="form-card">
             <h2>Submit an App to SwipeStore</h2>
-            <p>Publish your decentralized app to the global catalog. Icons and bundle archives must be under 3 MB.</p>
-            
-            <form id="app-submit-form" onsubmit="handleSubmit(event)">
+            <p class="card-subtitle">Send in your app and it will be added to <code>apps.json</code>, so it shows up in the desktop app and here on the site.</p>
+
+            <form id="app-submit-form" action="https://formspree.io/f/xaejwoqd" method="POST">
+                <div class="form-group">
+                    <label for="appType">App Type</label>
+                    <select id="appType" name="appType" required>
+                        <option value="Web App">Web App (Runs inside SwipeStore)</option>
+                        <option value="Desktop App">Desktop App (.exe / .deb)</option>
+                    </select>
+                </div>
+
                 <div class="form-group">
                     <label for="appName">App Name</label>
-                    <input type="text" id="appName" placeholder="e.g. My Decentralized Tool" required>
+                    <input type="text" id="appName" name="appName" placeholder="e.g. Knits" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="appAuthor">Author / Developer Name</label>
+                    <input type="text" id="appAuthor" name="appAuthor" placeholder="e.g. Knits AB" required>
                 </div>
 
                 <div class="form-group">
                     <label for="appDesc">Short Description</label>
-                    <input type="text" id="appDesc" placeholder="e.g. A secure client for peer-to-peer sharing." required>
+                    <input type="text" id="appDesc" name="appDesc" placeholder="e.g. A new OS as an app!" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="appUrl">App / Repository URL</label>
-                    <input type="url" id="appUrl" placeholder="https://github.com/username/my-app" required>
+                    <label for="appUrl">App URL or Download Link (https://...)</label>
+                    <input type="url" id="appUrl" name="appUrl" placeholder="e.g. https://knits-nine.vercel.app/appers" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="appIcon">App Icon / Package File (Max 3 MB)</label>
-                    <input type="file" id="appIcon" accept="image/*,.zip,.tar.gz" required>
-                    <div class="hint">Strict limit: File size must not exceed 3 MB.</div>
+                    <label for="appIconFile">App Icon Image (Max: 3 MB)</label>
+                    <input type="file" id="appIconFile" accept="image/*" required>
+                    <input type="hidden" name="appIconBase64" id="appIconData">
+                    <div class="icon-preview-row">
+                        <img id="iconPreview" alt="Icon preview">
+                        <span id="fileStatus">Select a PNG or JPG image</span>
+                    </div>
+                    <div class="hint">The icon is resized to 128&times;128 before it is sent.</div>
                 </div>
 
-                <button type="submit" class="submit-btn">Submit to Catalog</button>
-                <div id="feedback-msg"></div>
+                <button type="submit" class="submit-btn" id="submitBtn">Submit to Catalog</button>
+                <div id="feedback-msg" role="status" aria-live="polite"></div>
             </form>
+
+            <div class="success-panel" id="success-panel" hidden>
+                <h3>Added to the queue</h3>
+                <p>Your submission reached the SwipeStore inbox. Use the entry below to add the app to <code>apps.json</code> right away:</p>
+                <pre id="json-preview"></pre>
+                <button type="button" class="cta-btn secondary" id="copy-json" style="font-size: 13px; padding: 9px 18px;">Copy apps.json entry</button>
+            </div>
         </div>
     </div>
 
     <script>
-        function handleSubmit(event) {
-            event.preventDefault();
-            const fileInput = document.getElementById('appIcon');
-            const feedback = document.getElementById('feedback-msg');
-            
-            if (fileInput.files.length > 0) {
-                const fileSizeMB = fileInput.files.length > 0 ? fileInput.files[0].size / (1024 * 1024) : 0;
-                if (fileSizeMB > 3) {
-                    feedback.style.color = 'var(--danger)';
-                    feedback.innerText = `Error: File size is ${fileSizeMB.toFixed(2)} MB. Maximum allowed size is 3 MB.`;
-                    return;
-                }
+        const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xaejwoqd';
+        const REPO = 'SwipeStore-r/SwipeStore';
+        const RELEASE_API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
+
+        const fileInput = document.getElementById('appIconFile');
+        const iconDataInput = document.getElementById('appIconData');
+        const iconPreview = document.getElementById('iconPreview');
+        const fileStatus = document.getElementById('fileStatus');
+        const form = document.getElementById('app-submit-form');
+        const submitBtn = document.getElementById('submitBtn');
+        const feedback = document.getElementById('feedback-msg');
+        const successPanel = document.getElementById('success-panel');
+        const jsonPreview = document.getElementById('json-preview');
+
+        function showFeedback(message, tone) {
+            feedback.textContent = message;
+            feedback.className = 'show';
+            feedback.style.color = tone === 'error' ? 'var(--danger)' : tone === 'success' ? 'var(--success)' : 'var(--text-secondary)';
+        }
+
+        fileInput.addEventListener('change', function (event) {
+            const file = event.target.files[0];
+            iconDataInput.value = '';
+            iconPreview.style.display = 'none';
+            submitBtn.disabled = true;
+
+            if (!file) {
+                fileStatus.textContent = 'Select a PNG or JPG image';
+                return;
             }
 
-            feedback.style.color = 'var(--success)';
-            feedback.innerText = 'Success! Your app has been submitted for review.';
-            document.getElementById('app-submit-form').reset();
+            if (file.size > 3 * 1024 * 1024) {
+                fileStatus.style.color = 'var(--danger)';
+                fileStatus.textContent = 'That file is over 3 MB. Pick a smaller image.';
+                fileInput.value = '';
+                return;
+            }
+
+            fileStatus.style.color = 'var(--text-secondary)';
+            fileStatus.textContent = 'Optimizing icon…';
+
+            const reader = new FileReader();
+            reader.onload = function (readEvent) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 128;
+                    canvas.height = 128;
+                    canvas.getContext('2d').drawImage(img, 0, 0, 128, 128);
+
+                    const dataUrl = canvas.toDataURL('image/png');
+                    iconDataInput.value = dataUrl;
+                    iconPreview.src = dataUrl;
+                    iconPreview.style.display = 'block';
+
+                    fileStatus.style.color = 'var(--success)';
+                    fileStatus.textContent = 'Icon ready.';
+                    submitBtn.disabled = false;
+                };
+                img.onerror = function () {
+                    fileStatus.style.color = 'var(--danger)';
+                    fileStatus.textContent = 'That image could not be read. Try a PNG or JPG.';
+                    fileInput.value = '';
+                };
+                img.src = readEvent.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function slug(value) {
+            return String(value || 'app')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '') || 'app';
         }
+
+        function appsJsonEntry() {
+            return {
+                id: slug(document.getElementById('appName').value),
+                name: document.getElementById('appName').value.trim(),
+                author: document.getElementById('appAuthor').value.trim(),
+                description: document.getElementById('appDesc').value.trim(),
+                type: document.getElementById('appType').value,
+                url: document.getElementById('appUrl').value.trim(),
+                icon: iconDataInput.value
+            };
+        }
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            if (!iconDataInput.value) {
+                showFeedback('Choose an icon image first, then submit.', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Sending…';
+            showFeedback('Sending your app to the SwipeStore inbox…', '');
+
+            try {
+                const response = await fetch(FORMSPREE_ENDPOINT, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: { Accept: 'application/json' }
+                });
+
+                if (!response.ok) {
+                    const payload = await response.json().catch(() => null);
+                    const detail = payload && payload.errors && payload.errors.length
+                        ? payload.errors.map((error) => error.message).join(', ')
+                        : 'Formspree answered with HTTP ' + response.status + '.';
+                    throw new Error(detail);
+                }
+
+                showFeedback('Submission sent. Thanks!', 'success');
+                jsonPreview.textContent = JSON.stringify(appsJsonEntry(), null, 2);
+                successPanel.hidden = false;
+                form.reset();
+                iconDataInput.value = '';
+                iconPreview.style.display = 'none';
+                iconPreview.removeAttribute('src');
+                fileStatus.style.color = 'var(--text-secondary)';
+                fileStatus.textContent = 'Select a PNG or JPG image';
+            } catch (err) {
+                showFeedback('Submission failed: ' + err.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit to Catalog';
+            }
+        });
+
+        document.getElementById('copy-json').addEventListener('click', async function () {
+            try {
+                await navigator.clipboard.writeText(jsonPreview.textContent);
+                this.textContent = 'Copied';
+                setTimeout(() => { this.textContent = 'Copy apps.json entry'; }, 1800);
+            } catch (err) {
+                showFeedback('Copy failed — select the text and copy it by hand.', 'error');
+            }
+        });
+
+        (async function loadDownloads() {
+            const linux = document.getElementById('download-linux');
+            const windows = document.getElementById('download-windows');
+            const note = document.getElementById('download-note');
+            const tag = document.getElementById('release-tag');
+
+            try {
+                const response = await fetch(RELEASE_API, { headers: { Accept: 'application/vnd.github+json' } });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+
+                const release = await response.json();
+                const assets = Array.isArray(release.assets) ? release.assets : [];
+                const find = (pattern) => assets.find((asset) => pattern.test(asset.name || ''));
+
+                const deb = find(/\.deb$/i);
+                const exe = find(/\.exe$/i) || find(/\.msi$/i);
+
+                if (deb) {
+                    linux.href = deb.browser_download_url;
+                    document.getElementById('linux-format').textContent = deb.name + ' · ' + Math.round(deb.size / (1024 * 1024)) + ' MB';
+                }
+                if (exe) {
+                    windows.href = exe.browser_download_url;
+                    document.getElementById('windows-format').textContent = exe.name + ' · ' + Math.round(exe.size / (1024 * 1024)) + ' MB';
+                }
+
+                tag.textContent = release.tag_name || 'Latest';
+                note.innerHTML = 'SwipeStore updates itself when a newer release is published. ' +
+                    '<a href="' + (release.html_url || 'https://github.com/' + REPO + '/releases') + '" target="_blank" rel="noopener">See all releases</a>.';
+            } catch (err) {
+                tag.textContent = 'Desktop';
+                note.innerHTML = 'Get the newest build from the releases page: ' +
+                    '<a href="https://github.com/' + REPO + '/releases" target="_blank" rel="noopener">all releases</a>.';
+            }
+        })();
     </script>
 </body>
 </html>

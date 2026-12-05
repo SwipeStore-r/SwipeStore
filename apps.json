@@ -6,6 +6,6 @@
     "description": "A new OS as an app!",
     "type": "Web App",
     "url": "https://knits-nine.vercel.app/appers",
-    "icon": "https://knits-nine.vercel.app/favicon.ico"
+    "icon": "https://knits-nine.vercel.app/favicon.svg"
   }
 ]

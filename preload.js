@@ -1,9 +1,20 @@
+'use strict';
+
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('swipeStoreNative', {
-  checkDmaRegion: () => ipcRenderer.invoke('check-dma-region'),
-  installApp: (appMeta) => ipcRenderer.invoke('install-app', appMeta),
-  onInstallStatus: (callback) => {
-    ipcRenderer.on('install-status', (_event, status) => callback(status));
-  }
+    getVersion: () => ipcRenderer.invoke('app:version'),
+    getCatalog: () => ipcRenderer.invoke('catalog:get'),
+    getInstalled: () => ipcRenderer.invoke('apps:installed'),
+    installApp: (app) => ipcRenderer.invoke('app:install', app),
+    uninstallApp: (id) => ipcRenderer.invoke('app:uninstall', id),
+    openUrl: (url) => ipcRenderer.invoke('app:open', url),
+    getSettings: () => ipcRenderer.invoke('settings:get'),
+    setSettings: (next) => ipcRenderer.invoke('settings:set', next),
+    checkForUpdates: () => ipcRenderer.invoke('updates:check'),
+    downloadUpdate: () => ipcRenderer.invoke('updates:download'),
+    openReleasesPage: () => ipcRenderer.invoke('updates:open-page'),
+    onUpdateAvailable: (callback) => {
+        ipcRenderer.on('update-available', (_event, info) => callback(info));
+    }
 });
