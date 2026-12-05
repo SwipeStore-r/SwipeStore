@@ -863,7 +863,7 @@
                 const assets = Array.isArray(release.assets) ? release.assets : [];
                 const stamp = String(release.tag_name || '').replace(/^v/i, '');
 
-                fill(windows, installer(assets, [/SwipeStore[-.].*Setup.*\.exe$/i, /\.exe$/i, /\.msi$/i], stamp), 'windows-format');
+                fill(windows, installer(assets, [/SwipeStore[\s.-].*Setup.*\.exe$/i, /\.exe$/i, /\.msi$/i], stamp), 'windows-format');
                 fill(macos, installer(assets, [/\.dmg$/i, /\.zip$/i], stamp), 'macos-format');
                 // Chromebooks run Linux, so their installer is a .deb too: it
                 // opens with "Install with Linux" in Files and in the terminal.

@@ -53,7 +53,7 @@ function pickAsset(assets, platform, version, arch) {
     const matching = platform === 'linux' && forArch.length ? forArch : pool;
 
     const patterns = platform === 'win32'
-        ? [/SwipeStore[-.].*Setup.*\.exe$/i, /\.exe$/i, /\.msi$/i]
+        ? [/SwipeStore[\s.-].*Setup.*\.exe$/i, /\.exe$/i, /\.msi$/i]
         : platform === 'darwin'
             ? [/\.dmg$/i, /\.zip$/i]
             : [/\.deb$/i, /\.AppImage$/i];

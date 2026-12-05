@@ -68,3 +68,16 @@ jobs:
             dist/*.deb
             dist/*.exe
             dist/*.msi
+
+      # "Run workflow" on a branch has no tag to publish a release under, so
+      # keep this run's installers as downloadable artifacts instead.
+      - name: Upload installers as build artifacts
+        uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: installers-${{ matrix.os }}
+          path: |
+            dist/*.deb
+            dist/*.exe
+            dist/*.msi
+          if-no-files-found: error
