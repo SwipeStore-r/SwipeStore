@@ -481,7 +481,8 @@
         }
 
         .viewer-frame {
-            flex: 1;
+            flex: 1 1 auto;
+            min-height: 0;
             width: 100%;
             border: none;
             background: #ffffff;
@@ -650,7 +651,7 @@
             <span class="viewer-title" id="viewer-title"></span>
             <button id="viewer-external" class="btn quiet">Open in browser</button>
         </div>
-        <iframe id="viewer-frame" class="viewer-frame" title="App"></iframe>
+        <webview id="viewer-frame" class="viewer-frame"></webview>
         <p class="viewer-note" id="viewer-note">This app is running inside SwipeStore.</p>
     </section>
 
@@ -980,19 +981,32 @@
             el.permissionSheet.hidden = true;
         }
 
+        // The app runs in an Electron webview, so it opens inside SwipeStore
+        // even when the site itself refuses to be framed.
         function openViewer(app) {
             state.viewer = { name: app.name, url: app.url };
             el.viewerTitle.textContent = app.name;
             el.viewerNote.textContent = 'Opened inside SwipeStore. Allow installations in Settings to keep an app on this computer instead.';
-            el.viewerFrame.src = app.url;
             el.viewer.hidden = false;
+            el.viewerFrame.setAttribute('src', app.url);
         }
 
         function closeViewer() {
             el.viewer.hidden = true;
-            el.viewerFrame.removeAttribute('src');
             state.viewer = null;
+            try {
+                el.viewerFrame.stop();
+            } catch (err) {
+                // The webview is not attached yet, so there is nothing to stop.
+            }
+            el.viewerFrame.removeAttribute('src');
         }
+
+        el.viewerFrame.addEventListener('did-fail-load', (event) => {
+            // -3 is an aborted load, which closing the viewer causes itself.
+            if (event.errorCode === -3) return;
+            el.viewerNote.textContent = 'This app did not load (' + (event.errorDescription || 'unknown error') + '). Open it in your browser instead.';
+        });
 
         async function loadCatalog() {
             if (!bridge) {

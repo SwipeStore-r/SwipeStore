@@ -388,8 +388,26 @@ function createWindow() {
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,
-            nodeIntegration: false
+            nodeIntegration: false,
+            // Apps that refuse to be framed still open inside SwipeStore.
+            webviewTag: true
         }
+    });
+
+    // The webview only ever shows a page: it never gets SwipeStore's preload,
+    // Node or a non-web address, whatever the Store UI asks to attach.
+    mainWindow.webContents.on('will-attach-webview', (event, webPreferences, params) => {
+        delete webPreferences.preload;
+        webPreferences.nodeIntegration = false;
+        webPreferences.contextIsolation = true;
+        if (!/^https?:\/\//i.test(params.src || '')) event.preventDefault();
+    });
+
+    mainWindow.webContents.on('did-attach-webview', (event, contents) => {
+        contents.setWindowOpenHandler(({ url }) => {
+            if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+            return { action: 'deny' };
+        });
     });
 
     mainWindow.loadFile('app-ui.html');
