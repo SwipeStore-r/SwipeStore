@@ -435,6 +435,86 @@
             background: var(--success);
         }
 
+        .update-progress {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 156px;
+        }
+
+        .update-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            text-align: right;
+            letter-spacing: 0.01em;
+        }
+
+        .update-track {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(120, 120, 128, 0.16);
+            overflow: hidden;
+        }
+
+        .update-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--tint);
+            transition: width 0.9s linear;
+        }
+
+        .sheet {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(28, 28, 30, 0.34);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .sheet[hidden] {
+            display: none;
+        }
+
+        .sheet-card {
+            width: 100%;
+            max-width: 380px;
+            background: var(--card);
+            border-radius: 24px;
+            padding: 24px;
+            text-align: center;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.26);
+        }
+
+        .sheet-card h3 {
+            margin: 0 0 8px;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .sheet-card p {
+            margin: 0 0 20px;
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        .sheet-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .sheet-actions .btn {
+            flex: 1;
+            padding: 11px 16px;
+        }
+
         @media (max-width: 620px) {
             header {
                 padding: 12px 16px;
@@ -521,10 +601,34 @@
         </section>
     </main>
 
+    <div id="update-sheet" class="sheet" hidden>
+        <div class="sheet-card">
+            <h3>Close SwipeStore to update</h3>
+            <p id="update-sheet-text">SwipeStoreCs is ready to install.</p>
+            <div class="sheet-actions">
+                <button id="sheet-later" class="btn quiet">Later</button>
+                <button id="sheet-close-app" class="btn primary">Close SwipeStore</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script>
         const bridge = window.swipeStoreNative || null;
+        const STORE_UI_ID = 'swipestore-cs';
+
+        // Shown when this page runs in a plain browser. The SwipeStore app gets
+        // the real SwipeStoreCs entry from the main process with its version.
+        const STORE_UI_PREVIEW = {
+            id: STORE_UI_ID,
+            name: 'SwipeStoreCs',
+            author: 'SwipeStore',
+            description: 'The SwipeStore Store UI. It ships with SwipeStore, installs your apps and cannot be removed.',
+            type: 'Store UI',
+            url: 'https://swiipestore.vercel.app',
+            builtin: true
+        };
 
         const state = {
             apps: [],
@@ -532,7 +636,10 @@
             settings: { localInstaller: false },
             version: '',
             busy: new Set(),
-            update: null
+            update: null,
+            storeUi: null,
+            updating: null,
+            pendingUpdate: null
         };
 
         const el = {
@@ -549,7 +656,11 @@
             updateStatus: document.getElementById('update-status'),
             versionText: document.getElementById('version-text'),
             checkUpdates: document.getElementById('check-updates'),
-            installUpdate: document.getElementById('install-update')
+            installUpdate: document.getElementById('install-update'),
+            updateSheet: document.getElementById('update-sheet'),
+            sheetText: document.getElementById('update-sheet-text'),
+            sheetLater: document.getElementById('sheet-later'),
+            sheetClose: document.getElementById('sheet-close-app')
         };
 
         let toastTimer = null;
@@ -600,6 +711,33 @@
             return button;
         }
 
+        function isStoreUiApp(app) {
+            return !!app && (app.builtin === true || app.id === STORE_UI_ID);
+        }
+
+        function progressElement(pct, label) {
+            const wrap = document.createElement('div');
+            wrap.className = 'update-progress';
+
+            const text = document.createElement('span');
+            text.className = 'update-label';
+            text.textContent = label + ' ' + pct + '%';
+
+            const track = document.createElement('div');
+            track.className = 'update-track';
+            const fill = document.createElement('div');
+            fill.className = 'update-fill';
+            fill.style.width = pct + '%';
+            track.appendChild(fill);
+
+            wrap.appendChild(text);
+            wrap.appendChild(track);
+
+            wrap.setText = (value) => { text.textContent = value; };
+            wrap.setPct = (value) => { fill.style.width = value + '%'; };
+            return wrap;
+        }
+
         function appCard(app) {
             const card = document.createElement('div');
             card.className = 'app-card';
@@ -611,12 +749,15 @@
             const details = document.createElement('div');
             details.className = 'app-details';
 
+            const isStoreUi = isStoreUiApp(app);
+            const updating = state.updating && state.updating.id === app.id;
+
             const title = document.createElement('h3');
             title.textContent = app.name;
             if (state.installed.has(app.id)) {
                 const chip = document.createElement('span');
                 chip.className = 'chip';
-                chip.textContent = 'Installed';
+                chip.textContent = isStoreUi ? 'Store UI' : 'Installed';
                 title.appendChild(chip);
             }
 
@@ -625,7 +766,7 @@
 
             const meta = document.createElement('span');
             meta.className = 'app-meta';
-            meta.textContent = [app.author, app.type].filter(Boolean).join(' · ');
+            meta.textContent = [app.author, app.type, app.version ? 'Version ' + app.version : ''].filter(Boolean).join(' · ');
 
             details.appendChild(title);
             details.appendChild(description);
@@ -636,16 +777,26 @@
             actions.className = 'app-actions';
             const busy = state.busy.has(app.id);
 
-            if (state.installed.has(app.id)) {
-                const open = actionButton('Open', '', () => {
-                    if (!bridge) return toast('Open only works in the SwipeStore app.', 'error');
-                    bridge.openUrl(app.url);
-                });
-                const remove = actionButton(busy ? 'Removing…' : 'Remove', 'quiet', () => uninstallApp(app));
-                remove.disabled = busy;
-                open.disabled = busy;
-                actions.appendChild(open);
-                actions.appendChild(remove);
+            if (updating) {
+                const progress = progressElement(state.updating.pct, state.updating.label);
+                state.updating.view = progress;
+                actions.appendChild(progress);
+            } else if (state.installed.has(app.id)) {
+                if (isStoreUi) {
+                    const update = actionButton('Update', '', () => startStoreUiUpdate(app));
+                    update.disabled = busy || !!state.updating;
+                    actions.appendChild(update);
+                } else {
+                    const open = actionButton('Open', '', () => {
+                        if (!bridge) return toast('Open only works in the SwipeStore app.', 'error');
+                        bridge.openUrl(app.url);
+                    });
+                    const remove = actionButton(busy ? 'Removing…' : 'Remove', 'quiet', () => uninstallApp(app));
+                    remove.disabled = busy;
+                    open.disabled = busy;
+                    actions.appendChild(open);
+                    actions.appendChild(remove);
+                }
             } else {
                 const get = actionButton(busy ? 'Installing…' : 'GET', '', () => installApp(app));
                 get.disabled = busy;
@@ -716,12 +867,19 @@
                 } catch (err) {
                     state.apps = [];
                 }
+                state.apps = [STORE_UI_PREVIEW].concat(Array.isArray(state.apps) ? state.apps : []);
                 return;
             }
 
             el.catalogNote.textContent = 'Loading the SwipeStore catalog…';
             const result = await bridge.getCatalog();
             state.apps = Array.isArray(result.apps) ? result.apps : [];
+
+            if (!state.apps.some(isStoreUiApp)) {
+                state.apps = [Object.assign({}, STORE_UI_PREVIEW, {
+                    version: state.storeUi ? state.storeUi.version : ''
+                })].concat(state.apps);
+            }
 
             if (result.source === 'online') {
                 el.catalogNote.textContent = 'Live catalog — newly submitted apps appear here automatically.';
@@ -778,6 +936,78 @@
             }
 
             toast(app.name + ' was removed from this computer.', 'success');
+        }
+
+        const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+        function openUpdateSheet(prepared, app) {
+            el.sheetText.textContent = (app.name || 'SwipeStoreCs') + ' ' + prepared.targetVersion +
+                ' is ready. SwipeStore has to close so the new version can take its place — then open SwipeStore again and you are on the updated version.';
+            el.updateSheet.hidden = false;
+        }
+
+        function closeUpdateSheet() {
+            el.updateSheet.hidden = true;
+        }
+
+        // SwipeStoreCs updates itself: four one-second stages, then SwipeStore
+        // asks to close so the new version can replace the running copy.
+        async function startStoreUiUpdate(app) {
+            if (!bridge) return toast('Updating SwipeStoreCs only works in the SwipeStore app.', 'error');
+            if (state.updating) return;
+
+            state.updating = { id: app.id, pct: 5, label: 'Preparing' };
+            renderCatalog();
+
+            const prepared = await bridge.prepareStoreUiUpdate();
+            if (!prepared || !prepared.ok) {
+                state.updating = null;
+                renderCatalog();
+                return toast('Could not prepare the SwipeStoreCs update: ' + ((prepared && prepared.error) || 'unknown error'), 'error');
+            }
+
+            const stages = [
+                { pct: 25, label: 'Downloading' },
+                { pct: 50, label: 'Unpacking' },
+                { pct: 75, label: 'Verifying' },
+                { pct: 100, label: 'Ready' }
+            ];
+
+            for (const stage of stages) {
+                await sleep(1000);
+                state.updating.pct = stage.pct;
+                state.updating.label = stage.label;
+                if (state.updating.view) {
+                    state.updating.view.setPct(stage.pct);
+                    state.updating.view.setText(stage.label + ' ' + stage.pct + '%');
+                }
+            }
+
+            state.updating = null;
+            state.pendingUpdate = prepared;
+            renderCatalog();
+            openUpdateSheet(prepared, app);
+        }
+
+        async function finishStoreUiUpdate() {
+            const prepared = state.pendingUpdate;
+            if (!bridge || !prepared) return closeUpdateSheet();
+
+            state.pendingUpdate = null;
+            const result = await bridge.restartForStoreUiUpdate(prepared.targetVersion);
+            closeUpdateSheet();
+
+            if (result && result.relaunching) {
+                el.updateStatus.textContent = 'SwipeStore is closing to install SwipeStoreCs ' + prepared.targetVersion + '…';
+                return toast('SwipeStore is closing to update…', 'success');
+            }
+
+            if (result && result.ok) {
+                el.updateStatus.textContent = 'SwipeStoreCs ' + prepared.targetVersion + ' is ready. Close SwipeStore and open it again to finish the update.';
+                return toast('Close SwipeStore and open it again to finish the update.', '');
+            }
+
+            toast('The SwipeStoreCs update could not be applied: ' + ((result && result.error) || 'unknown error'), 'error');
         }
 
         async function toggleInstaller() {
@@ -841,6 +1071,8 @@
         el.tabBrowse.addEventListener('click', () => showView('browse'));
         el.tabSettings.addEventListener('click', () => showView('settings'));
         el.toggle.addEventListener('click', toggleInstaller);
+        el.sheetLater.addEventListener('click', closeUpdateSheet);
+        el.sheetClose.addEventListener('click', finishStoreUiUpdate);
         el.checkUpdates.addEventListener('click', () => checkUpdates(true));
         el.installUpdate.addEventListener('click', downloadUpdate);
         document.getElementById('refresh-catalog').addEventListener('click', async () => {
@@ -850,6 +1082,7 @@
 
         (async function init() {
             if (bridge) {
+                state.storeUi = await bridge.getStoreUi();
                 state.settings = await bridge.getSettings();
                 state.version = await bridge.getVersion();
                 el.badge.textContent = 'Version ' + state.version;
@@ -859,10 +1092,15 @@
                 });
             } else {
                 el.badge.textContent = 'Preview';
+                state.installed.add(STORE_UI_ID);
             }
 
             await refreshCatalog();
             renderSettings();
+
+            if (state.storeUi && state.storeUi.updatedTo) {
+                toast('SwipeStoreCs was updated to ' + state.storeUi.updatedTo + '.', 'success');
+            }
         })();
     </script>
 </body>

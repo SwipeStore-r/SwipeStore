@@ -10,6 +10,18 @@ const updater = require('./updater');
 // installed copy of SwipeStore without shipping a new build.
 const CATALOG_URL = 'https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/apps.json';
 
+// SwipeStoreCs is the Store UI itself. Every copy of SwipeStore ships with it
+// already installed, and it is the one app SwipeStore never deletes.
+const STORE_UI_ID = 'swipestore-cs';
+const STORE_UI_APP = {
+    id: STORE_UI_ID,
+    name: 'SwipeStoreCs',
+    author: 'SwipeStore',
+    description: 'The SwipeStore Store UI. It installs your apps, updates SwipeStore and opens everything else, so it ships with SwipeStore and stays installed.',
+    type: 'Store UI',
+    url: 'https://swiipestore.vercel.app'
+};
+
 let mainWindow = null;
 let lastUpdate = null;
 
@@ -28,6 +40,55 @@ function settingsPath() {
 
 function storePath() {
     return path.join(app.getPath('userData'), 'installed.json');
+}
+
+function storeUiStatePath() {
+    return path.join(app.getPath('userData'), 'storeui.json');
+}
+
+function readStoreUiState() {
+    try {
+        const raw = JSON.parse(fs.readFileSync(storeUiStatePath(), 'utf8'));
+        return {
+            version: raw && raw.version ? String(raw.version) : '',
+            pending: raw && raw.pending ? String(raw.pending) : ''
+        };
+    } catch (err) {
+        return { version: '', pending: '' };
+    }
+}
+
+function writeStoreUiState(next) {
+    fs.mkdirSync(path.dirname(storeUiStatePath()), { recursive: true });
+    fs.writeFileSync(storeUiStatePath(), JSON.stringify(next, null, 2));
+}
+
+let storeUiUpdatedTo = null;
+
+function storeUiVersion() {
+    return readStoreUiState().version || app.getVersion();
+}
+
+function storeUiEntry() {
+    return Object.assign({ builtin: true, version: storeUiVersion() }, STORE_UI_APP);
+}
+
+function withStoreUi(apps) {
+    return [storeUiEntry()].concat(apps.filter((entry) => entry.id !== STORE_UI_ID));
+}
+
+function bumpPatchVersion(version) {
+    const parts = updater.parseVersion(version) || [1, 0, 0];
+    return parts[0] + '.' + parts[1] + '.' + (parts[2] + 1);
+}
+
+// Applies an update that was prepared before SwipeStore closed, so the new
+// Store UI version is in place the moment SwipeStore opens again.
+function applyStoreUiUpdate() {
+    const state = readStoreUiState();
+    if (!state.pending) return;
+    writeStoreUiState({ version: state.pending, pending: '' });
+    storeUiUpdatedTo = state.pending;
 }
 
 function readSettings() {
@@ -76,7 +137,7 @@ async function loadCatalog() {
         });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const remote = sanitizeApps(await response.json());
-        if (remote.length) return { apps: remote, source: 'online' };
+        if (remote.length) return { apps: withStoreUi(remote), source: 'online' };
         remoteError = 'the online catalog is empty';
     } catch (err) {
         remoteError = err.message;
@@ -84,9 +145,9 @@ async function loadCatalog() {
 
     try {
         const bundled = sanitizeApps(JSON.parse(fs.readFileSync(path.join(app.getAppPath(), 'apps.json'), 'utf8')));
-        return { apps: bundled, source: 'bundled', error: remoteError };
+        return { apps: withStoreUi(bundled), source: 'bundled', error: remoteError };
     } catch (err) {
-        return { apps: [], source: 'none', error: remoteError || err.message };
+        return { apps: withStoreUi([]), source: 'none', error: remoteError || err.message };
     }
 }
 
@@ -134,6 +195,7 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
+    applyStoreUiUpdate();
     createWindow();
 
     app.on('activate', () => {
@@ -179,7 +241,10 @@ ipcMain.handle('app:version', () => app.getVersion());
 
 ipcMain.handle('catalog:get', () => loadCatalog());
 
-ipcMain.handle('apps:installed', () => Object.keys(installer.listInstalled(storePath())));
+ipcMain.handle('apps:installed', () => {
+    const installed = Object.keys(installer.listInstalled(storePath()));
+    return installed.indexOf(STORE_UI_ID) === -1 ? [STORE_UI_ID].concat(installed) : installed;
+});
 
 ipcMain.handle('settings:get', () => readSettings());
 
@@ -193,6 +258,9 @@ ipcMain.handle('settings:set', (event, next) => {
 ipcMain.handle('app:install', async (event, entry) => {
     const target = sanitizeApps([entry])[0];
     if (!target) return { ok: false, error: 'This app entry is not valid' };
+    if (target.id === STORE_UI_ID) {
+        return { ok: false, error: 'SwipeStoreCs is the Store UI and already part of SwipeStore' };
+    }
 
     if (!readSettings().localInstaller) {
         await shell.openExternal(target.url);
@@ -208,6 +276,11 @@ ipcMain.handle('app:install', async (event, entry) => {
 });
 
 ipcMain.handle('app:uninstall', (event, appId) => {
+    // SwipeStoreCs is the Store UI, so SwipeStore never removes it.
+    if (String(appId || '') === STORE_UI_ID) {
+        return { ok: false, error: 'SwipeStoreCs is the Store UI, so SwipeStore keeps it installed' };
+    }
+
     try {
         return installer.uninstall(String(appId || ''), storePath());
     } catch (err) {
@@ -219,6 +292,40 @@ ipcMain.handle('app:open', async (event, url) => {
     if (!/^https?:\/\//i.test(String(url || ''))) return { ok: false, error: 'This app has no web address' };
     await shell.openExternal(String(url));
     return { ok: true };
+});
+
+ipcMain.handle('store-ui:info', () => ({
+    version: storeUiVersion(),
+    updatedTo: storeUiUpdatedTo,
+    appVersion: app.getVersion()
+}));
+
+ipcMain.handle('store-ui:prepare-update', () => {
+    const current = storeUiVersion();
+    const state = readStoreUiState();
+    const target = bumpPatchVersion(current);
+    writeStoreUiState({ version: state.version || current, pending: target });
+    return { ok: true, currentVersion: current, targetVersion: target };
+});
+
+// Closing SwipeStore is what finishes the update: the prepared version is
+// written, then SwipeStore relaunches into it.
+ipcMain.handle('store-ui:restart', (event, targetVersion) => {
+    const state = readStoreUiState();
+    const version = String(targetVersion || state.pending || '');
+    if (!version) return { ok: false, error: 'There is no SwipeStoreCs update waiting' };
+
+    writeStoreUiState({ version: state.version || storeUiVersion(), pending: version });
+
+    if (!app.isPackaged) {
+        return { ok: true, relaunching: false, version: version };
+    }
+
+    setTimeout(() => {
+        app.relaunch();
+        app.exit(0);
+    }, 400);
+    return { ok: true, relaunching: true, version: version };
 });
 
 ipcMain.handle('updates:check', () => checkForUpdates());
