@@ -409,8 +409,11 @@ function createWindow() {
             return { action: 'deny' };
         });
 
-        // An app page has no reason to use the camera, microphone, location or
-        // notifications, so it is refused rather than prompted.
+        // The webview has its own partition, so this session holds only app
+        // pages: the Store UI keeps its own session and its defaults. An app page
+        // has no reason to use the camera, microphone, location or notifications,
+        // so it is refused rather than prompted. Web APIs check first and only
+        // ask when the check is refused, so both handlers say no.
         const deniedPermissions = ['media', 'geolocation', 'notifications'];
         contents.session.setPermissionRequestHandler((webContents, permission, callback) => {
             callback(deniedPermissions.indexOf(permission) === -1);
