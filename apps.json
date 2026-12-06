@@ -8,5 +8,15 @@
     "version": "1.0.0",
     "url": "https://knits-nine.vercel.app/appers",
     "icon": "https://knits-nine.vercel.app/favicon.svg"
+  },
+  {
+    "id": "jitterdev-cs",
+    "name": "JitterDev Cs",
+    "author": "Suryansh Nimmagadda",
+    "description": "A FREE code editor for SwipeStore inspired by VS Code",
+    "type": "Web App",
+    "version": "1.0.0",
+    "url": "https://jitterdev.vercel.app/app.html",
+    "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/jitterdev-cs.png"
   }
 ]
