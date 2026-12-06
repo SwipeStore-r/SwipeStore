@@ -630,7 +630,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="appIconFile">App Icon Image (Max: 3 MB)</label>
+                    <label for="appIconFile">App Icon Image (Max: 768 KB)</label>
                     <input type="file" id="appIconFile" accept="image/*" required>
                     <input type="hidden" name="appIconBase64" id="appIconData">
                     <div class="icon-preview-row">
@@ -654,6 +654,8 @@
     <script>
         const REPO = 'SwipeStore-r/SwipeStore';
         const RELEASE_API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
+        // The same ceiling api/submit.js applies to the bytes it receives.
+        const MAX_ICON_BYTES = 768 * 1024;
 
         const fileInput = document.getElementById('appIconFile');
         const iconDataInput = document.getElementById('appIconData');
@@ -682,9 +684,9 @@
                 return;
             }
 
-            if (file.size > 3 * 1024 * 1024) {
+            if (file.size > MAX_ICON_BYTES) {
                 fileStatus.style.color = 'var(--danger)';
-                fileStatus.textContent = 'That file is over 3 MB. Pick a smaller image.';
+                fileStatus.textContent = 'That file is over 768 KB. Pick a smaller image.';
                 fileInput.value = '';
                 return;
             }
@@ -702,6 +704,14 @@
                     canvas.getContext('2d').drawImage(img, 0, 0, 128, 128);
 
                     const dataUrl = canvas.toDataURL('image/png');
+                    const encoded = dataUrl.slice(dataUrl.indexOf(',') + 1);
+                    if (atob(encoded).length > MAX_ICON_BYTES) {
+                        fileStatus.style.color = 'var(--danger)';
+                        fileStatus.textContent = 'That icon is too large; use an image under 768 KB.';
+                        fileInput.value = '';
+                        return;
+                    }
+
                     iconDataInput.value = dataUrl;
                     iconPreview.src = dataUrl;
                     iconPreview.style.display = 'block';
