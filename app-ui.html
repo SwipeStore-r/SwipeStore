@@ -212,6 +212,53 @@
             grid-column: 1 / -1;
         }
 
+        .search-bar {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            color: #6b7f99;
+            pointer-events: none;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 13px 16px 13px 44px;
+            border-radius: 17px;
+            border: 1px solid var(--glass-border);
+            background:
+                linear-gradient(150deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 46%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.46));
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            outline: none;
+            box-shadow: var(--sheen), 0 16px 34px -30px rgba(6, 50, 110, 0.6);
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .search-input::placeholder {
+            color: #7d8ea6;
+            font-weight: 500;
+        }
+
+        .search-input:focus {
+            border-color: rgba(10, 132, 255, 0.45);
+            box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.14), var(--sheen);
+        }
+
         .app-card {
             position: relative;
             display: flex;
@@ -698,6 +745,13 @@
                 </div>
                 <button id="refresh-catalog" class="btn quiet">Refresh</button>
             </div>
+            <div class="search-bar">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="M16.2 16.2 21 21"></path>
+                </svg>
+                <input type="search" id="app-search" class="search-input" placeholder="Search apps, authors or types" autocomplete="off" spellcheck="false" aria-label="Search apps">
+            </div>
             <div id="catalog" class="app-list"></div>
         </section>
 
@@ -799,6 +853,7 @@
 
         const state = {
             apps: [],
+            query: '',
             installed: new Set(),
             records: {},
             settings: { installPermission: 'unset' },
@@ -816,6 +871,7 @@
             catalog: document.getElementById('catalog'),
             myApps: document.getElementById('my-apps'),
             catalogNote: document.getElementById('catalog-note'),
+            search: document.getElementById('app-search'),
             badge: document.getElementById('header-badge'),
             toast: document.getElementById('toast'),
             browseView: document.getElementById('browse-view'),
@@ -1046,7 +1102,17 @@
         }
 
         function renderAll() {
-            renderList(el.catalog, state.apps, 'No apps in the catalog yet. Submit one from the SwipeStore website and it shows up here.');
+            const query = state.query.trim().toLowerCase();
+            const matches = (app) => [app.name, app.author, app.description, app.type]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase()
+                .includes(query);
+            const visible = query ? state.apps.filter(matches) : state.apps;
+
+            renderList(el.catalog, visible, query
+                ? 'No apps match “' + state.query.trim() + '”. Try another name, author or type.'
+                : 'No apps in the catalog yet. Submit one from the SwipeStore website and it shows up here.');
             renderList(el.myApps, installedApps(), 'No apps installed yet. Install one from Browse and it shows up here.');
         }
 
@@ -1422,6 +1488,10 @@
         }
 
         el.tabBrowse.addEventListener('click', () => showView('browse'));
+        el.search.addEventListener('input', () => {
+            state.query = el.search.value;
+            renderAll();
+        });
         el.tabMyApps.addEventListener('click', () => showView('myapps'));
         el.tabSettings.addEventListener('click', () => showView('settings'));
         el.permissionButton.addEventListener('click', openPermissionSheet);
