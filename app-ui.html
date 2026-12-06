@@ -226,6 +226,7 @@
             height: 18px;
             color: #6b7f99;
             pointer-events: none;
+            z-index: 2;
         }
 
         .search-input {
@@ -750,7 +751,7 @@
                     <circle cx="11" cy="11" r="7"></circle>
                     <path d="M16.2 16.2 21 21"></path>
                 </svg>
-                <input type="search" id="app-search" class="search-input" placeholder="Search apps, authors or types" autocomplete="off" spellcheck="false" aria-label="Search apps">
+                <input type="search" id="app-search" class="search-input" placeholder="Search apps, authors or types — press /" autocomplete="off" spellcheck="false" aria-label="Search apps">
             </div>
             <div id="catalog" class="app-list"></div>
         </section>
@@ -758,7 +759,14 @@
         <section id="myapps-view" hidden>
             <h2>My Apps</h2>
             <p class="section-note">Everything installed from SwipeStore. Apps follow the catalog on their own, so they update without a reinstall.</p>
-            <div id="my-apps" class="app-list" style="margin-top: 18px;"></div>
+            <div class="search-bar" style="margin-top: 16px;">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="M16.2 16.2 21 21"></path>
+                </svg>
+                <input type="search" id="myapp-search" class="search-input" placeholder="Search installed apps — press /" autocomplete="off" spellcheck="false" aria-label="Search installed apps">
+            </div>
+            <div id="my-apps" class="app-list"></div>
         </section>
 
         <section id="settings-view" hidden>
@@ -854,6 +862,7 @@
         const state = {
             apps: [],
             query: '',
+            myQuery: '',
             installed: new Set(),
             records: {},
             settings: { installPermission: 'unset' },
@@ -872,6 +881,7 @@
             myApps: document.getElementById('my-apps'),
             catalogNote: document.getElementById('catalog-note'),
             search: document.getElementById('app-search'),
+            mySearch: document.getElementById('myapp-search'),
             badge: document.getElementById('header-badge'),
             toast: document.getElementById('toast'),
             browseView: document.getElementById('browse-view'),
@@ -1101,19 +1111,26 @@
             return fromCatalog.concat(records);
         }
 
-        function renderAll() {
-            const query = state.query.trim().toLowerCase();
-            const matches = (app) => [app.name, app.author, app.description, app.type]
+        function searchApps(apps, query) {
+            const needle = query.trim().toLowerCase();
+            if (!needle) return apps;
+            return apps.filter((app) => [app.name, app.author, app.description, app.type]
                 .filter(Boolean)
                 .join(' ')
                 .toLowerCase()
-                .includes(query);
-            const visible = query ? state.apps.filter(matches) : state.apps;
+                .includes(needle));
+        }
 
-            renderList(el.catalog, visible, query
-                ? 'No apps match “' + state.query.trim() + '”. Try another name, author or type.'
-                : 'No apps in the catalog yet. Submit one from the SwipeStore website and it shows up here.');
-            renderList(el.myApps, installedApps(), 'No apps installed yet. Install one from Browse and it shows up here.');
+        function noMatchesText(query, fallback) {
+            const needle = query.trim();
+            return needle ? 'No apps match “' + needle + '”. Try another name, author or type.' : fallback;
+        }
+
+        function renderAll() {
+            renderList(el.catalog, searchApps(state.apps, state.query), noMatchesText(state.query,
+                'No apps in the catalog yet. Submit one from the SwipeStore website and it shows up here.'));
+            renderList(el.myApps, searchApps(installedApps(), state.myQuery), noMatchesText(state.myQuery,
+                'No apps installed yet. Install one from Browse and it shows up here.'));
         }
 
         function renderSettings() {
@@ -1491,6 +1508,25 @@
         el.search.addEventListener('input', () => {
             state.query = el.search.value;
             renderAll();
+        });
+        el.mySearch.addEventListener('input', () => {
+            state.myQuery = el.mySearch.value;
+            renderAll();
+        });
+
+        // "/" jumps into the search field of whichever list is on screen.
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+
+            const target = event.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+
+            const field = !el.browseView.hidden ? el.search : !el.myAppsView.hidden ? el.mySearch : null;
+            if (!field) return;
+
+            event.preventDefault();
+            field.focus();
+            field.select();
         });
         el.tabMyApps.addEventListener('click', () => showView('myapps'));
         el.tabSettings.addEventListener('click', () => showView('settings'));
