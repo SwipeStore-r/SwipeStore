@@ -8,17 +8,19 @@
     <style>
         :root {
             --tint: #0a84ff;
-            --tint-strong: #0066d6;
+            --tint-strong: #0057c8;
+            --cyan: #2ed3f0;
+            --cyan-deep: #0aa6c9;
             --tint-soft: rgba(10, 132, 255, 0.12);
-            --bg: #eef4fd;
-            --card: #ffffff;
-            --field: #eef3fb;
-            --text: #0d1b2a;
-            --muted: #6c7a90;
-            --separator: rgba(10, 60, 120, 0.12);
+            --text: #08192e;
+            --muted: #566a86;
+            --separator: rgba(12, 52, 110, 0.10);
+            --glass-border: rgba(255, 255, 255, 0.66);
             --danger: #ff3b30;
-            --success: #248a3d;
-            --shadow: 0 14px 40px rgba(4, 44, 96, 0.10);
+            --success: #1f8a4c;
+            --shadow: 0 24px 54px -26px rgba(6, 50, 110, 0.48);
+            --shadow-hover: 0 34px 68px -28px rgba(6, 50, 110, 0.60);
+            --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.36);
         }
 
         * {
@@ -28,9 +30,6 @@
         body {
             margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background:
-                radial-gradient(900px 460px at 50% -280px, rgba(10, 132, 255, 0.28), transparent 72%),
-                linear-gradient(180deg, #eaf3ff, var(--bg) 420px);
             color: var(--text);
             display: flex;
             flex-direction: column;
@@ -38,40 +37,53 @@
             overflow: hidden;
             user-select: none;
             -webkit-font-smoothing: antialiased;
+            background:
+                radial-gradient(1100px 620px at 6% -10%, rgba(46, 211, 240, 0.55), transparent 62%),
+                radial-gradient(1100px 660px at 98% -6%, rgba(10, 132, 255, 0.50), transparent 64%),
+                radial-gradient(900px 640px at 44% 120%, rgba(112, 186, 255, 0.42), transparent 68%),
+                linear-gradient(168deg, #eff9ff 0%, #dcebff 46%, #e9f4ff 100%);
+            background-attachment: fixed;
         }
 
         header {
-            padding: 14px 24px;
+            position: relative;
+            z-index: 3;
+            margin: 14px 18px 0;
+            padding: 12px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 16px;
-            background: rgba(238, 244, 253, 0.80);
-            backdrop-filter: blur(24px) saturate(180%);
-            -webkit-backdrop-filter: blur(24px) saturate(180%);
-            border-bottom: 1px solid var(--separator);
+            border-radius: 22px;
+            border: 1px solid var(--glass-border);
+            background:
+                linear-gradient(150deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 46%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.40));
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            box-shadow: var(--shadow), var(--sheen);
         }
 
         .brand {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 11px;
             min-width: 0;
         }
 
         .logo-mark {
-            width: 32px;
-            height: 32px;
-            border-radius: 9px;
+            width: 34px;
+            height: 34px;
+            border-radius: 11px;
             overflow: hidden;
-            background: linear-gradient(150deg, #5ac8fa, var(--tint));
+            background: linear-gradient(150deg, #7bf0ff, #22a7ff 46%, var(--tint));
             color: #ffffff;
             font-weight: 700;
             font-size: 17px;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 16px rgba(10, 132, 255, 0.35);
+            box-shadow: 0 10px 22px -10px rgba(10, 132, 255, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.55);
             flex-shrink: 0;
         }
 
@@ -90,7 +102,7 @@
         }
 
         h1 {
-            font-size: 19px;
+            font-size: 18.5px;
             font-weight: 700;
             margin: 0;
             letter-spacing: -0.02em;
@@ -106,47 +118,68 @@
 
         .nav {
             display: flex;
-            gap: 2px;
-            background: rgba(10, 132, 255, 0.10);
-            border-radius: 12px;
+            gap: 3px;
+            background: rgba(12, 52, 110, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            border-radius: 15px;
             padding: 3px;
+            box-shadow: inset 0 1px 2px rgba(12, 52, 110, 0.08);
         }
 
         .nav-btn {
             border: none;
             background: transparent;
-            color: var(--muted);
+            color: #46597a;
             font-family: inherit;
             font-size: 13px;
-            font-weight: 600;
-            padding: 7px 16px;
-            border-radius: 9px;
+            font-weight: 650;
+            padding: 7px 18px;
+            border-radius: 11px;
             cursor: pointer;
-            transition: background 0.15s ease, color 0.15s ease;
+            transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .nav-btn:hover {
+            color: var(--tint-strong);
         }
 
         .nav-btn.active {
-            background: var(--tint);
+            background: linear-gradient(160deg, #3fa8ff, #0a84ff 52%, var(--cyan-deep));
             color: #ffffff;
-            box-shadow: 0 4px 12px rgba(10, 132, 255, 0.34);
+            box-shadow: 0 10px 20px -10px rgba(10, 132, 255, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.45);
         }
 
         main {
             flex: 1;
             overflow-y: auto;
-            padding: 24px 24px 44px;
+            padding: 22px 22px 56px;
+        }
+
+        main::-webkit-scrollbar {
+            width: 11px;
+        }
+
+        main::-webkit-scrollbar-thumb {
+            background: rgba(10, 80, 160, 0.18);
+            border-radius: 999px;
+            border: 3px solid transparent;
+            background-clip: content-box;
         }
 
         section {
-            max-width: 760px;
+            max-width: 1140px;
             margin: 0 auto;
         }
 
         h2 {
-            font-size: 32px;
-            font-weight: 700;
-            letter-spacing: -0.03em;
+            font-size: 34px;
+            font-weight: 750;
+            letter-spacing: -0.035em;
             margin: 6px 0 6px;
+            background: linear-gradient(118deg, #0b2a52, #0062d6 58%, var(--cyan-deep));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
         }
 
         .section-head {
@@ -169,44 +202,58 @@
         }
 
         .app-list {
-            background: var(--card);
-            border-radius: 22px;
-            overflow: hidden;
-            box-shadow: var(--shadow);
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+            align-items: stretch;
+        }
+
+        .app-list > .empty {
+            grid-column: 1 / -1;
         }
 
         .app-card {
+            position: relative;
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            padding: 15px 18px;
-            background: var(--card);
+            flex-direction: column;
+            gap: 13px;
+            padding: 18px;
+            border-radius: 26px;
+            border: 1px solid var(--glass-border);
+            background:
+                linear-gradient(150deg, rgba(255, 255, 255, 0.60), rgba(255, 255, 255, 0) 44%),
+                linear-gradient(160deg, rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.44));
+            backdrop-filter: blur(26px) saturate(180%);
+            -webkit-backdrop-filter: blur(26px) saturate(180%);
+            box-shadow: var(--shadow), var(--sheen);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            overflow: hidden;
         }
 
-        .app-card + .app-card {
-            border-top: 1px solid var(--separator);
+        .app-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover), var(--sheen);
         }
 
-        .app-info {
+        .app-head {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 13px;
             min-width: 0;
         }
 
         .app-icon {
-            width: 58px;
-            height: 58px;
-            min-width: 58px;
-            border-radius: 15px;
-            background: linear-gradient(150deg, #5ac8fa, var(--tint));
+            width: 56px;
+            height: 56px;
+            min-width: 56px;
+            border-radius: 18px;
+            background: linear-gradient(150deg, #7bf0ff, #22a7ff 46%, var(--tint));
             position: relative;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 16px rgba(10, 132, 255, 0.24);
+            box-shadow: 0 12px 24px -12px rgba(10, 132, 255, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.55);
         }
 
         .app-icon img {
@@ -229,51 +276,74 @@
         }
 
         .app-details h3 {
-            margin: 0 0 3px;
+            margin: 0 0 4px;
             font-size: 16.5px;
-            font-weight: 600;
+            font-weight: 650;
             display: flex;
             align-items: center;
             gap: 8px;
-            letter-spacing: -0.01em;
+            letter-spacing: -0.015em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
-        .app-details p {
-            margin: 0 0 5px;
+        .app-desc {
+            margin: 0;
             font-size: 13px;
             color: var(--muted);
-            line-height: 1.45;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
         }
 
         .app-meta {
-            font-size: 11px;
-            color: #93a1b6;
+            font-size: 10.5px;
+            color: #6b7f99;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.06em;
+            font-weight: 650;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .app-foot {
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-top: 2px;
         }
 
         .chip {
-            background: var(--tint-soft);
+            background: linear-gradient(150deg, rgba(46, 211, 240, 0.28), rgba(10, 132, 255, 0.18));
+            border: 1px solid rgba(255, 255, 255, 0.6);
             color: var(--tint-strong);
-            font-size: 10px;
-            font-weight: 700;
+            font-size: 9.5px;
+            font-weight: 750;
             padding: 3px 8px;
             border-radius: 999px;
             text-transform: uppercase;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.05em;
+            flex-shrink: 0;
         }
 
         .app-actions {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             flex-shrink: 0;
+            margin-left: auto;
         }
 
         .btn {
-            background: var(--tint-soft);
+            background: rgba(255, 255, 255, 0.62);
+            border: 1px solid rgba(255, 255, 255, 0.7);
             color: var(--tint-strong);
-            border: none;
             font-family: inherit;
             font-weight: 700;
             font-size: 12px;
@@ -282,12 +352,13 @@
             padding: 9px 19px;
             border-radius: 999px;
             cursor: pointer;
-            transition: background 0.15s ease, opacity 0.15s ease;
+            transition: background 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
             white-space: nowrap;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 16px -12px rgba(6, 50, 110, 0.5);
         }
 
         .btn:hover {
-            background: rgba(10, 132, 255, 0.20);
+            background: rgba(255, 255, 255, 0.92);
         }
 
         .btn:disabled {
@@ -296,48 +367,61 @@
         }
 
         .btn.primary {
-            background: var(--tint);
+            background: linear-gradient(160deg, #45adff, #0a84ff 54%, var(--cyan-deep));
+            border-color: rgba(255, 255, 255, 0.4);
             color: #ffffff;
             letter-spacing: 0.02em;
             text-transform: none;
             font-size: 13px;
             padding: 9px 18px;
+            box-shadow: 0 12px 24px -14px rgba(10, 132, 255, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.45);
         }
 
         .btn.primary:hover {
-            background: var(--tint-strong);
+            background: linear-gradient(160deg, #59b8ff, #0a7bf0 54%, #0899bb);
         }
 
         .btn.quiet {
             background: transparent;
+            border-color: transparent;
             color: var(--muted);
             text-transform: none;
             letter-spacing: 0;
             font-size: 13px;
             font-weight: 600;
             padding: 9px 12px;
+            box-shadow: none;
         }
 
         .btn.quiet:hover {
-            background: rgba(10, 60, 120, 0.08);
+            background: rgba(255, 255, 255, 0.6);
+            color: var(--tint-strong);
         }
 
         .empty {
-            background: var(--card);
-            border-radius: 22px;
-            padding: 44px 24px;
+            border-radius: 26px;
+            padding: 46px 26px;
             text-align: center;
             color: var(--muted);
             font-size: 13.5px;
             line-height: 1.55;
-            box-shadow: var(--shadow);
+            border: 1px solid var(--glass-border);
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42));
+            backdrop-filter: blur(24px) saturate(160%);
+            -webkit-backdrop-filter: blur(24px) saturate(160%);
+            box-shadow: var(--shadow), var(--sheen);
         }
 
         .card {
-            background: var(--card);
-            border-radius: 22px;
+            border-radius: 26px;
             padding: 4px 20px;
-            box-shadow: var(--shadow);
+            border: 1px solid var(--glass-border);
+            background:
+                linear-gradient(150deg, rgba(255, 255, 255, 0.60), rgba(255, 255, 255, 0) 44%),
+                linear-gradient(160deg, rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.44));
+            backdrop-filter: blur(26px) saturate(180%);
+            -webkit-backdrop-filter: blur(26px) saturate(180%);
+            box-shadow: var(--shadow), var(--sheen);
         }
 
         .row {
@@ -345,7 +429,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 24px;
-            padding: 16px 0;
+            padding: 17px 0;
         }
 
         .row + .row {
@@ -355,7 +439,7 @@
         .row-text h3 {
             margin: 0 0 5px;
             font-size: 14.5px;
-            font-weight: 600;
+            font-weight: 650;
         }
 
         .row-text p {
@@ -392,14 +476,17 @@
             left: 50%;
             bottom: 24px;
             transform: translate(-50%, 20px);
-            background: rgba(13, 27, 42, 0.94);
+            background: rgba(8, 25, 46, 0.78);
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
             color: #ffffff;
             font-size: 13px;
             font-weight: 500;
             padding: 12px 20px;
             border-radius: 16px;
             max-width: 520px;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+            box-shadow: 0 18px 44px -16px rgba(0, 0, 0, 0.55);
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.2s ease, transform 0.2s ease;
@@ -413,11 +500,11 @@
         }
 
         .toast.error {
-            background: var(--danger);
+            background: rgba(196, 32, 26, 0.85);
         }
 
         .toast.success {
-            background: var(--success);
+            background: rgba(18, 108, 62, 0.85);
         }
 
         .update-progress {
@@ -438,14 +525,14 @@
         .update-track {
             height: 6px;
             border-radius: 999px;
-            background: rgba(10, 60, 120, 0.14);
+            background: rgba(10, 60, 120, 0.12);
             overflow: hidden;
         }
 
         .update-fill {
             height: 100%;
             border-radius: 999px;
-            background: var(--tint);
+            background: linear-gradient(90deg, var(--tint), var(--cyan));
             transition: width 0.9s linear;
         }
 
@@ -455,7 +542,9 @@
             z-index: 20;
             display: flex;
             flex-direction: column;
-            background: var(--card);
+            max-width: none;
+            margin: 0;
+            background: #ffffff;
         }
 
         .viewer[hidden] {
@@ -466,8 +555,10 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 10px 14px;
-            background: rgba(238, 244, 253, 0.9);
+            padding: 10px 16px;
+            background: rgba(232, 244, 255, 0.82);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
             border-bottom: 1px solid var(--separator);
         }
 
@@ -490,11 +581,11 @@
 
         .viewer-note {
             margin: 0;
-            padding: 9px 14px;
+            padding: 9px 16px;
             font-size: 11.5px;
             line-height: 1.5;
             color: var(--muted);
-            background: var(--bg);
+            background: rgba(232, 244, 255, 0.9);
             border-top: 1px solid var(--separator);
         }
 
@@ -506,9 +597,9 @@
             align-items: center;
             justify-content: center;
             padding: 24px;
-            background: rgba(13, 27, 42, 0.34);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            background: rgba(8, 25, 46, 0.34);
+            backdrop-filter: blur(14px) saturate(160%);
+            -webkit-backdrop-filter: blur(14px) saturate(160%);
         }
 
         .sheet[hidden] {
@@ -517,12 +608,17 @@
 
         .sheet-card {
             width: 100%;
-            max-width: 380px;
-            background: var(--card);
-            border-radius: 24px;
-            padding: 24px;
+            max-width: 390px;
+            border-radius: 28px;
+            padding: 26px;
             text-align: center;
-            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.26);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            background:
+                linear-gradient(150deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 46%),
+                linear-gradient(165deg, rgba(255, 255, 255, 0.9), rgba(240, 248, 255, 0.72));
+            backdrop-filter: blur(34px) saturate(190%);
+            -webkit-backdrop-filter: blur(34px) saturate(190%);
+            box-shadow: 0 34px 80px -30px rgba(4, 30, 70, 0.65), var(--sheen);
         }
 
         .sheet-card h3 {
@@ -549,18 +645,23 @@
             padding: 11px 16px;
         }
 
-        @media (max-width: 620px) {
+        @media (max-width: 720px) {
             header {
-                padding: 12px 16px;
+                margin: 10px 12px 0;
+                padding: 11px 14px;
                 flex-wrap: wrap;
             }
 
             main {
-                padding: 18px 16px 40px;
+                padding: 18px 14px 44px;
             }
 
             h2 {
-                font-size: 26px;
+                font-size: 27px;
+            }
+
+            .app-list {
+                grid-template-columns: 1fr;
             }
 
             .row {
@@ -825,9 +926,9 @@
             const card = document.createElement('div');
             card.className = 'app-card';
 
-            const info = document.createElement('div');
-            info.className = 'app-info';
-            info.appendChild(iconElement(app));
+            const head = document.createElement('div');
+            head.className = 'app-head';
+            head.appendChild(iconElement(app));
 
             const details = document.createElement('div');
             details.className = 'app-details';
@@ -845,17 +946,24 @@
                 title.appendChild(chip);
             }
 
-            const description = document.createElement('p');
-            description.textContent = app.description || 'No description yet.';
-
             const meta = document.createElement('span');
             meta.className = 'app-meta';
-            meta.textContent = [app.author, app.type, app.version ? 'Version ' + app.version : ''].filter(Boolean).join(' · ');
+            meta.textContent = [app.author, app.type].filter(Boolean).join(' · ');
 
             details.appendChild(title);
-            details.appendChild(description);
             details.appendChild(meta);
-            info.appendChild(details);
+            head.appendChild(details);
+
+            const description = document.createElement('p');
+            description.className = 'app-desc';
+            description.textContent = app.description || 'No description yet.';
+
+            const foot = document.createElement('div');
+            foot.className = 'app-foot';
+
+            const version = document.createElement('span');
+            version.className = 'app-meta';
+            version.textContent = app.version ? 'Version ' + app.version : '';
 
             const actions = document.createElement('div');
             actions.className = 'app-actions';
@@ -889,8 +997,12 @@
                 actions.appendChild(get);
             }
 
-            card.appendChild(info);
-            card.appendChild(actions);
+            foot.appendChild(version);
+            foot.appendChild(actions);
+
+            card.appendChild(head);
+            card.appendChild(description);
+            card.appendChild(foot);
             return card;
         }
 
