@@ -43,9 +43,17 @@ function pickAsset(assets, version, arch) {
     const stamped = stamp ? list.filter((asset) => (asset.name || '').indexOf(stamp) !== -1) : [];
     const pool = stamped.length ? stamped : list;
 
+    // The Chromebook build ships in the same release and its .deb name also
+    // carries amd64/arm64, so the desktop package (swipestore_<version>_<arch>
+    // .deb) has to win whenever the release has one.
+    const desktop = pool.filter((asset) => /^swipestore[_-]/i.test(asset.name || ''));
+    const candidates = desktop.length ? desktop : pool;
+
     const tokens = arch === 'arm64' ? ['arm64', 'aarch64'] : ['amd64', 'x64', 'x86_64', 'intel'];
-    const forArch = pool.filter((asset) => tokens.some((token) => (asset.name || '').toLowerCase().indexOf(token) !== -1));
-    const asset = forArch[0] || pool[0];
+    const forArch = candidates.filter((asset) => tokens.some((token) => (asset.name || '').toLowerCase().indexOf(token) !== -1));
+    // A desktop build for another architecture is not an installer for this
+    // computer: point at the releases page instead of installing the wrong one.
+    const asset = forArch[0] || (desktop.length ? null : candidates[0]);
 
     return asset ? { name: asset.name, url: asset.browser_download_url, size: asset.size || 0 } : null;
 }
