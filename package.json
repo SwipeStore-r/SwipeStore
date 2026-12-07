@@ -11,7 +11,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test/webview-permissions.test.js && node test/updater-pick.test.js",
+    "test": "node test/webview-permissions.test.js && node test/updater-pick.test.js && node test/launcher.test.js",
     "dist:linux": "electron-builder --linux deb --publish never",
     "dist:chrome": "electron-builder --linux deb --x64 --arm64 --config electron-builder.chrome.json --publish never"
   },

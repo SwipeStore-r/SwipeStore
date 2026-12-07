@@ -1047,10 +1047,7 @@
                     actions.appendChild(update);
                 } else {
                     // Delete only exists once the app is installed.
-                    const open = actionButton('Open', '', () => {
-                        if (!bridge) return toast('Open only works in the SwipeStore app.', 'error');
-                        bridge.openUrl(app.url);
-                    });
+                    const open = actionButton('Open', '', () => openApp(app));
                     const remove = actionButton(busy ? 'Deleting…' : 'Delete', 'quiet', () => deleteApp(app));
                     open.disabled = busy;
                     remove.disabled = busy;
@@ -1176,8 +1173,20 @@
             el.permissionSheet.hidden = true;
         }
 
-        // The app runs in an Electron webview, so it opens inside SwipeStore
-        // even when the site itself refuses to be framed.
+        // Open gives an app its own SwipeStore window: no browser, no store
+        // chrome, no menu and no developer tools. The in-page viewer is only the
+        // browser preview's stand-in, since it has no main process to ask.
+        async function openApp(app) {
+            if (!bridge) return openViewer(app);
+
+            const result = await bridge.openApp(app);
+            if (!result || !result.ok) {
+                toast('Could not open ' + app.name + ': ' + ((result && result.error) || 'unknown error'), 'error');
+            }
+        }
+
+        // The browser preview runs the same page in a webview, so an app can
+        // still be tried there without a main process.
         function openViewer(app) {
             state.viewer = { name: app.name, url: app.url };
             el.viewerTitle.textContent = app.name;
@@ -1286,8 +1295,8 @@
             }
 
             if (result.mode === 'in-app') {
-                renderAll();
-                return openViewer(app);
+                await openApp(app);
+                return renderAll();
             }
 
             await loadInstalled();
@@ -1328,7 +1337,7 @@
                 return toast('SwipeStore can install apps on this computer now.', 'success');
             }
 
-            if (pending) return openViewer(pending);
+            if (pending) return openApp(pending);
             toast('Apps now open inside SwipeStore.', '');
         }
 

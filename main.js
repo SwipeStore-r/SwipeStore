@@ -31,7 +31,15 @@ function platformContext() {
         platform: process.platform,
         home: app.getPath('home'),
         userData: app.getPath('userData'),
-        appData: process.env.APPDATA || ''
+        appData: process.env.APPDATA || '',
+        // Launchers start this same binary with --app-id, so an installed app
+        // opens in its own SwipeStore window instead of the browser.
+        execPath: process.execPath,
+        appPath: app.getAppPath(),
+        isPackaged: app.isPackaged,
+        protocolRegistered: typeof app.isDefaultProtocolClient === 'function'
+            ? app.isDefaultProtocolClient(installer.APP_PROTOCOL)
+            : false
     };
 }
 
@@ -376,6 +384,147 @@ async function checkStoreUiRelease() {
     };
 }
 
+// App pages — the webview inside the Store UI and a standalone app window —
+// share one partition and one set of refusals. An app page has no reason to use
+// the camera, microphone, location, notifications or a USB, HID or serial
+// device, so it is refused rather than prompted. Web APIs check first and only
+// ask when the check is refused, so both handlers say no; hid, serial and usb
+// are only ever checked.
+const DENIED_APP_PERMISSIONS = ['media', 'geolocation', 'notifications', 'hid', 'serial', 'usb'];
+const APP_PARTITION = 'persist:apps';
+
+function hardenAppPage(contents, options) {
+    const settings = options || {};
+
+    if (settings.popups === 'window') {
+        // A sign-in popup belongs in a small SwipeStore window, not in whatever
+        // browser happens to be the default.
+        contents.setWindowOpenHandler(() => ({
+            action: 'allow',
+            overrideBrowserWindowOptions: {
+                autoHideMenuBar: true,
+                backgroundColor: '#ffffff',
+                webPreferences: {
+                    devTools: false,
+                    nodeIntegration: false,
+                    contextIsolation: true
+                }
+            }
+        }));
+    } else {
+        contents.setWindowOpenHandler(({ url }) => {
+            if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+            return { action: 'deny' };
+        });
+    }
+
+    contents.session.setPermissionRequestHandler((webContents, permission, callback) => {
+        callback(DENIED_APP_PERMISSIONS.indexOf(permission) === -1);
+    });
+    contents.session.setPermissionCheckHandler((webContents, permission) => {
+        return DENIED_APP_PERMISSIONS.indexOf(permission) === -1;
+    });
+}
+
+// Installed apps and apps opened from the Store UI get their own window: no
+// Store UI chrome, no menu and no developer tools, so only the app is visible.
+const appWindows = new Map();
+
+function appWindowIcon(record) {
+    const icon = record && record.iconPath;
+    return icon && fs.existsSync(icon) ? icon : path.join(__dirname, 'assets', 'icon.png');
+}
+
+function openAppWindow(entry) {
+    const key = String(entry.id || entry.url);
+    const existing = appWindows.get(key);
+    if (existing && !existing.isDestroyed()) {
+        if (existing.isMinimized()) existing.restore();
+        existing.focus();
+        return { ok: true, focused: true };
+    }
+
+    const window = new BrowserWindow({
+        width: 1100,
+        height: 780,
+        minWidth: 420,
+        minHeight: 360,
+        title: entry.name || 'SwipeStore app',
+        icon: appWindowIcon(entry),
+        backgroundColor: '#ffffff',
+        autoHideMenuBar: true,
+        show: false,
+        webPreferences: {
+            partition: APP_PARTITION,
+            devTools: false,
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: true
+        }
+    });
+
+    // No menu means no developer tools or reload entries, and the page has no
+    // Node access, so the window shows nothing but the app itself.
+    window.removeMenu();
+    window.setMenuBarVisibility(false);
+    hardenAppPage(window.webContents, { popups: 'window' });
+
+    window.once('ready-to-show', () => window.show());
+    window.on('closed', () => {
+        if (appWindows.get(key) === window) appWindows.delete(key);
+    });
+    appWindows.set(key, window);
+    window.loadURL(entry.url);
+    return { ok: true };
+}
+
+// A launcher starts SwipeStore with --app-id, so this copy opens that app's
+// window and nothing else.
+function appIdFromArgv(argv) {
+    const flag = (argv || []).find((arg) => /^--app-id=./.test(String(arg)));
+    return flag ? String(flag).slice('--app-id='.length) : '';
+}
+
+function appIdFromProtocol(url) {
+    const match = /^swipestore:\/\/app\/([^/?#]+)/i.exec(String(url || ''));
+    if (!match) return '';
+    try {
+        return decodeURIComponent(match[1]);
+    } catch (err) {
+        return '';
+    }
+}
+
+// Windows and macOS hand a swipestore:// link over as a plain argument, while
+// Linux launchers pass --app-id, so both spellings mean the same app.
+function appIdFromArgs(argv) {
+    const fromFlag = appIdFromArgv(argv);
+    if (fromFlag) return fromFlag;
+
+    const link = (argv || []).find((arg) => /^swipestore:\/\//i.test(String(arg)));
+    return link ? appIdFromProtocol(link) : '';
+}
+
+async function resolveAppById(appId) {
+    const id = String(appId || '');
+    if (!id || id === STORE_UI_ID) return null;
+
+    const records = installer.listInstalled(storePath());
+    if (records[id] && /^https?:\/\//i.test(records[id].url || '')) return Object.assign({}, records[id]);
+
+    const catalog = await loadCatalog();
+    return catalog.apps.find((app) => app.id === id) || null;
+}
+
+async function openAppFromArgv(argv) {
+    const id = appIdFromArgs(argv);
+    if (!id) return false;
+    const entry = await resolveAppById(id);
+    if (!entry) return false;
+    openAppWindow(entry);
+    return true;
+}
+
 function createWindow() {
     mainWindow = new BrowserWindow({
         width: 1040,
@@ -404,38 +553,68 @@ function createWindow() {
     });
 
     mainWindow.webContents.on('did-attach-webview', (event, contents) => {
-        contents.setWindowOpenHandler(({ url }) => {
-            if (/^https?:\/\//i.test(url)) shell.openExternal(url);
-            return { action: 'deny' };
-        });
-
         // The webview has its own partition, so this session holds only app
-        // pages: the Store UI keeps its own session and its defaults. An app page
-        // has no reason to use the camera, microphone, location, notifications
-        // or a USB, HID or serial device, so it is refused rather than
-        // prompted. Web APIs check first and only ask when the check is refused,
-        // so both handlers say no; hid, serial and usb are only ever checked.
-        const deniedPermissions = ['media', 'geolocation', 'notifications', 'hid', 'serial', 'usb'];
-        contents.session.setPermissionRequestHandler((webContents, permission, callback) => {
-            callback(deniedPermissions.indexOf(permission) === -1);
-        });
-        contents.session.setPermissionCheckHandler((webContents, permission) => {
-            return deniedPermissions.indexOf(permission) === -1;
-        });
+        // pages: the Store UI keeps its own session and its defaults.
+        hardenAppPage(contents, { popups: 'external' });
     });
 
     mainWindow.loadFile('app-ui.html');
 }
 
+// A launcher starts another copy of SwipeStore. That copy hands its app to the
+// window that is already open instead of fighting it for the same profile.
+if (typeof app.requestSingleInstanceLock === 'function') {
+    if (app.requestSingleInstanceLock()) {
+        app.on('second-instance', (event, argv) => {
+            const id = appIdFromArgs(argv);
+            if (id) {
+                resolveAppById(id).then((entry) => {
+                    if (entry) return openAppWindow(entry);
+                    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.focus();
+                });
+                return;
+            }
+
+            // Launched with no app (the Store UI's own icon): show the store,
+            // even when this copy was started as a single app window.
+            if (mainWindow && !mainWindow.isDestroyed()) {
+                if (mainWindow.isMinimized()) mainWindow.restore();
+                mainWindow.focus();
+                return;
+            }
+            createWindow();
+        });
+    } else {
+        app.quit();
+    }
+}
+
+// macOS delivers swipestore:// links this way instead of through argv.
+app.on('open-url', (event, url) => {
+    const id = appIdFromProtocol(url);
+    if (!id) return;
+    event.preventDefault();
+    resolveAppById(id).then((entry) => {
+        if (entry) openAppWindow(entry);
+    });
+});
+
 app.whenReady().then(async () => {
     noteStoreUiVersion();
-    createWindow();
+
+    // Registered so a Windows or macOS launcher can hand an app back here.
+    if (app.isPackaged && typeof app.setAsDefaultProtocolClient === 'function') {
+        app.setAsDefaultProtocolClient(installer.APP_PROTOCOL);
+    }
+
+    const openedAsApp = await openAppFromArgv(process.argv);
+    if (!openedAsApp) createWindow();
 
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
 
-    if (!app.isPackaged) return;
+    if (!app.isPackaged || !mainWindow) return;
 
     const result = await checkForUpdates();
     if (!result.ok || !result.available) return;
@@ -518,13 +697,23 @@ ipcMain.handle('app:uninstall', (event, appId) => {
     }
 
     try {
-        return installer.uninstall(String(appId || ''), storePath());
+        return installer.uninstall(String(appId || ''), storePath(), platformContext());
     } catch (err) {
         return { ok: false, error: err.message };
     }
 });
 
-ipcMain.handle('app:open', async (event, url) => {
+// Opening an app never leaves SwipeStore: it gets its own window with no
+// browser chrome, no menu and no developer tools.
+ipcMain.handle('app:open', (event, entry) => {
+    const target = sanitizeApps([entry])[0];
+    if (!target) return { ok: false, error: 'This app has no web address' };
+
+    const record = installer.listInstalled(storePath())[target.id] || {};
+    return openAppWindow(Object.assign({}, target, { iconPath: record.iconPath || '' }));
+});
+
+ipcMain.handle('app:open-external', async (event, url) => {
     if (!/^https?:\/\//i.test(String(url || ''))) return { ok: false, error: 'This app has no web address' };
     await shell.openExternal(String(url));
     return { ok: true };

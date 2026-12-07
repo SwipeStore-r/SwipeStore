@@ -2,15 +2,19 @@
 
 // Creates and removes real launchers for SwipeStore apps:
 //  - Linux:   ~/.local/share/applications/swipestore-<id>.desktop
-//  - Windows: Desktop and Start Menu internet shortcuts (.url)
+//  - Windows: Desktop and Start Menu shortcuts (.url)
 //  - macOS:   ~/Applications/<name>.webloc
-// Installed apps are tracked in userData/installed.json with the catalog
-// details they were installed from, so they can be updated in place and
-// removed again.
+// A launcher starts SwipeStore itself with --app-id, so an installed app opens
+// in its own SwipeStore window with no browser and no address bar. Installed
+// apps are tracked in userData/installed.json with the catalog details they
+// were installed from, so they can be updated in place and removed again.
 
 const fs = require('fs');
 const path = require('path');
+const { execFile } = require('child_process');
 const { download } = require('./download');
+
+const APP_PROTOCOL = 'swipestore';
 
 function slugify(value) {
     return String(value || 'app')
@@ -57,9 +61,35 @@ function launcherTargets(app, context) {
     return [path.join(context.home, '.local', 'share', 'applications', 'swipestore-' + slugify(app.id) + '.desktop')];
 }
 
+// Desktop Entry values are double-quoted and only \ and " are escaped inside
+// the quotes; anything else would break the Exec line.
+function quoteExecArg(value) {
+    return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+}
+
+// The command a launcher runs: SwipeStore itself, told which app to show. In a
+// development checkout the electron binary needs the app directory first.
+function appCommand(app, context) {
+    if (!context.execPath) return null;
+    const parts = [quoteExecArg(context.execPath)];
+    if (!context.isPackaged && context.appPath) parts.push(quoteExecArg(context.appPath));
+    parts.push(quoteExecArg('--app-id=' + app.id));
+    return parts.join(' ');
+}
+
+// Windows and macOS launchers cannot carry arguments, so they use SwipeStore's
+// URL scheme when it is registered and fall back to the web address when it is
+// not, rather than creating a launcher that does nothing.
+function launcherUrl(app, context) {
+    if (context.protocolRegistered) return APP_PROTOCOL + '://app/' + encodeURIComponent(app.id);
+    return app.url;
+}
+
 function launcherContent(app, context, iconPath) {
     if (context.platform === 'win32') {
-        return '[InternetShortcut]\r\nURL=' + app.url + '\r\n';
+        const lines = ['[InternetShortcut]', 'URL=' + launcherUrl(app, context)];
+        if (iconPath) lines.push('IconFile=' + iconPath, 'IconIndex=0');
+        return lines.join('\r\n') + '\r\n';
     }
 
     if (context.platform === 'darwin') {
@@ -67,7 +97,7 @@ function launcherContent(app, context, iconPath) {
             '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n' +
             '<plist version="1.0">\n<dict>\n' +
             '    <key>URL</key>\n' +
-            '    <string>' + escapeXml(app.url) + '</string>\n' +
+            '    <string>' + escapeXml(launcherUrl(app, context)) + '</string>\n' +
             '</dict>\n</plist>\n';
     }
 
@@ -78,13 +108,27 @@ function launcherContent(app, context, iconPath) {
         'Version=1.5',
         'Name=' + app.name,
         'Comment=' + (app.description || app.name),
-        'Exec=xdg-open "' + app.url + '"',
+        'Exec=' + (appCommand(app, context) || 'xdg-open ' + quoteExecArg(app.url)),
         icon ? 'Icon=' + icon : null,
         'Terminal=false',
         'Categories=Network;Utility;',
         'StartupNotify=true',
+        'StartupWMClass=SwipeStore',
         'X-SwipeStore-App=' + app.id
     ].filter(Boolean).join('\n') + '\n';
+}
+
+// Desktop environments cache the applications folder, so a new or deleted
+// launcher does not appear or disappear until this runs. Best effort on Linux:
+// a missing helper only means the menu catches up on its own.
+function refreshDesktopDatabase(context) {
+    if (!context || context.platform !== 'linux') return;
+    const dir = path.join(context.home, '.local', 'share', 'applications');
+    try {
+        execFile('update-desktop-database', [dir], { timeout: 5000 }, () => {});
+    } catch (err) {
+        // No helper installed; nothing to do.
+    }
 }
 
 function readStore(storePath) {
@@ -123,6 +167,7 @@ async function writeLaunchers(app, context, previous) {
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.writeFileSync(file, content, 'utf8');
     }
+    refreshDesktopDatabase(context);
 
     if (previous && previous.iconPath && previous.iconPath !== iconPath && fs.existsSync(previous.iconPath)) {
         fs.rmSync(previous.iconPath, { force: true });
@@ -154,6 +199,20 @@ async function install(app, context, storePath) {
     return { ok: true, files: written.files, iconPath: written.iconPath, updated: !!previous };
 }
 
+// A launcher written by an older SwipeStore (one that opened the site) or with
+// a stale icon no longer matches what this copy writes, so it is rewritten.
+function launcherIsCurrent(app, context, record) {
+    const files = record.files || [];
+    if (!files.length) return false;
+
+    try {
+        const expected = launcherContent(app, context, record.iconPath);
+        return files.every((file) => fs.existsSync(file) && fs.readFileSync(file, 'utf8') === expected);
+    } catch (err) {
+        return false;
+    }
+}
+
 // Installed apps follow the catalog: when an app's name, url, version, copy or
 // icon changes, its launcher is rewritten in place, so updating an app never
 // asks anyone to install it again.
@@ -167,19 +226,27 @@ async function refresh(app, context, storePath) {
         && (record.description || '') === (app.description || '')
         && (record.version || '') === (app.version || '')
         && (record.icon || '') === (app.icon || '');
-    if (same) return { ok: true, changed: false };
+    if (same && launcherIsCurrent(app, context, record)) return { ok: true, changed: false };
 
     const result = await install(app, context, storePath);
     return Object.assign({}, result, { ok: true, changed: true });
 }
 
-function uninstall(appId, storePath) {
+// Delete removes every launcher the app could have: the recorded files plus the
+// paths its current name and id resolve to, so a renamed app never leaves a
+// shortcut behind in the desktop or the Start Menu.
+function uninstall(appId, storePath, context) {
     const store = readStore(storePath);
     const record = store[appId];
     if (!record) return { ok: true, removed: [] };
 
+    const files = new Set(record.files || []);
+    if (context) {
+        launcherTargets({ id: record.id || appId, name: record.name || appId }, context).forEach((file) => files.add(file));
+    }
+
     const removed = [];
-    for (const file of record.files || []) {
+    for (const file of files) {
         if (fs.existsSync(file)) {
             fs.rmSync(file, { force: true });
             removed.push(file);
@@ -191,14 +258,17 @@ function uninstall(appId, storePath) {
 
     delete store[appId];
     writeStore(storePath, store);
+    refreshDesktopDatabase(context);
 
     return { ok: true, removed: removed };
 }
 
 module.exports = {
+    APP_PROTOCOL: APP_PROTOCOL,
     install: install,
     refresh: refresh,
     uninstall: uninstall,
     listInstalled: listInstalled,
-    launcherTargets: launcherTargets
+    launcherTargets: launcherTargets,
+    launcherContent: launcherContent
 };

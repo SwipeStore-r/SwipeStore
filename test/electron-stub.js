@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, '..');
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'swipestore-userdata-'));
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'swipestore-home-'));
 const handlers = {};
-const state = { window: null };
+const state = { window: null, windows: [] };
 
 class FakeSession {
     constructor() {
@@ -47,14 +47,31 @@ module.exports = {
         whenReady: () => Promise.resolve(),
         on: () => {},
         quit: () => {},
-        isPackaged: false
+        isPackaged: false,
+        isDefaultProtocolClient: () => false,
+        setAsDefaultProtocolClient: () => true,
+        requestSingleInstanceLock: () => true
     },
     BrowserWindow: class {
-        constructor() {
+        constructor(options) {
+            this.options = options || {};
             this.webContents = new FakeWebContents();
+            this.menuRemoved = false;
+            this.menuHidden = false;
             state.window = this;
+            state.windows.push(this);
         }
         loadFile() {}
+        loadURL(url) { this.loadedUrl = url; }
+        removeMenu() { this.menuRemoved = true; }
+        setMenuBarVisibility() { this.menuHidden = true; }
+        once() {}
+        on() {}
+        show() {}
+        focus() {}
+        restore() {}
+        isDestroyed() { return false; }
+        isMinimized() { return false; }
         static getAllWindows() { return state.window ? [state.window] : []; }
     },
     ipcMain: { handle: (id, fn) => { handlers[id] = fn; } },

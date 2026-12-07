@@ -76,6 +76,27 @@ require(path.join(__dirname, '..', 'main.js'));
     await new Promise((done) => setImmediate(done));
     assert.deepEqual(opened, ['https://app.example.com/x'], 'non-web popups stay closed');
 
+    // Opening an app gives it its own window: no browser, no menu, no devtools.
+    opened.length = 0;
+    const openedApp = stub.handlers['app:open']({}, {
+        id: 'knits',
+        name: 'Knits',
+        url: 'https://knits.example.com',
+        description: 'A new OS as an app',
+        type: 'Web App',
+        version: '1.0.0',
+        icon: ''
+    });
+    assert.equal(openedApp.ok, true);
+
+    const appWindow = stub.state.windows[stub.state.windows.length - 1];
+    assert.equal(appWindow.options.webPreferences.devTools, false, 'devtools are off in an app window');
+    assert.equal(appWindow.options.webPreferences.nodeIntegration, false);
+    assert.equal(appWindow.menuRemoved, true, 'the app window has no menu');
+    assert.equal(appWindow.menuHidden, true, 'the app window has no menu bar');
+    assert.equal(appWindow.loadedUrl, 'https://knits.example.com');
+    assert.deepEqual(opened, [], 'opening an app never leaves SwipeStore');
+
     // The page itself asks for the partition, and no iframe is left.
     const html = fs.readFileSync(path.join(__dirname, '..', 'app-ui.html'), 'utf8');
     assert.match(html, /<webview[^>]*id="viewer-frame"[^>]*partition="persist:apps"/);
