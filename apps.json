@@ -18,5 +18,15 @@
     "version": "1.0.0",
     "url": "https://jitterdev.vercel.app/app.html",
     "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/jitterdev-cs.png"
+  },
+  {
+    "id": "quizkeen",
+    "name": "Quizkeen",
+    "author": "Abdullah Shafi Yosuf",
+    "description": "Um quizkeen is a quiz site were u can create quizez and play like in bloket and kahot! we have officaly 4 mods so its secure. theres now ove 14 ppl! ACCSEPT BI%%",
+    "type": "Web App",
+    "version": "1.0.0",
+    "url": "https://quizkeen.vercel.app/",
+    "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/quizkeen.png"
   }
 ]
