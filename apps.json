@@ -28,5 +28,15 @@
     "version": "1.0.0",
     "url": "https://quizkeen.vercel.app/",
     "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/quizkeen.png"
+  },
+  {
+    "id": "super-cart-3d",
+    "name": "Super Cart 3D",
+    "author": "SwipeStore Games",
+    "description": "A car racing game where you can race on places that are inspired of real life places",
+    "type": "Desktop App",
+    "version": "1.0.0",
+    "url": "https://swipecars.vercel.app",
+    "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/super-cart-3d.png"
   }
 ]
