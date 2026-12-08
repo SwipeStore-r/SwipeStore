@@ -78,7 +78,8 @@ require(path.join(__dirname, '..', 'main.js'));
 
     // Opening an app gives it its own window: no browser, no menu, no devtools.
     opened.length = 0;
-    const openedApp = stub.handlers['app:open']({}, {
+    // The window icon is fetched first, so this answers asynchronously.
+    const openedApp = await stub.handlers['app:open']({}, {
         id: 'knits',
         name: 'Knits',
         url: 'https://knits.example.com',
@@ -96,6 +97,33 @@ require(path.join(__dirname, '..', 'main.js'));
     assert.equal(appWindow.menuHidden, true, 'the app window has no menu bar');
     assert.equal(appWindow.loadedUrl, 'https://knits.example.com');
     assert.deepEqual(opened, [], 'opening an app never leaves SwipeStore');
+
+    // A launcher started while SwipeStore is already running hands its app to
+    // the open copy instead of opening a second store: that copy opens the
+    // app's window and leaves its store window alone.
+    // The userData folder is one level under the stub's temp root.
+    fs.mkdirSync(path.join(stub.base, 'userData'), { recursive: true });
+    fs.writeFileSync(path.join(stub.base, 'userData', 'installed.json'), JSON.stringify({
+        quizkeen: { id: 'quizkeen', name: 'Quizkeen', url: 'https://quizkeen.example.com', iconPath: '' }
+    }));
+    const storeWindow = stub.state.windows[0];
+    const before = stub.state.windows.length;
+    stub.listeners['second-instance']({}, ['/opt/SwipeStore/swipestore', '--app-id=quizkeen']);
+    for (let waited = 0; waited < 2000 && stub.state.windows.length === before; waited += 20) {
+        await new Promise((done) => setTimeout(done, 20));
+    }
+
+    assert.equal(stub.state.windows.length, before + 1, 'the running copy opens the app window');
+    const handedWindow = stub.state.windows[stub.state.windows.length - 1];
+    assert.equal(handedWindow.loadedUrl, 'https://quizkeen.example.com');
+    assert.equal(handedWindow.options.webPreferences.devTools, false);
+    assert.equal(storeWindow.loadedUrl, undefined, 'the store window is not replaced');
+
+    // A second launch with no app (the store's own icon) only brings the store
+    // forward; it never opens an extra window.
+    stub.listeners['second-instance']({}, ['/opt/SwipeStore/swipestore']);
+    await new Promise((done) => setTimeout(done, 20));
+    assert.equal(stub.state.windows.length, before + 1, 'a plain launch opens no window');
 
     // The page itself asks for the partition, and no iframe is left.
     const html = fs.readFileSync(path.join(__dirname, '..', 'app-ui.html'), 'utf8');

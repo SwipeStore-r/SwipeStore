@@ -149,17 +149,22 @@ function listInstalled(storePath) {
     return readStore(storePath);
 }
 
+// Downloads an app's own icon into userData/icons and returns it, or null when
+// the app has no web icon or it cannot be fetched. The Store UI uses the same
+// file for an app that is not installed, so its window carries the app's icon.
+async function cacheIcon(app, context) {
+    if (!/^https?:\/\//i.test(app.icon || '')) return null;
+
+    const iconDir = path.join(context.userData, 'icons');
+    fs.mkdirSync(iconDir, { recursive: true });
+    const destination = path.join(iconDir, slugify(app.id) + iconExtension(app.icon));
+    return (await download(app.icon, destination)) ? destination : null;
+}
+
 // Writes the launcher files for one app and returns where they went, so both a
 // first install and an in-place update go through the same code.
 async function writeLaunchers(app, context, previous) {
-    const iconDir = path.join(context.userData, 'icons');
-    fs.mkdirSync(iconDir, { recursive: true });
-
-    let iconPath = null;
-    if (/^https?:\/\//i.test(app.icon || '')) {
-        const destination = path.join(iconDir, slugify(app.id) + iconExtension(app.icon));
-        if (await download(app.icon, destination)) iconPath = destination;
-    }
+    const iconPath = await cacheIcon(app, context);
 
     const files = launcherTargets(app, context);
     const content = launcherContent(app, context, iconPath);
@@ -265,6 +270,7 @@ function uninstall(appId, storePath, context) {
 
 module.exports = {
     APP_PROTOCOL: APP_PROTOCOL,
+    cacheIcon: cacheIcon,
     install: install,
     refresh: refresh,
     uninstall: uninstall,

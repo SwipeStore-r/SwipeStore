@@ -435,6 +435,28 @@ function appWindowIcon(record) {
     return icon && fs.existsSync(icon) ? icon : path.join(__dirname, 'assets', 'icon.png');
 }
 
+// The Store UI's Open hands over an app that is usually not installed yet, so
+// its own icon is fetched and cached first; only an app with no icon at all
+// falls back to SwipeStore's.
+const iconJobs = new Map();
+
+function iconForApp(entry, record) {
+    if (record && record.iconPath && fs.existsSync(record.iconPath)) return Promise.resolve(record.iconPath);
+    if (!entry || !/^https?:\/\//i.test(entry.icon || '')) return Promise.resolve('');
+
+    const key = String(entry.id || entry.url);
+    if (!iconJobs.has(key)) {
+        const job = installer.cacheIcon(entry, platformContext())
+            .catch(() => null)
+            .then((iconPath) => {
+                if (!iconPath) iconJobs.delete(key);
+                return iconPath || '';
+            });
+        iconJobs.set(key, job);
+    }
+    return iconJobs.get(key);
+}
+
 function openAppWindow(entry) {
     const key = String(entry.id || entry.url);
     const existing = appWindows.get(key);
@@ -710,7 +732,9 @@ ipcMain.handle('app:open', (event, entry) => {
     if (!target) return { ok: false, error: 'This app has no web address' };
 
     const record = installer.listInstalled(storePath())[target.id] || {};
-    return openAppWindow(Object.assign({}, target, { iconPath: record.iconPath || '' }));
+    return iconForApp(target, record).then((iconPath) => {
+        return openAppWindow(Object.assign({}, target, { iconPath: iconPath }));
+    });
 });
 
 ipcMain.handle('app:open-external', async (event, url) => {

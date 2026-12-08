@@ -11,6 +11,7 @@ const root = path.resolve(__dirname, '..');
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'swipestore-userdata-'));
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'swipestore-home-'));
 const handlers = {};
+const listeners = {};
 const state = { window: null, windows: [] };
 
 class FakeSession {
@@ -35,6 +36,7 @@ class FakeWebContents extends EventEmitter {
 
 module.exports = {
     handlers,
+    listeners,
     base,
     home,
     state,
@@ -45,7 +47,7 @@ module.exports = {
         getVersion: () => '1.2.0',
         getAppPath: () => root,
         whenReady: () => Promise.resolve(),
-        on: () => {},
+        on: (event, fn) => { listeners[event] = fn; },
         quit: () => {},
         isPackaged: false,
         isDefaultProtocolClient: () => false,

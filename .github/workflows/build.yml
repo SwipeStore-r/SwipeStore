@@ -1,0 +1,43 @@
+name: Build the Windows installer
+
+# Manual only: the release workflow publishes the Linux packages and the
+# updater installs those in place, so a Windows build is produced on demand
+# (Actions > Build the Windows installer > Run workflow) and downloaded from
+# the run's artifacts.
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Build the Windows installer
+    runs-on: windows-latest
+
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Dependencies
+        run: npm install
+
+      # The same plain-Node tests the release runs, on a second platform.
+      - name: Test the app
+        shell: bash
+        run: npm test
+
+      - name: Build for Windows
+        run: npm run dist:windows
+
+      - name: Upload the Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: swipestore-windows
+          path: dist/*.exe
+          if-no-files-found: error

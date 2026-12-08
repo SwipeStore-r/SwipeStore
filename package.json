@@ -13,7 +13,8 @@
     "start": "electron .",
     "test": "node test/webview-permissions.test.js && node test/updater-pick.test.js && node test/launcher.test.js",
     "dist:linux": "electron-builder --linux deb --publish never",
-    "dist:chrome": "electron-builder --linux deb --x64 --arm64 --config electron-builder.chrome.json --publish never"
+    "dist:chrome": "electron-builder --linux deb --x64 --arm64 --config electron-builder.chrome.json --publish never",
+    "dist:windows": "electron-builder --win nsis --publish never"
   },
   "devDependencies": {
     "electron": "^28.0.0",
@@ -35,6 +36,25 @@
         "deb"
       ],
       "icon": "assets/icon.png"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "SwipeStore-Setup-${version}.${ext}"
     }
   }
 }

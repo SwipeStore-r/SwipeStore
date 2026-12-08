@@ -9,6 +9,17 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const downloads = require('../download');
+
+// The icon is fetched over HTTPS, like it is in SwipeStore, so the download is
+// answered here instead of on the network. installer.js asks this same object.
+downloads.download = async (url, destination) => {
+    if (!/icons\.example\.com/.test(url)) return false;
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, 'png');
+    return true;
+};
+
 const installer = require('../installer');
 
 const app = {
@@ -98,6 +109,14 @@ function sandbox() {
 
     installer.uninstall('knits', box.storePath, box.windows);
     assert.equal(fs.existsSync(shortcut), false, 'Delete removes a renamed Windows shortcut too');
+
+    // An app that is not installed yet still gets an icon file to show in its
+    // SwipeStore window, from the icon url it ships in the catalog.
+    const iconApp = Object.assign({}, app, { id: 'icon-app', icon: 'https://icons.example.com/icon-app.png' });
+    const cached = await installer.cacheIcon(iconApp, box.linux);
+    assert.equal(cached, path.join(box.linux.userData, 'icons', 'icon-app.png'));
+    assert.equal(await installer.cacheIcon(Object.assign({}, iconApp, { icon: '' }), box.linux), null,
+        'an app with no icon uses SwipeStore\'s');
 
     console.log('ok - launchers open apps in SwipeStore and Delete removes them');
 })().catch((err) => {
