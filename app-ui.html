@@ -1160,7 +1160,7 @@
                 el.updateStatus.textContent = 'SwipeStore ' + info.version + ' is available (you have ' + info.currentVersion + ').';
                 el.installUpdate.hidden = false;
             } else {
-                el.updateStatus.textContent = 'SwipeStore ' + info.version + ' is available, but no Linux installer is published for this computer yet.';
+                el.updateStatus.textContent = 'SwipeStore ' + info.version + ' is available, but no installer is published for this computer yet.';
                 el.installUpdate.hidden = true;
             }
         }
@@ -1496,7 +1496,7 @@
                 return;
             }
 
-            if (result.mode === 'silent') {
+            if (result.mode === 'silent' || result.mode === 'installer') {
                 el.updateStatus.textContent = 'SwipeStore is updating itself. It will close and reopen when the update finishes.';
                 toast('Updating SwipeStore in place…', 'success');
                 return;

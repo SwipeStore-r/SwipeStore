@@ -60,11 +60,46 @@ jobs:
           path: dist/*.deb
           if-no-files-found: error
 
+  # Windows updates in place too, so every release carries the NSIS setup that
+  # the Windows copy of SwipeStore downloads and runs silently.
+  windows:
+    name: Build the Windows installer
+    runs-on: windows-latest
+
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Test the app
+        shell: bash
+        run: npm test
+
+      - name: Build for Windows
+        run: npm run dist:windows
+
+      - name: Upload the Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/*.exe
+          if-no-files-found: error
+
   # One publisher after the build: creating the release from inside the build
   # job races with itself and fails the tag build.
   publish:
     name: Publish release
-    needs: build
+    needs: [build, windows]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
 
@@ -72,13 +107,21 @@ jobs:
       contents: write
 
     steps:
-      - name: Download installers
+      - name: Download the Linux installers
         uses: actions/download-artifact@v4
         with:
+          name: installers
           path: installers
-          merge-multiple: true
+
+      - name: Download the Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: installers
 
       - name: Publish release assets
         uses: softprops/action-gh-release@v2
         with:
-          files: installers/*.deb
+          files: |
+            installers/*.deb
+            installers/*.exe

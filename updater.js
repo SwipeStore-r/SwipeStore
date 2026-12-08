@@ -1,9 +1,10 @@
 'use strict';
 
 // Lightweight updater: compares the running app version with the newest GitHub
-// release of swipestore, hands back the .deb installer for this computer and
-// then applies that installer over the existing installation in place, so users
-// never have to reinstall SwipeStore by hand.
+// release of swipestore, hands back the installer for this computer (.deb on
+// Linux, the NSIS setup .exe on Windows) and then applies that installer over
+// the existing installation in place, so users never have to reinstall
+// SwipeStore by hand.
 
 const fs = require('fs');
 const childProcess = require('child_process');
@@ -29,19 +30,35 @@ function isNewer(candidate, current) {
     return false;
 }
 
-// Only .deb packages ship now. Installers stamped with this release's version
-// win over a leftover file from an older build, and the package built for this
-// computer's architecture wins over the other one.
-function pickAsset(assets, version, arch) {
+// Installers are picked for this computer's platform: the desktop .deb on
+// Linux, the NSIS setup .exe on Windows. Installers stamped with this release's
+// version win over a leftover file from an older build, and the Linux package
+// built for this computer's architecture wins over the other one.
+function pickAsset(assets, version, platform, arch) {
+    const target = platform || process.platform;
+    const targetArch = arch || process.arch;
     const list = Array.isArray(assets)
         ? assets
             .filter((asset) => asset && /^https:\/\/github\.com\//i.test(asset.browser_download_url || ''))
-            .filter((asset) => /\.deb$/i.test(asset.name || ''))
         : [];
 
     const stamp = String(version || '').replace(/^v/i, '');
-    const stamped = stamp ? list.filter((asset) => (asset.name || '').indexOf(stamp) !== -1) : [];
-    const pool = stamped.length ? stamped : list;
+    const preferStamped = (candidates) => {
+        const stamped = stamp ? candidates.filter((asset) => (asset.name || '').indexOf(stamp) !== -1) : [];
+        return stamped.length ? stamped : candidates;
+    };
+
+    if (target === 'win32') {
+        const setups = preferStamped(list.filter((asset) => /\.exe$/i.test(asset.name || '')));
+        // electron-builder names the setup SwipeStore-Setup-<version>.exe, so a
+        // setup of any other name is only used when it is the only one there.
+        const asset = setups.find((entry) => /^swipestore[-_.]setup[-_.]/i.test(entry.name || '')) ||
+            setups.find((entry) => /setup/i.test(entry.name || '')) ||
+            setups[0];
+        return asset ? { name: asset.name, url: asset.browser_download_url, size: asset.size || 0 } : null;
+    }
+
+    const pool = preferStamped(list.filter((asset) => /\.deb$/i.test(asset.name || '')));
 
     // The Chromebook build ships in the same release and its .deb name also
     // carries amd64/arm64, so the desktop package (swipestore_<version>_<arch>
@@ -49,7 +66,7 @@ function pickAsset(assets, version, arch) {
     const desktop = pool.filter((asset) => /^swipestore[_-]/i.test(asset.name || ''));
     const candidates = desktop.length ? desktop : pool;
 
-    const tokens = arch === 'arm64' ? ['arm64', 'aarch64'] : ['amd64', 'x64', 'x86_64', 'intel'];
+    const tokens = targetArch === 'arm64' ? ['arm64', 'aarch64'] : ['amd64', 'x64', 'x86_64', 'intel'];
     const forArch = candidates.filter((asset) => tokens.some((token) => (asset.name || '').toLowerCase().indexOf(token) !== -1));
     // A desktop build for another architecture is not an installer for this
     // computer: point at the releases page instead of installing the wrong one.
@@ -115,18 +132,18 @@ function download(url, destination, options) {
     });
 }
 
-// Starts the downloaded .deb over the existing installation: pkexec + dpkg when
-// polkit is installed, otherwise the system's package installer.
+// Starts the downloaded installer over the existing installation in place:
+//  - Windows: the NSIS setup replaces this copy silently and starts it again.
+//  - Linux:   pkexec + dpkg when polkit is installed, otherwise the system's
+//             package installer.
 function install(assetPath, options) {
     const settings = options || {};
+    const platform = settings.platform || process.platform;
     const spawnImpl = settings.spawnImpl || childProcess.spawn;
     const file = String(assetPath || '');
 
     if (!file || !fs.existsSync(file)) {
         return { ok: false, error: 'The downloaded installer is missing' };
-    }
-    if (!/\.deb$/i.test(file)) {
-        return { ok: false, error: 'SwipeStore only ships .deb installers' };
     }
 
     const launch = (command, args) => {
@@ -139,6 +156,22 @@ function install(assetPath, options) {
             return false;
         }
     };
+
+    if (/\.exe$/i.test(file)) {
+        if (platform !== 'win32') return { ok: false, error: 'That installer is for Windows' };
+        // The same arguments electron-updater uses: /S installs with no wizard,
+        // --updated says this is an upgrade of an existing copy, and --force-run
+        // starts SwipeStore again when the setup is done. SwipeStore quits right
+        // after this, so the setup is free to replace its files.
+        if (!launch(file, ['/S', '--updated', '--force-run'])) {
+            return { ok: false, error: 'The Windows installer could not be started' };
+        }
+        return { ok: true, mode: 'installer', note: 'SwipeStore restarts itself when the update is installed.' };
+    }
+
+    if (!/\.deb$/i.test(file)) {
+        return { ok: false, error: 'SwipeStore only ships .deb and .exe installers' };
+    }
 
     if (fs.existsSync('/usr/bin/pkexec') && launch('pkexec', ['dpkg', '--install', file])) {
         return { ok: true, mode: 'silent', note: 'SwipeStore quits and updates itself in place.' };

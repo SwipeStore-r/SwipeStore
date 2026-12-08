@@ -242,6 +242,13 @@ async function installStoreUiUpdate() {
         return { ok: true, relaunching: true, version: job.version, note: result.note };
     }
 
+    // Windows: the setup waits for SwipeStore to quit, replaces it and starts it
+    // again itself, so this copy only has to get out of the way.
+    if (result.mode === 'installer') {
+        setTimeout(() => app.exit(0), 400);
+        return { ok: true, relaunching: true, version: job.version, note: result.note };
+    }
+
     return { ok: true, relaunching: false, version: job.version, note: result.note };
 }
 
@@ -659,7 +666,7 @@ app.whenReady().then(async () => {
             await shell.openExternal(result.pageUrl);
             return;
         }
-        if (applied.mode === 'silent') {
+        if (applied.mode === 'silent' || applied.mode === 'installer') {
             setTimeout(() => app.exit(0), 900);
         }
         return;

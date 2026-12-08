@@ -1,9 +1,8 @@
 name: Build the Windows installer
 
-# Manual only: the release workflow publishes the Linux packages and the
-# updater installs those in place, so a Windows build is produced on demand
-# (Actions > Build the Windows installer > Run workflow) and downloaded from
-# the run's artifacts.
+# Manual only: releases already publish the Windows setup next to the Linux
+# packages, so this builds the installer on demand, without a tag, and leaves it
+# in the run's artifacts (Actions > Build the Windows installer > Run workflow).
 on:
   workflow_dispatch:
 
