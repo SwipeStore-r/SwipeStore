@@ -125,10 +125,40 @@ require(path.join(__dirname, '..', 'main.js'));
     await new Promise((done) => setTimeout(done, 20));
     assert.equal(stub.state.windows.length, before + 1, 'a plain launch opens no window');
 
+    // verification.json decides the badge: only an explicit true marks an app
+    // verified, and a badge list that cannot be read leaves the catalog alone.
+    const realFetch = global.fetch;
+    const catalogBody = [
+        { id: 'knits', name: 'Knits', url: 'https://knits.example.com' },
+        { id: 'quizkeen', name: 'Quizkeen', url: 'https://quizkeen.example.com' }
+    ];
+
+    global.fetch = async (url) => {
+        if (String(url).indexOf('verification.json') !== -1) {
+            return { ok: true, json: async () => ({ knits: { verified: true }, quizkeen: { verified: 'yes' } }) };
+        }
+        return { ok: true, json: async () => catalogBody };
+    };
+
+    const catalog = await stub.handlers['catalog:get']();
+    assert.equal(catalog.source, 'online');
+    assert.equal(catalog.apps.find((app) => app.id === 'knits').verified, true, 'verified true shows the badge');
+    assert.equal(catalog.apps.find((app) => app.id === 'quizkeen').verified, false, 'only a real true gets a badge');
+
+    global.fetch = async (url) => {
+        if (String(url).indexOf('verification.json') !== -1) throw new Error('offline');
+        return { ok: true, json: async () => catalogBody };
+    };
+
+    const unbadged = await stub.handlers['catalog:get']();
+    assert.equal(unbadged.apps.find((app) => app.id === 'knits').verified, false, 'no badge list means no badges');
+    global.fetch = realFetch;
+
     // The page itself asks for the partition, and no iframe is left.
     const html = fs.readFileSync(path.join(__dirname, '..', 'app-ui.html'), 'utf8');
     assert.match(html, /<webview[^>]*id="viewer-frame"[^>]*partition="persist:apps"/);
     assert.doesNotMatch(html, /<iframe/i);
+    assert.match(html, /verified-badge/, 'the Store UI draws the verified badge');
 
     console.log('ok - app page permissions are refused');
 })().catch((err) => {

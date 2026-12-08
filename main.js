@@ -10,6 +10,10 @@ const updater = require('./updater');
 // installed copy of SwipeStore without shipping a new build.
 const CATALOG_URL = 'https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/apps.json';
 
+// verification.json is the badge list, keyed by app id: an app shows the
+// verified check only when its entry says "verified": true.
+const VERIFICATION_URL = 'https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/verification.json';
+
 // SwipeStoreCs is the Store UI itself. Every copy of SwipeStore ships with it
 // already installed, and it is the one app SwipeStore never deletes.
 const STORE_UI_ID = 'swipestore-cs';
@@ -301,7 +305,37 @@ function sanitizeApps(raw) {
         }));
 }
 
+// Only apps with an explicit true in verification.json are marked verified, so
+// a typo or a missing app means no badge rather than a wrong badge.
+async function loadVerified() {
+    try {
+        const response = await fetch(VERIFICATION_URL, {
+            headers: { Accept: 'application/json', 'User-Agent': 'SwipeStore' },
+            signal: AbortSignal.timeout(8000)
+        });
+        if (!response.ok) return {};
+
+        const raw = await response.json();
+        const verified = {};
+        for (const id of Object.keys(raw || {})) {
+            if (raw[id] && raw[id].verified === true) verified[id] = true;
+        }
+        return verified;
+    } catch (err) {
+        return {};
+    }
+}
+
+function withBadges(apps, verified) {
+    return apps.map((app) => Object.assign({}, app, { verified: verified[app.id] === true }));
+}
+
 async function loadCatalog() {
+    // The badge list downloads while the catalog does, so a slow or missing
+    // verification.json never holds up Browse and never breaks the catalog.
+    const verification = loadVerified();
+    let apps = [];
+    let source = 'none';
     let remoteError = null;
 
     try {
@@ -311,18 +345,29 @@ async function loadCatalog() {
         });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const remote = sanitizeApps(await response.json());
-        if (remote.length) return { apps: withStoreUi(remote), source: 'online' };
-        remoteError = 'the online catalog is empty';
+        if (remote.length) {
+            apps = remote;
+            source = 'online';
+        } else {
+            remoteError = 'the online catalog is empty';
+        }
     } catch (err) {
         remoteError = err.message;
     }
 
-    try {
-        const bundled = sanitizeApps(JSON.parse(fs.readFileSync(path.join(app.getAppPath(), 'apps.json'), 'utf8')));
-        return { apps: withStoreUi(bundled), source: 'bundled', error: remoteError };
-    } catch (err) {
-        return { apps: withStoreUi([]), source: 'none', error: remoteError || err.message };
+    // A catalog that could not be read falls back to the copy inside the app.
+    if (!apps.length) {
+        try {
+            apps = sanitizeApps(JSON.parse(fs.readFileSync(path.join(app.getAppPath(), 'apps.json'), 'utf8')));
+            source = 'bundled';
+        } catch (err) {
+            remoteError = remoteError || err.message;
+        }
     }
+
+    const result = { apps: withBadges(withStoreUi(apps), await verification), source: source };
+    if (source !== 'online') result.error = remoteError;
+    return result;
 }
 
 // Installed apps follow the catalog: a newer entry rewrites its launcher in

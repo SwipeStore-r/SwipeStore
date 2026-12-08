@@ -336,6 +336,25 @@
             text-overflow: ellipsis;
         }
 
+        .verified-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at 34% 24%, rgba(196, 233, 255, 0.95), rgba(64, 165, 255, 0.95) 52%, #0a58d8);
+            box-shadow: 0 5px 12px -5px rgba(10, 88, 216, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        .verified-badge svg {
+            width: 12px;
+            height: 12px;
+            display: block;
+        }
+
         .app-desc {
             margin: 0;
             font-size: 13px;
@@ -988,6 +1007,19 @@
             return wrap;
         }
 
+        // verification.json decides the badge: an app set to true in that file
+        // shows the blue verified check next to its name.
+        function verifiedBadge() {
+            const badge = document.createElement('span');
+            badge.className = 'verified-badge';
+            badge.title = 'Verified by SwipeStore';
+            badge.setAttribute('role', 'img');
+            badge.setAttribute('aria-label', 'Verified by SwipeStore');
+            badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.4" ' +
+                'stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.7 10 17.4 19 7.2"></path></svg>';
+            return badge;
+        }
+
         function appCard(app) {
             const card = document.createElement('div');
             card.className = 'app-card';
@@ -1005,6 +1037,7 @@
 
             const title = document.createElement('h3');
             title.textContent = app.name;
+            if (app.verified) title.appendChild(verifiedBadge());
             if (installed) {
                 const chip = document.createElement('span');
                 chip.className = 'chip';
