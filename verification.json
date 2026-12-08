@@ -1,0 +1,22 @@
+{
+  "knits-app": {
+    "name": "Knits",
+    "verified": false
+  },
+  "jitterdev-cs": {
+    "name": "JitterDev Cs",
+    "verified": false
+  },
+  "quizkeen": {
+    "name": "Quizkeen",
+    "verified": false
+  },
+  "super-cart-3d": {
+    "name": "Super Cart 3D",
+    "verified": false
+  },
+  "swipestore-cs": {
+    "name": "SwipeStoreCs",
+    "verified": false
+  }
+}
