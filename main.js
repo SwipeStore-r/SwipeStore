@@ -8,15 +8,48 @@ const updater = require('./updater');
 
 // The catalog lives in apps.json on main, so new submissions appear in every
 // installed copy of SwipeStore without shipping a new build.
-const CATALOG_URL = 'https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/apps.json';
+const REPO = 'SwipeStore-r/SwipeStore';
+const BRANCH = 'main';
+const RAW_URL = 'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/';
+// The catalog is apps.json. verification.json is the badge list, keyed by app
+// id: an app shows the verified check only when its entry says "verified": true.
+// The file named delete lists the apps that stay, one id per line.
+//
+// The contents API answers with the file as it is now, while the raw file server
+// can hand out a five-minute-old copy. A badge or delete change would show late
+// through the raw copy, so the API goes first and the raw file is the fallback.
+const CONTENTS_API = 'https://api.github.com/repos/' + REPO + '/contents/';
 
-// verification.json is the badge list, keyed by app id: an app shows the
-// verified check only when its entry says "verified": true.
-const VERIFICATION_URL = 'https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/verification.json';
+async function readRepoFile(file) {
+    try {
+        const response = await fetch(CONTENTS_API + file + '?ref=' + BRANCH + '&v=' + Date.now(), {
+            headers: {
+                Accept: 'application/vnd.github+json',
+                'User-Agent': 'SwipeStore',
+                'X-GitHub-Api-Version': '2022-11-28'
+            },
+            signal: AbortSignal.timeout(8000)
+        });
+        if (response.ok) {
+            const data = await response.json();
+            if (data && typeof data.content === 'string') {
+                return Buffer.from(data.content, 'base64').toString('utf8');
+            }
+        }
+    } catch (err) {
+        // The API can refuse a burst of requests; the raw copy below still works.
+    }
 
-// The delete file is the list of apps that stay. One app id per line; a removed
-// line removes that app from SwipeStore on the next Refresh.
-const DELETE_URL = 'https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/delete';
+    try {
+        const response = await fetch(RAW_URL + file + '?v=' + Date.now(), {
+            headers: { 'User-Agent': 'SwipeStore' },
+            signal: AbortSignal.timeout(8000)
+        });
+        return response.ok ? await response.text() : null;
+    } catch (err) {
+        return null;
+    }
+}
 
 // SwipeStoreCs is the Store UI itself. Every copy of SwipeStore ships with it
 // already installed, and it is the one app SwipeStore never deletes.
@@ -312,16 +345,11 @@ function sanitizeApps(raw) {
 // Only apps with an explicit true in verification.json are marked verified, so
 // a typo or a missing app means no badge rather than a wrong badge.
 async function loadVerified() {
-    try {
-        // GitHub serves raw files through a cache of a few minutes, so the
-        // timestamp makes Refresh show a badge change right after the push.
-        const response = await fetch(VERIFICATION_URL + '?v=' + Date.now(), {
-            headers: { Accept: 'application/json', 'User-Agent': 'SwipeStore' },
-            signal: AbortSignal.timeout(8000)
-        });
-        if (!response.ok) return {};
+    const text = await readRepoFile('verification.json');
+    if (text === null) return {};
 
-        const raw = await response.json();
+    try {
+        const raw = JSON.parse(text);
         const verified = {};
         for (const id of Object.keys(raw || {})) {
             if (raw[id] && raw[id].verified === true) verified[id] = true;
@@ -339,23 +367,16 @@ function withBadges(apps, verified) {
 // The delete file is read as plain text, so a removed line is all it takes to
 // drop an app. A file that cannot be read gives null, and null removes nothing.
 async function loadKeepList() {
-    try {
-        const response = await fetch(DELETE_URL + '?v=' + Date.now(), {
-            headers: { Accept: 'text/plain', 'User-Agent': 'SwipeStore' },
-            signal: AbortSignal.timeout(8000)
-        });
-        if (!response.ok) return null;
+    const text = await readRepoFile('delete');
+    if (text === null) return null;
 
-        const keep = new Set();
-        for (const line of String(await response.text()).split(/\r?\n/)) {
-            const id = line.trim();
-            if (!id || id.startsWith('#')) continue;
-            keep.add(id);
-        }
-        return keep;
-    } catch (err) {
-        return null;
+    const keep = new Set();
+    for (const line of text.split(/\r?\n/)) {
+        const id = line.trim();
+        if (!id || id.startsWith('#')) continue;
+        keep.add(id);
     }
+    return keep;
 }
 
 function keepOnly(apps, keep) {
@@ -395,12 +416,9 @@ async function loadCatalog() {
     let remoteError = null;
 
     try {
-        const response = await fetch(CATALOG_URL + '?v=' + Date.now(), {
-            headers: { Accept: 'application/json', 'User-Agent': 'SwipeStore' },
-            signal: AbortSignal.timeout(8000)
-        });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const remote = sanitizeApps(await response.json());
+        const text = await readRepoFile('apps.json');
+        if (text === null) throw new Error('the online catalog could not be read');
+        const remote = sanitizeApps(JSON.parse(text));
         if (remote.length) {
             apps = remote;
             source = 'online';

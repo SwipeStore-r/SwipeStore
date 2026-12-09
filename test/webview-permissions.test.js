@@ -134,23 +134,38 @@ require(path.join(__dirname, '..', 'main.js'));
     ];
 
     const fetched = [];
+    // GitHub answers with the file content, base64 encoded, in the contents API.
+    const repoFile = (text) => ({ ok: true, status: 200, json: async () => ({ content: Buffer.from(text).toString('base64') }) });
+    const rawFile = (text) => ({ ok: true, status: 200, text: async () => text });
     // The delete file lists the apps that stay, one id per line.
     const serve = (keepLines) => async (url) => {
         fetched.push(String(url));
         if (String(url).indexOf('verification.json') !== -1) {
-            return { ok: true, json: async () => ({ knits: { verified: true }, quizkeen: { verified: 'yes' } }) };
+            return repoFile(JSON.stringify({ knits: { verified: true }, quizkeen: { verified: 'yes' } }));
         }
-        if (/\/delete\?/.test(String(url))) {
-            return { ok: true, text: async () => keepLines.join('\n') + '\n' };
+        if (String(url).indexOf('/contents/delete?') !== -1) {
+            return repoFile(keepLines.join('\n') + '\n');
         }
-        return { ok: true, json: async () => catalogBody };
+        return repoFile(JSON.stringify(catalogBody));
     };
 
     global.fetch = serve(['# apps that stay', 'knits', 'quizkeen']);
     const catalog = await stub.handlers['catalog:get']();
     assert.equal(catalog.source, 'online');
     assert.equal(fetched.length, 3, 'the catalog, the badge list and the delete file are read');
-    assert.ok(fetched.every((url) => url.indexOf('?v=') !== -1), 'Refresh skips the GitHub file cache');
+    assert.ok(fetched.every((url) => url.indexOf('api.github.com') !== -1), 'the current file comes from the API, not a cached raw copy');
+
+    // If the API refuses, the raw file still loads the catalog and its badge.
+    global.fetch = async (url) => {
+        if (String(url).indexOf('api.github.com') !== -1) throw new Error('rate limited');
+        if (String(url).indexOf('verification.json') !== -1) return rawFile(JSON.stringify({ knits: { verified: true } }));
+        if (String(url).indexOf('/delete?') !== -1) return rawFile('knits\nquizkeen\n');
+        return rawFile(JSON.stringify(catalogBody));
+    };
+    const raw = await stub.handlers['catalog:get']();
+    assert.equal(raw.source, 'online');
+    assert.equal(raw.apps.find((app) => app.id === 'knits').verified, true, 'the raw fallback keeps badges');
+    assert.deepEqual(raw.apps.map((app) => app.id).sort(), ['knits', 'quizkeen', 'swipestore-cs']);
     assert.equal(catalog.apps.find((app) => app.id === 'knits').verified, true, 'verified true shows the badge');
     assert.equal(catalog.apps.find((app) => app.id === 'quizkeen').verified, false, 'only a real true gets a badge');
 
@@ -165,8 +180,8 @@ require(path.join(__dirname, '..', 'main.js'));
     // A delete file that cannot be read removes nothing, so an outage is safe.
     global.fetch = async (url) => {
         if (String(url).indexOf('verification.json') !== -1) throw new Error('offline');
-        if (/\/delete\?/.test(String(url))) throw new Error('offline');
-        return { ok: true, json: async () => catalogBody };
+        if (String(url).indexOf('/delete?') !== -1) throw new Error('offline');
+        return repoFile(JSON.stringify(catalogBody));
     };
 
     const unbadged = await stub.handlers['catalog:get']();
