@@ -38,5 +38,15 @@
     "version": "1.0.0",
     "url": "https://swipecars.vercel.app",
     "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/super-cart-3d.png"
+  },
+  {
+    "id": "jontedash",
+    "name": "JonteDash",
+    "author": "Team Geometry Dash",
+    "description": "Jonte Dash mmmmmm",
+    "type": "Desktop App",
+    "version": "1.0.0",
+    "url": "https://macroflame.vercel.app",
+    "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/jontedash.png"
   }
 ]
