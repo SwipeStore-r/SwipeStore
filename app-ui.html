@@ -1249,6 +1249,10 @@
             el.viewerNote.textContent = 'This app did not load (' + (event.errorDescription || 'unknown error') + '). Open it in your browser instead.';
         });
 
+        // Set when main.js ignored the delete file, so Refresh can warn instead
+        // of reporting a normal refresh.
+        let catalogWarning = '';
+
         async function loadCatalog() {
             if (!bridge) {
                 el.catalogNote.textContent = 'Preview mode — installing and settings only work in the SwipeStore desktop app.';
@@ -1279,6 +1283,9 @@
             } else {
                 el.catalogNote.textContent = 'The catalog could not be loaded' + (result.error ? ': ' + result.error : '.');
             }
+
+            catalogWarning = result.warning || '';
+            if (catalogWarning) el.catalogNote.textContent = catalogWarning;
         }
 
         async function loadInstalled() {
@@ -1590,6 +1597,7 @@
         el.installUpdate.addEventListener('click', downloadUpdate);
         document.getElementById('refresh-catalog').addEventListener('click', async () => {
             await refreshCatalog();
+            if (catalogWarning) return toast(catalogWarning, 'error');
             toast('Catalog refreshed.', 'success');
         });
 

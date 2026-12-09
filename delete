@@ -2,7 +2,9 @@
 # One app id per line. Remove a line, commit it, then press Refresh in
 # SwipeStore: the app disappears from Browse and My Apps, and a copy installed
 # on this computer is removed with its launcher and icon.
-# If this file cannot be read, no app is removed.
+# If this file cannot be read, no app is removed. If every app line is
+# removed, SwipeStore ignores the file and removes nothing, so an empty file
+# can never empty the store by accident.
 knits-app
 jitterdev-cs
 quizkeen

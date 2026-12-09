@@ -370,7 +370,7 @@ function withBadges(apps, verified) {
 // drop an app. A file that cannot be read gives null, and null removes nothing.
 async function loadKeepList() {
     const text = await readRepoFile('delete');
-    if (text === null) return null;
+    if (text === null) return { keep: null, empty: false };
 
     const keep = new Set();
     for (const line of text.split(/\r?\n/)) {
@@ -378,7 +378,12 @@ async function loadKeepList() {
         if (!id || id.startsWith('#')) continue;
         keep.add(id);
     }
-    return keep;
+
+    // A file with no app lines would remove every app. That is almost always a
+    // mistake, so the list is ignored and the Store UI says so. SwipeStoreCs is
+    // part of SwipeStore itself and is never removed either way.
+    if (keep.size === 0) return { keep: null, empty: true };
+    return { keep: keep, empty: false };
 }
 
 function keepOnly(apps, keep) {
@@ -452,12 +457,14 @@ async function loadCatalog(options) {
         }
     }
 
-    const keep = await keepList;
-    const result = { apps: withBadges(withStoreUi(keepOnly(apps, keep)), await verification), source: source };
+    const listed = await keepList;
+    const result = { apps: withBadges(withStoreUi(keepOnly(apps, listed.keep)), await verification), source: source };
     if (source !== 'online') result.error = remoteError;
+    if (listed.empty) result.warning = 'The delete file has no app lines, so nothing was removed.';
+    result.keep = listed.keep;
 
-    catalogCache = { at: Date.now(), result: Object.assign({}, result, { keep: keep }) };
-    return Object.assign({}, catalogCache.result);
+    catalogCache = { at: Date.now(), result: result };
+    return Object.assign({}, result);
 }
 
 // Installed apps follow the catalog: a newer entry rewrites its launcher in

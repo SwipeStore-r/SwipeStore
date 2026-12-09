@@ -208,6 +208,15 @@ require(path.join(__dirname, '..', 'main.js'));
     const unbadged = await stub.handlers['catalog:get']();
     assert.equal(unbadged.apps.find((app) => app.id === 'knits').verified, false, 'no badge list means no badges');
     assert.equal(unbadged.apps.length, catalogBody.length + 1, 'an unreadable delete file keeps every app');
+
+    // A delete file with every app line removed would empty the store, so it is
+    // ignored: the apps stay, SwipeStoreCs stays, and the app warns instead.
+    global.fetch = serve(['# apps that stay, but no app lines']);
+    const guarded = await stub.handlers['catalog:get']();
+    assert.equal(guarded.apps.length, catalogBody.length + 1, 'no app lines keeps every app');
+    assert.ok(guarded.apps.some((app) => app.id === 'swipestore-cs'), 'SwipeStoreCs always stays');
+    assert.deepEqual(guarded.removed, [], 'nothing is removed from this computer');
+    assert.match(guarded.warning || '', /nothing was removed/i, 'the app says that nothing was removed');
     global.fetch = realFetch;
 
     // The page itself asks for the partition, and no iframe is left.
