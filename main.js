@@ -408,7 +408,18 @@ async function removeUnlisted(keep) {
     return removed;
 }
 
-async function loadCatalog() {
+// One refresh reads the catalog twice: first for the cards, then to sync the
+// installed apps. The second read reuses the first one's files, so a refresh
+// costs three GitHub reads instead of six. A refresh itself always reads again,
+// so a new badge still shows at once.
+const CATALOG_REUSE_MS = 15000;
+let catalogCache = null;
+
+async function loadCatalog(options) {
+    if (options && options.reuse === true && catalogCache && Date.now() - catalogCache.at < CATALOG_REUSE_MS) {
+        return Object.assign({}, catalogCache.result);
+    }
+
     // The badge list and the delete file download while the catalog does, so a
     // slow or missing GitHub file never holds up Browse.
     const verification = loadVerified();
@@ -444,13 +455,16 @@ async function loadCatalog() {
     const keep = await keepList;
     const result = { apps: withBadges(withStoreUi(keepOnly(apps, keep)), await verification), source: source };
     if (source !== 'online') result.error = remoteError;
-    return Object.assign(result, { keep: keep });
+
+    catalogCache = { at: Date.now(), result: Object.assign({}, result, { keep: keep }) };
+    return Object.assign({}, catalogCache.result);
 }
 
 // Installed apps follow the catalog: a newer entry rewrites its launcher in
 // place instead of asking anyone to install the app again.
 async function syncInstalledApps() {
-    const catalog = await loadCatalog();
+    // Reuse the cards' reads: this runs right after a refresh asked for them.
+    const catalog = await loadCatalog({ reuse: true });
     const context = platformContext();
     const known = installer.listInstalled(storePath());
     const updated = [];
@@ -690,7 +704,7 @@ async function resolveAppById(appId) {
     const records = installer.listInstalled(storePath());
     if (records[id] && /^https?:\/\//i.test(records[id].url || '')) return Object.assign({}, records[id]);
 
-    const catalog = await loadCatalog();
+    const catalog = await loadCatalog({ reuse: true });
     return catalog.apps.find((app) => app.id === id) || null;
 }
 
@@ -817,6 +831,8 @@ app.on('window-all-closed', () => {
 ipcMain.handle('app:version', () => app.getVersion());
 
 ipcMain.handle('catalog:get', async () => {
+    // A refresh always reads the files again, so a badge change is never hidden
+    // by the reuse cache.
     const result = await loadCatalog();
     // Removing a line in the delete file also scraps the app from this computer.
     const removed = await removeUnlisted(result.keep);

@@ -177,6 +177,19 @@ require(path.join(__dirname, '..', 'main.js'));
     assert.equal(catalog.apps.find((app) => app.id === 'knits').verified, true, 'verified true shows the badge');
     assert.equal(catalog.apps.find((app) => app.id === 'quizkeen').verified, false, 'only a real true gets a badge');
 
+    // A refresh loads the cards and then syncs installed apps. The sync reuses
+    // the three files, so one refresh costs three GitHub reads, not six.
+    fetched.length = 0;
+    global.fetch = serve(['# apps that stay', 'knits', 'quizkeen']);
+    await stub.handlers['catalog:get']();
+    assert.equal(fetched.length, 3, 'a refresh reads the three files once');
+    await stub.handlers['apps:sync']();
+    assert.equal(fetched.length, 3, 'the sync reuses the refresh reads');
+
+    // A new refresh reads the files again, so a badge change shows at once.
+    await stub.handlers['catalog:get']();
+    assert.equal(fetched.length, 6, 'a refresh reads fresh files');
+
     // A removed line scraps the app: it leaves Browse and its local copy goes.
     global.fetch = serve(['# apps that stay', 'knits']);
     const trimmed = await stub.handlers['catalog:get']();
