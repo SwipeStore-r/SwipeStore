@@ -86,16 +86,22 @@ require(path.join(__dirname, '..', 'main.js'));
         description: 'A new OS as an app',
         type: 'Web App',
         version: '1.0.0',
-        icon: ''
+        icon: '',
+        verified: true
     });
     assert.equal(openedApp.ok, true);
 
     const appWindow = stub.state.windows[stub.state.windows.length - 1];
     assert.equal(appWindow.options.webPreferences.devTools, false, 'devtools are off in an app window');
     assert.equal(appWindow.options.webPreferences.nodeIntegration, false);
+    assert.equal(appWindow.options.webPreferences.webviewTag, true, 'the app runs in a webview');
     assert.equal(appWindow.menuRemoved, true, 'the app window has no menu');
     assert.equal(appWindow.menuHidden, true, 'the app window has no menu bar');
-    assert.equal(appWindow.loadedUrl, 'https://knits.example.com');
+    assert.ok(appWindow.webContents.listenerCount('will-attach-webview') > 0, 'the app window guards its webview');
+    assert.equal(appWindow.loadedFile, 'app-window.html', 'the app window has the name bar');
+    assert.equal(appWindow.loadedQuery.url, 'https://knits.example.com');
+    assert.equal(appWindow.loadedQuery.name, 'Knits');
+    assert.equal(appWindow.loadedQuery.verified, '1', 'a verified app shows the badge');
     assert.deepEqual(opened, [], 'opening an app never leaves SwipeStore');
 
     // A launcher started while SwipeStore is already running hands its app to
@@ -115,7 +121,9 @@ require(path.join(__dirname, '..', 'main.js'));
 
     assert.equal(stub.state.windows.length, before + 1, 'the running copy opens the app window');
     const handedWindow = stub.state.windows[stub.state.windows.length - 1];
-    assert.equal(handedWindow.loadedUrl, 'https://quizkeen.example.com');
+    assert.equal(handedWindow.loadedFile, 'app-window.html');
+    assert.equal(handedWindow.loadedQuery.url, 'https://quizkeen.example.com');
+    assert.equal(handedWindow.loadedQuery.verified, '0', 'an unverified app shows no badge');
     assert.equal(handedWindow.options.webPreferences.devTools, false);
     assert.equal(storeWindow.loadedUrl, undefined, 'the store window is not replaced');
 
@@ -194,6 +202,13 @@ require(path.join(__dirname, '..', 'main.js'));
     assert.match(html, /<webview[^>]*id="viewer-frame"[^>]*partition="persist:apps"/);
     assert.doesNotMatch(html, /<iframe/i);
     assert.match(html, /verified-badge/, 'the Store UI draws the verified badge');
+
+    // The app window has its own name bar, and it carries the same badge.
+    const appWindowHtml = fs.readFileSync(path.join(__dirname, '..', 'app-window.html'), 'utf8');
+    assert.match(appWindowHtml, /assets\/verified\.png/, 'the app window shows the badge picture');
+    assert.match(appWindowHtml, /id="app-badge"/);
+    assert.match(appWindowHtml, /<webview[^>]*partition="persist:apps"/);
+    assert.match(html, /if \(app\.verified\) el\.viewerTitle\.appendChild/, 'the in-store viewer shows the badge');
 
     console.log('ok - app page permissions are refused');
 })().catch((err) => {

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>SwipeStore app</title>
+    <style>
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+            background: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #0f2b4a;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* The name bar is the only SwipeStore chrome in an app window. */
+        .bar {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex: 0 0 auto;
+            height: 38px;
+            padding: 0 12px;
+            background: linear-gradient(180deg, rgba(247, 252, 255, 0.96), rgba(235, 246, 255, 0.92));
+            border-bottom: 1px solid rgba(10, 80, 180, 0.12);
+            -webkit-app-region: drag;
+            user-select: none;
+        }
+
+        .name {
+            font-size: 13.5px;
+            font-weight: 650;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .badge {
+            width: 1em;
+            height: 1em;
+            flex: 0 0 auto;
+            display: none;
+            font-size: 13.5px;
+        }
+
+        .badge.on {
+            display: block;
+        }
+
+        .badge img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+        }
+
+        #app-frame {
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            border: none;
+            background: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <header class="bar">
+        <span class="name" id="app-name"></span>
+        <span class="badge" id="app-badge" title="Verified by SwipeStore" role="img" aria-label="Verified by SwipeStore">
+            <img src="assets/verified.png" alt="">
+        </span>
+    </header>
+    <webview id="app-frame" partition="persist:apps"></webview>
+    <script>
+        // The main process passes the app in the query, so this page holds no
+        // app details of its own. Text goes in as text, never as HTML.
+        const params = new URLSearchParams(location.search);
+        const name = params.get('name') || 'SwipeStore app';
+        const url = params.get('url') || '';
+
+        document.title = name;
+        document.getElementById('app-name').textContent = name;
+        if (params.get('verified') === '1') {
+            document.getElementById('app-badge').classList.add('on');
+        }
+        if (/^https?:\/\//i.test(url)) {
+            document.getElementById('app-frame').setAttribute('src', url);
+        }
+    </script>
+</body>
+</html>

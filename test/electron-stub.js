@@ -63,7 +63,10 @@ module.exports = {
             state.window = this;
             state.windows.push(this);
         }
-        loadFile() {}
+        loadFile(file, options) {
+            this.loadedFile = file;
+            this.loadedQuery = (options && options.query) || {};
+        }
         loadURL(url) { this.loadedUrl = url; }
         removeMenu() { this.menuRemoved = true; }
         setMenuBarVisibility() { this.menuHidden = true; }

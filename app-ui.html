@@ -1226,6 +1226,7 @@
         function openViewer(app) {
             state.viewer = { name: app.name, url: app.url };
             el.viewerTitle.textContent = app.name;
+            if (app.verified) el.viewerTitle.appendChild(verifiedBadge());
             el.viewerNote.textContent = 'Opened inside SwipeStore. Allow installations in Settings to keep an app on this computer instead.';
             el.viewer.hidden = false;
             el.viewerFrame.setAttribute('src', app.url);

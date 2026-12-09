@@ -338,7 +338,9 @@ function sanitizeApps(raw) {
             type: entry.type || 'Web App',
             version: typeof entry.version === 'string' ? entry.version.slice(0, 40) : '',
             url: String(entry.url),
-            icon: cleanIcon(entry.icon)
+            icon: cleanIcon(entry.icon),
+            // Carried so the app window can show the verified badge.
+            verified: entry.verified === true
         }));
 }
 
@@ -584,6 +586,23 @@ function iconForApp(entry, record) {
     return iconJobs.get(key);
 }
 
+// A webview is only a page: it never gets SwipeStore's preload, Node or a
+// non-web address, whatever the host page asks to attach.
+function guardWebview(host, options) {
+    host.on('will-attach-webview', (event, webPreferences, params) => {
+        delete webPreferences.preload;
+        webPreferences.nodeIntegration = false;
+        webPreferences.contextIsolation = true;
+        if (!/^https?:\/\//i.test(params.src || '')) event.preventDefault();
+    });
+
+    host.on('did-attach-webview', (event, contents) => {
+        // The webview has its own partition, so this session holds only app
+        // pages: the Store UI keeps its own session and its defaults.
+        hardenAppPage(contents, options);
+    });
+}
+
 function openAppWindow(entry) {
     const key = String(entry.id || entry.url);
     const existing = appWindows.get(key);
@@ -608,22 +627,32 @@ function openAppWindow(entry) {
             devTools: false,
             nodeIntegration: false,
             contextIsolation: true,
-            sandbox: true
+            // The app runs in a webview under the name bar, so this window needs
+            // the same webview settings the store window uses.
+            webviewTag: true
         }
     });
 
     // No menu means no developer tools or reload entries, and the page has no
-    // Node access, so the window shows nothing but the app itself.
+    // Node access, so the window shows nothing but the name bar and the app.
     window.removeMenu();
     window.setMenuBarVisibility(false);
-    hardenAppPage(window.webContents, { popups: 'window' });
+    guardWebview(window.webContents, { popups: 'window' });
 
     window.once('ready-to-show', () => window.show());
     window.on('closed', () => {
         if (appWindows.get(key) === window) appWindows.delete(key);
     });
     appWindows.set(key, window);
-    window.loadURL(entry.url);
+    // The name bar carries the app name and, for a verified app, the badge that
+    // verification.json sets.
+    window.loadFile('app-window.html', {
+        query: {
+            url: String(entry.url || ''),
+            name: String(entry.name || 'SwipeStore app'),
+            verified: entry.verified === true ? '1' : '0'
+        }
+    });
     return { ok: true };
 }
 
@@ -692,20 +721,7 @@ function createWindow() {
         }
     });
 
-    // The webview only ever shows a page: it never gets SwipeStore's preload,
-    // Node or a non-web address, whatever the Store UI asks to attach.
-    mainWindow.webContents.on('will-attach-webview', (event, webPreferences, params) => {
-        delete webPreferences.preload;
-        webPreferences.nodeIntegration = false;
-        webPreferences.contextIsolation = true;
-        if (!/^https?:\/\//i.test(params.src || '')) event.preventDefault();
-    });
-
-    mainWindow.webContents.on('did-attach-webview', (event, contents) => {
-        // The webview has its own partition, so this session holds only app
-        // pages: the Store UI keeps its own session and its defaults.
-        hardenAppPage(contents, { popups: 'external' });
-    });
+    guardWebview(mainWindow.webContents, { popups: 'external' });
 
     mainWindow.loadFile('app-ui.html');
 }
