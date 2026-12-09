@@ -309,7 +309,9 @@ function sanitizeApps(raw) {
 // a typo or a missing app means no badge rather than a wrong badge.
 async function loadVerified() {
     try {
-        const response = await fetch(VERIFICATION_URL, {
+        // GitHub serves raw files through a cache of a few minutes, so the
+        // timestamp makes Refresh show a badge change right after the push.
+        const response = await fetch(VERIFICATION_URL + '?v=' + Date.now(), {
             headers: { Accept: 'application/json', 'User-Agent': 'SwipeStore' },
             signal: AbortSignal.timeout(8000)
         });
@@ -339,7 +341,7 @@ async function loadCatalog() {
     let remoteError = null;
 
     try {
-        const response = await fetch(CATALOG_URL, {
+        const response = await fetch(CATALOG_URL + '?v=' + Date.now(), {
             headers: { Accept: 'application/json', 'User-Agent': 'SwipeStore' },
             signal: AbortSignal.timeout(8000)
         });

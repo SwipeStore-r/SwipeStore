@@ -133,7 +133,9 @@ require(path.join(__dirname, '..', 'main.js'));
         { id: 'quizkeen', name: 'Quizkeen', url: 'https://quizkeen.example.com' }
     ];
 
+    const fetched = [];
     global.fetch = async (url) => {
+        fetched.push(String(url));
         if (String(url).indexOf('verification.json') !== -1) {
             return { ok: true, json: async () => ({ knits: { verified: true }, quizkeen: { verified: 'yes' } }) };
         }
@@ -142,6 +144,8 @@ require(path.join(__dirname, '..', 'main.js'));
 
     const catalog = await stub.handlers['catalog:get']();
     assert.equal(catalog.source, 'online');
+    assert.equal(fetched.length, 2, 'the catalog and the badge list are both read');
+    assert.ok(fetched.every((url) => url.indexOf('?v=') !== -1), 'Refresh skips the GitHub file cache');
     assert.equal(catalog.apps.find((app) => app.id === 'knits').verified, true, 'verified true shows the badge');
     assert.equal(catalog.apps.find((app) => app.id === 'quizkeen').verified, false, 'only a real true gets a badge');
 

@@ -9,6 +9,9 @@ const REPO = process.env.GITHUB_REPO || 'SwipeStore-r/SwipeStore';
 const BRANCH = process.env.GITHUB_BRANCH || 'main';
 const TOKEN = process.env.GITHUB_TOKEN;
 const CATALOG = 'apps.json';
+// The badge list. Every app in the catalog has one entry there, so a new app is
+// never missing from it.
+const VERIFICATION = 'verification.json';
 const MAX_ICON_BYTES = 768 * 1024;
 const CONTENTS_API = 'https://api.github.com/repos/' + REPO + '/contents/';
 
@@ -149,6 +152,38 @@ module.exports = async function submit(request, response) {
             'Add ' + name + ' from the SwipeStore website',
             catalogFile.sha
         );
+
+        // Write the badge list after the catalog, so an entry only exists for an
+        // app the catalog really has. A new app starts unverified, and the badge
+        // of an app that is already listed is never changed here.
+        const verificationFile = await readFile(VERIFICATION);
+        let badges = {};
+        if (verificationFile) {
+            try {
+                badges = JSON.parse(verificationFile.text);
+            } catch (err) {
+                badges = null;
+            }
+        }
+        if (!badges || typeof badges !== 'object' || Array.isArray(badges)) badges = {};
+
+        for (const app of apps) {
+            if (!app || !app.id) continue;
+            const known = badges[app.id];
+            if (!known || typeof known !== 'object') {
+                badges[app.id] = { name: app.name || app.id, verified: false };
+            }
+        }
+
+        const badgeText = JSON.stringify(badges, null, 2) + '\n';
+        if (!verificationFile || badgeText !== verificationFile.text) {
+            await saveFile(
+                VERIFICATION,
+                Buffer.from(badgeText).toString('base64'),
+                'Keep the badge list in step with the catalog',
+                verificationFile && verificationFile.sha
+            );
+        }
 
         response.status(200).json({ ok: true, app: entry });
     } catch (err) {
