@@ -53,6 +53,7 @@ async function main() {
     files.set('apps.json', JSON.stringify([
         { id: 'quizkeen', name: 'Quizkeen', url: 'https://quizkeen.vercel.app/' }
     ], null, 2));
+    files.set('delete', '# apps that stay\nquizkeen\n');
 
     // No badge list yet: the first submission creates one with every app in it.
     const first = await call({
@@ -63,6 +64,10 @@ async function main() {
     let badges = JSON.parse(files.get('verification.json'));
     assert.deepEqual(badges['quizkeen'], { name: 'Quizkeen', verified: false }, 'a listed app gets its entry');
     assert.deepEqual(badges['blue-bird'], { name: 'Blue Bird', verified: false }, 'a new app starts unverified');
+
+    const keepLines = files.get('delete').split('\n').map((line) => line.trim());
+    assert.ok(keepLines.indexOf('blue-bird') !== -1, 'the new app gets a line in the delete file');
+    assert.ok(keepLines.indexOf('quizkeen') !== -1, 'an app already listed keeps its line');
 
     // A badge the owner already granted must survive the next submission.
     badges['quizkeen'].verified = true;
@@ -79,6 +84,7 @@ async function main() {
 
     badges = JSON.parse(files.get('verification.json'));
     assert.equal(badges['quizkeen'].verified, true, 'a granted badge is not taken away');
+    assert.ok(files.get('delete').split('\n').map((line) => line.trim()).indexOf('red-fox') !== -1, 'the new app is kept');
     assert.equal(badges['blue-bird'].verified, false);
     assert.deepEqual(badges['red-fox'], { name: 'Red Fox', verified: false });
     assert.equal(Object.keys(badges).length, 3, 'every catalog app has exactly one entry');

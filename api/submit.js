@@ -12,6 +12,9 @@ const CATALOG = 'apps.json';
 // The badge list. Every app in the catalog has one entry there, so a new app is
 // never missing from it.
 const VERIFICATION = 'verification.json';
+// The delete file lists the apps that stay, one id per line. A new app needs its
+// line there, or the next Refresh removes it again.
+const KEEP_LIST = 'delete';
 const MAX_ICON_BYTES = 768 * 1024;
 const CONTENTS_API = 'https://api.github.com/repos/' + REPO + '/contents/';
 
@@ -183,6 +186,22 @@ module.exports = async function submit(request, response) {
                 'Keep the badge list in step with the catalog',
                 verificationFile && verificationFile.sha
             );
+        }
+
+        // The delete file only lists apps that stay, so the new app goes in it
+        // too. A missing delete file means every app stays, so nothing to add.
+        const keepFile = await readFile(KEEP_LIST);
+        if (keepFile) {
+            const lines = keepFile.text.split(/\r?\n/).map((line) => line.trim());
+            if (lines.indexOf(id) === -1) {
+                const keepText = keepFile.text.replace(/\s*$/, '\n') + id + '\n';
+                await saveFile(
+                    KEEP_LIST,
+                    Buffer.from(keepText).toString('base64'),
+                    'Keep ' + name + ' in SwipeStore',
+                    keepFile.sha
+                );
+            }
         }
 
         response.status(200).json({ ok: true, app: entry });

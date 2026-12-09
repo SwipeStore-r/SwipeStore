@@ -1,0 +1,11 @@
+# Apps that stay in SwipeStore.
+# One app id per line. Remove a line, commit it, then press Refresh in
+# SwipeStore: the app disappears from Browse and My Apps, and a copy installed
+# on this computer is removed with its launcher and icon.
+# If this file cannot be read, no app is removed.
+knits-app
+jitterdev-cs
+quizkeen
+super-cart-3d
+jontedash
+swipestore-cs

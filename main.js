@@ -14,6 +14,10 @@ const CATALOG_URL = 'https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/m
 // verified check only when its entry says "verified": true.
 const VERIFICATION_URL = 'https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/verification.json';
 
+// The delete file is the list of apps that stay. One app id per line; a removed
+// line removes that app from SwipeStore on the next Refresh.
+const DELETE_URL = 'https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/delete';
+
 // SwipeStoreCs is the Store UI itself. Every copy of SwipeStore ships with it
 // already installed, and it is the one app SwipeStore never deletes.
 const STORE_UI_ID = 'swipestore-cs';
@@ -332,10 +336,60 @@ function withBadges(apps, verified) {
     return apps.map((app) => Object.assign({}, app, { verified: verified[app.id] === true }));
 }
 
+// The delete file is read as plain text, so a removed line is all it takes to
+// drop an app. A file that cannot be read gives null, and null removes nothing.
+async function loadKeepList() {
+    try {
+        const response = await fetch(DELETE_URL + '?v=' + Date.now(), {
+            headers: { Accept: 'text/plain', 'User-Agent': 'SwipeStore' },
+            signal: AbortSignal.timeout(8000)
+        });
+        if (!response.ok) return null;
+
+        const keep = new Set();
+        for (const line of String(await response.text()).split(/\r?\n/)) {
+            const id = line.trim();
+            if (!id || id.startsWith('#')) continue;
+            keep.add(id);
+        }
+        return keep;
+    } catch (err) {
+        return null;
+    }
+}
+
+function keepOnly(apps, keep) {
+    if (!keep) return apps;
+    return apps.filter((app) => app.id === STORE_UI_ID || keep.has(app.id));
+}
+
+// An app removed from the delete file also leaves this computer: its launcher,
+// its icon and its entry in installed.json are removed.
+async function removeUnlisted(keep) {
+    if (!keep) return [];
+
+    const context = platformContext();
+    const installed = installer.listInstalled(storePath());
+    const removed = [];
+
+    for (const id of Object.keys(installed)) {
+        if (id === STORE_UI_ID || keep.has(id)) continue;
+        try {
+            installer.uninstall(id, storePath(), context);
+            removed.push(id);
+        } catch (err) {
+            // One stuck app must not stop the others from being removed.
+        }
+    }
+
+    return removed;
+}
+
 async function loadCatalog() {
-    // The badge list downloads while the catalog does, so a slow or missing
-    // verification.json never holds up Browse and never breaks the catalog.
+    // The badge list and the delete file download while the catalog does, so a
+    // slow or missing GitHub file never holds up Browse.
     const verification = loadVerified();
+    const keepList = loadKeepList();
     let apps = [];
     let source = 'none';
     let remoteError = null;
@@ -367,9 +421,10 @@ async function loadCatalog() {
         }
     }
 
-    const result = { apps: withBadges(withStoreUi(apps), await verification), source: source };
+    const keep = await keepList;
+    const result = { apps: withBadges(withStoreUi(keepOnly(apps, keep)), await verification), source: source };
     if (source !== 'online') result.error = remoteError;
-    return result;
+    return Object.assign(result, { keep: keep });
 }
 
 // Installed apps follow the catalog: a newer entry rewrites its launcher in
@@ -727,7 +782,13 @@ app.on('window-all-closed', () => {
 
 ipcMain.handle('app:version', () => app.getVersion());
 
-ipcMain.handle('catalog:get', () => loadCatalog());
+ipcMain.handle('catalog:get', async () => {
+    const result = await loadCatalog();
+    // Removing a line in the delete file also scraps the app from this computer.
+    const removed = await removeUnlisted(result.keep);
+    delete result.keep;
+    return Object.assign(result, { removed: removed });
+});
 
 ipcMain.handle('apps:installed', () => {
     const installed = Object.keys(installer.listInstalled(storePath()));

@@ -134,28 +134,44 @@ require(path.join(__dirname, '..', 'main.js'));
     ];
 
     const fetched = [];
-    global.fetch = async (url) => {
+    // The delete file lists the apps that stay, one id per line.
+    const serve = (keepLines) => async (url) => {
         fetched.push(String(url));
         if (String(url).indexOf('verification.json') !== -1) {
             return { ok: true, json: async () => ({ knits: { verified: true }, quizkeen: { verified: 'yes' } }) };
         }
+        if (/\/delete\?/.test(String(url))) {
+            return { ok: true, text: async () => keepLines.join('\n') + '\n' };
+        }
         return { ok: true, json: async () => catalogBody };
     };
 
+    global.fetch = serve(['# apps that stay', 'knits', 'quizkeen']);
     const catalog = await stub.handlers['catalog:get']();
     assert.equal(catalog.source, 'online');
-    assert.equal(fetched.length, 2, 'the catalog and the badge list are both read');
+    assert.equal(fetched.length, 3, 'the catalog, the badge list and the delete file are read');
     assert.ok(fetched.every((url) => url.indexOf('?v=') !== -1), 'Refresh skips the GitHub file cache');
     assert.equal(catalog.apps.find((app) => app.id === 'knits').verified, true, 'verified true shows the badge');
     assert.equal(catalog.apps.find((app) => app.id === 'quizkeen').verified, false, 'only a real true gets a badge');
 
+    // A removed line scraps the app: it leaves Browse and its local copy goes.
+    global.fetch = serve(['# apps that stay', 'knits']);
+    const trimmed = await stub.handlers['catalog:get']();
+    assert.deepEqual(trimmed.apps.map((app) => app.id).sort(), ['knits', 'swipestore-cs'], 'an app with no line is gone');
+    assert.ok(trimmed.removed.indexOf('quizkeen') !== -1, 'the installed copy is removed');
+    const left = JSON.parse(fs.readFileSync(path.join(stub.base, 'userData', 'installed.json'), 'utf8'));
+    assert.equal(left.quizkeen, undefined, 'the app is scrapped from this computer');
+
+    // A delete file that cannot be read removes nothing, so an outage is safe.
     global.fetch = async (url) => {
         if (String(url).indexOf('verification.json') !== -1) throw new Error('offline');
+        if (/\/delete\?/.test(String(url))) throw new Error('offline');
         return { ok: true, json: async () => catalogBody };
     };
 
     const unbadged = await stub.handlers['catalog:get']();
     assert.equal(unbadged.apps.find((app) => app.id === 'knits').verified, false, 'no badge list means no badges');
+    assert.equal(unbadged.apps.length, catalogBody.length + 1, 'an unreadable delete file keeps every app');
     global.fetch = realFetch;
 
     // The page itself asks for the partition, and no iframe is left.
