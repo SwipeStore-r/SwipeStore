@@ -340,21 +340,15 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 21px;
-            height: 21px;
+            width: 24px;
+            height: 24px;
             flex-shrink: 0;
-            border-radius: 50%;
-            background:
-                radial-gradient(circle at 34% 24%, rgba(196, 233, 255, 0.98), rgba(64, 165, 255, 0.98) 52%, #0a58d8);
-            box-shadow:
-                0 0 0 2px rgba(255, 255, 255, 0.92),
-                0 6px 14px -6px rgba(10, 88, 216, 0.95),
-                inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            filter: drop-shadow(0 3px 5px rgba(10, 82, 190, 0.45));
         }
 
         .verified-badge svg {
-            width: 14px;
-            height: 14px;
+            width: 100%;
+            height: 100%;
             display: block;
         }
 
@@ -1010,16 +1004,61 @@
             return wrap;
         }
 
+        let badgeSeq = 0;
+
+        // The badge is a wavy glass shape drawn here, so it needs no image file.
+        // A cosine wave around a circle gives the rounded bumps of the mark.
+        function blobPath(cx, cy, radius, amplitude, lobes) {
+            const points = [];
+            const steps = 144;
+
+            for (let i = 0; i < steps; i += 1) {
+                const angle = (i / steps) * Math.PI * 2;
+                const r = radius + amplitude * Math.cos(lobes * angle);
+                points.push((cx + r * Math.cos(angle)).toFixed(2) + ' ' + (cy + r * Math.sin(angle)).toFixed(2));
+            }
+
+            return 'M' + points.join(' L') + ' Z';
+        }
+
         // verification.json decides the badge: an app set to true in that file
-        // shows the blue verified check next to its name.
+        // shows the blue verified mark next to its name.
         function verifiedBadge() {
+            badgeSeq += 1;
+            const id = 'vb' + badgeSeq;
+            const blob = blobPath(32, 32, 21.8, 4.1, 8);
+
             const badge = document.createElement('span');
             badge.className = 'verified-badge';
             badge.title = 'Verified by SwipeStore';
             badge.setAttribute('role', 'img');
             badge.setAttribute('aria-label', 'Verified by SwipeStore');
-            badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.4" ' +
-                'stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.7 10 17.4 19 7.2"></path></svg>';
+            badge.innerHTML =
+                '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+                '<defs>' +
+                '<linearGradient id="' + id + 'f" x1="10%" y1="4%" x2="90%" y2="96%">' +
+                '<stop offset="0" stop-color="#bde9ff"/>' +
+                '<stop offset="0.38" stop-color="#54b4ff"/>' +
+                '<stop offset="0.72" stop-color="#1a78f5"/>' +
+                '<stop offset="1" stop-color="#0a46c4"/>' +
+                '</linearGradient>' +
+                '<radialGradient id="' + id + 'g" cx="32%" cy="20%" r="72%">' +
+                '<stop offset="0" stop-color="#ffffff" stop-opacity="0.92"/>' +
+                '<stop offset="0.5" stop-color="#ffffff" stop-opacity="0.22"/>' +
+                '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>' +
+                '</radialGradient>' +
+                '<linearGradient id="' + id + 'c" x1="22%" y1="6%" x2="78%" y2="94%">' +
+                '<stop offset="0" stop-color="#ffffff"/>' +
+                '<stop offset="0.6" stop-color="#f2fbff"/>' +
+                '<stop offset="1" stop-color="#c6e5ff"/>' +
+                '</linearGradient>' +
+                '</defs>' +
+                '<path d="' + blob + '" fill="url(#' + id + 'f)"/>' +
+                '<path d="' + blob + '" fill="url(#' + id + 'g)"/>' +
+                '<path d="' + blob + '" fill="none" stroke="#eaf9ff" stroke-opacity="0.6" stroke-width="1.5"/>' +
+                '<path d="M18.4 34 L29 45 L47.2 21.8" fill="none" stroke="url(#' + id + 'c)" ' +
+                'stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>' +
+                '</svg>';
             return badge;
         }
 
