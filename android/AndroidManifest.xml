@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SwipeDroid: the Android app. It is one WebView screen that opens the
+     SwipeStore site, so the store is in your hand without a second codebase. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.swipestore.droid">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:label="SwipeDroid"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
