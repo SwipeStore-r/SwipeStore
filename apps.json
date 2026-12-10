@@ -48,5 +48,15 @@
     "version": "1.0.0",
     "url": "https://macroflame.vercel.app",
     "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/jontedash.png"
+  },
+  {
+    "id": "ank-vationer-matte-ekvationer",
+    "name": "Ank-Vationer (matte ekvationer)",
+    "author": "Daniel Mattson",
+    "description": "Ekvationer i form av ett roligt anka :)",
+    "type": "Desktop App",
+    "version": "1.0.0",
+    "url": "https://damaf96.neocities.org/ankspelet-x-V005",
+    "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/ank-vationer-matte-ekvationer.png"
   }
 ]
