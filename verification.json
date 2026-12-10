@@ -22,5 +22,9 @@
   "swipestore-cs": {
     "name": "SwipeStoreCs",
     "verified": true
+  },
+  "ank-vationer-matte-ekvationer": {
+    "name": "Ank-Vationer (matte ekvationer)",
+    "verified": false
   }
 }
