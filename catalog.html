@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catalog - SwipeStore</title>
+    <link rel="icon" type="image/png" href="/assets/icon.png">
+    <style>
+        :root {
+            --tint: #0060fc;
+            --tint-strong: #0030cc;
+            --tint-soft: rgba(0, 96, 252, 0.12);
+            --bg: #f2f2f7;
+            --card: #ffffff;
+            --field: #f2f2f7;
+            --text: #1c1c1e;
+            --muted: #8e8e93;
+            --separator: rgba(60, 60, 67, 0.13);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background:
+                radial-gradient(1100px 620px at 50% -420px, rgba(0, 96, 252, 0.2), transparent 72%),
+                var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        header {
+            width: 100%;
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(242, 242, 247, 0.78);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-bottom: 1px solid var(--separator);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .logo-mark {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            overflow: hidden;
+            background: linear-gradient(150deg, #4a9dff, var(--tint));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 16px rgba(0, 96, 252, 0.3);
+        }
+
+        .logo-mark img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .brand-name {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--tint);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 650;
+            padding: 11px 20px;
+            border-radius: 999px;
+            box-shadow: 0 12px 26px rgba(0, 96, 252, 0.24);
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+
+        .pill:hover {
+            background: var(--tint-strong);
+            transform: translateY(-1px);
+        }
+
+        .pill.ghost {
+            background: rgba(255, 255, 255, 0.85);
+            color: var(--text);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+            border: 1px solid var(--separator);
+        }
+
+        .pill.ghost:hover {
+            background: #ffffff;
+        }
+
+        main {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 48px 24px 90px;
+        }
+
+        .page-head {
+            text-align: center;
+            margin-bottom: 34px;
+        }
+
+        .eyebrow {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--tint);
+            background: var(--tint-soft);
+            border-radius: 999px;
+            padding: 6px 14px;
+        }
+
+        h1 {
+            font-size: clamp(32px, 6vw, 48px);
+            line-height: 1.08;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin: 16px 0 8px;
+        }
+
+        .page-head p {
+            margin: 0 auto;
+            max-width: 520px;
+            font-size: 16px;
+            line-height: 1.55;
+            color: var(--muted);
+        }
+
+        .status {
+            text-align: center;
+            color: var(--muted);
+            font-size: 14px;
+            padding: 40px 0;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 14px;
+        }
+
+        .app {
+            display: flex;
+            gap: 14px;
+            background: var(--card);
+            border-radius: 22px;
+            padding: 18px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+            border: 1px solid transparent;
+            transition: border-color 0.15s ease, transform 0.15s ease;
+        }
+
+        .app:hover {
+            border-color: var(--separator);
+            transform: translateY(-1px);
+        }
+
+        .app-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 15px;
+            background: var(--field);
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .app-body {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .app-name {
+            font-size: 16px;
+            font-weight: 650;
+            letter-spacing: -0.01em;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .app-author {
+            font-size: 12.5px;
+            color: var(--muted);
+            margin: 3px 0 0;
+        }
+
+        .app-desc {
+            font-size: 13px;
+            line-height: 1.5;
+            color: #48484a;
+            margin: 9px 0 12px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .app-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            font-size: 11px;
+            font-weight: 650;
+            color: var(--muted);
+            background: var(--field);
+            border-radius: 999px;
+            padding: 4px 9px;
+            white-space: nowrap;
+        }
+
+        .open {
+            font-size: 13px;
+            font-weight: 650;
+            color: var(--tint);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .open:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 560px) {
+            header {
+                padding: 12px 16px;
+            }
+
+            main {
+                padding: 32px 16px 70px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a class="brand" href="/">
+            <span class="logo-mark"><img src="assets/icon.png" alt="SwipeStore"></span>
+            <span class="brand-name">SwipeStore</span>
+        </a>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a class="pill ghost" href="swipedroid.html">SwipeDroid</a>
+            <a class="pill" href="/#submit">Submit App</a>
+        </div>
+    </header>
+
+    <main>
+        <div class="page-head">
+            <span class="eyebrow">Every app in one place</span>
+            <h1>The catalog</h1>
+            <p id="catalog-count">Loading the catalog…</p>
+        </div>
+
+        <div class="status" id="status">Loading apps…</div>
+        <div class="grid" id="grid" hidden></div>
+    </main>
+
+    <script>
+        // The site serves apps.json from its own root, so the list is always the
+        // catalog the desktop app reads. The raw GitHub copy is the fallback.
+        const CATALOGS = [
+            '/apps.json?v=' + Date.now(),
+            'https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/apps.json?v=' + Date.now()
+        ];
+
+        const grid = document.getElementById('grid');
+        const status = document.getElementById('status');
+        const count = document.getElementById('catalog-count');
+
+        function element(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text) node.textContent = text;
+            return node;
+        }
+
+        function card(app) {
+            const box = element('div', 'app');
+
+            if (app.icon) {
+                const icon = element('img', 'app-icon');
+                icon.src = app.icon;
+                icon.alt = '';
+                icon.loading = 'lazy';
+                icon.onerror = function () {
+                    icon.style.visibility = 'hidden';
+                };
+                box.appendChild(icon);
+            } else {
+                box.appendChild(element('div', 'app-icon'));
+            }
+
+            const body = element('div', 'app-body');
+            body.appendChild(element('h2', 'app-name', app.name || app.id || 'App'));
+            body.appendChild(element('p', 'app-author', 'by ' + (app.author || 'Unknown')));
+            body.appendChild(element('p', 'app-desc', app.description || 'No description yet.'));
+
+            const foot = element('div', 'app-foot');
+            const tags = element('div', 'tags');
+            tags.appendChild(element('span', 'tag', app.type || 'Web App'));
+            tags.appendChild(element('span', 'tag', 'v' + (app.version || '1.0.0')));
+            foot.appendChild(tags);
+
+            if (/^https:\/\//i.test(app.url || '')) {
+                const open = element('a', 'open', 'Open');
+                open.href = app.url;
+                open.target = '_blank';
+                open.rel = 'noopener';
+                foot.appendChild(open);
+            }
+
+            body.appendChild(foot);
+            box.appendChild(body);
+            return box;
+        }
+
+        async function load() {
+            for (const url of CATALOGS) {
+                try {
+                    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+                    if (!response.ok) continue;
+
+                    const apps = await response.json();
+                    if (!Array.isArray(apps)) continue;
+
+                    const shown = apps.filter((app) => app && (app.id || app.name));
+                    grid.textContent = '';
+                    shown.forEach((app) => grid.appendChild(card(app)));
+
+                    count.textContent = shown.length === 1
+                        ? '1 app is in SwipeStore.'
+                        : shown.length + ' apps are in SwipeStore.';
+                    status.hidden = true;
+                    grid.hidden = false;
+                    return;
+                } catch (err) {
+                    // Try the next copy.
+                }
+            }
+
+            count.textContent = 'The catalog could not be read right now.';
+            status.textContent = 'Try again in a moment.';
+        }
+
+        load();
+    </script>
+</body>
+</html>

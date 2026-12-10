@@ -8,13 +8,14 @@
 const REPO = process.env.GITHUB_REPO || 'SwipeStore-r/SwipeStore';
 const BRANCH = process.env.GITHUB_BRANCH || 'main';
 const TOKEN = process.env.GITHUB_TOKEN;
-const CATALOG = 'apps.json';
-// The badge list. Every app in the catalog has one entry there, so a new app is
-// never missing from it.
-const VERIFICATION = 'verification.json';
-// The delete file lists the apps that stay, one id per line. A new app needs its
-// line there, or the next Refresh removes it again.
-const KEEP_LIST = 'delete';
+// SwipeDroid is the Android store. It has its own catalog files, so an app sent
+// to SwipeDroid never shows up in the desktop catalog by accident. The badge
+// list holds one entry per app, and the delete file lists the apps that stay,
+// one id per line, so a new app needs a line there too.
+const STORES = {
+    swipe: { name: 'SwipeStore', catalog: 'apps.json', verification: 'verification.json', keep: 'delete', icon: 'icons/' },
+    swipedroid: { name: 'SwipeDroid', catalog: 'swipedroid-apps.json', verification: 'swipedroid-verification.json', keep: 'swipedroid-delete', icon: 'icons/droid-' }
+};
 const MAX_ICON_BYTES = 768 * 1024;
 const CONTENTS_API = 'https://api.github.com/repos/' + REPO + '/contents/';
 
@@ -91,7 +92,10 @@ module.exports = async function submit(request, response) {
     const name = String(body.name || '').trim().slice(0, 60);
     const author = String(body.author || '').trim().slice(0, 60) || 'Unknown';
     const description = String(body.description || '').trim().slice(0, 200);
-    const type = body.type === 'Desktop App' ? 'Desktop App' : 'Web App';
+    const store = body.store === 'swipedroid' ? STORES.swipedroid : STORES.swipe;
+    const type = store === STORES.swipedroid
+        ? (body.type === 'Web App' ? 'Web App' : 'Android App')
+        : (body.type === 'Desktop App' ? 'Desktop App' : 'Web App');
     const url = String(body.url || '').trim();
     const version = (String(body.version || '1.0.0').match(/\d+\.\d+\.\d+/) || ['1.0.0'])[0];
 
@@ -117,18 +121,20 @@ module.exports = async function submit(request, response) {
     }
 
     const id = slug(name);
-    const iconFile = 'icons/' + id + '.' + (icon[1] === 'png' ? 'png' : icon[1] === 'webp' ? 'webp' : 'jpg');
+    const iconFile = store.icon + id + '.' + (icon[1] === 'png' ? 'png' : icon[1] === 'webp' ? 'webp' : 'jpg');
 
     try {
         const existingIcon = await readFile(iconFile);
         await saveFile(iconFile, icon[2], 'Add the ' + name + ' icon', existingIcon && existingIcon.sha);
 
-        const catalogFile = await readFile(CATALOG);
-        if (!catalogFile) throw new Error('The catalog is missing from the repository');
+        const catalogFile = await readFile(store.catalog);
+        // SwipeStore's catalog always exists. SwipeDroid's does not exist until
+        // the first app arrives, so that first submission starts it.
+        if (!catalogFile && store !== STORES.swipedroid) throw new Error('The catalog is missing from the repository');
 
         let apps = [];
         try {
-            apps = JSON.parse(catalogFile.text);
+            apps = JSON.parse((catalogFile && catalogFile.text) || '');
         } catch (err) {
             apps = [];
         }
@@ -150,16 +156,16 @@ module.exports = async function submit(request, response) {
         else apps[found] = Object.assign({}, apps[found], entry);
 
         await saveFile(
-            CATALOG,
+            store.catalog,
             Buffer.from(JSON.stringify(apps, null, 2) + '\n').toString('base64'),
-            'Add ' + name + ' from the SwipeStore website',
-            catalogFile.sha
+            'Add ' + name + ' from the ' + store.name + ' website',
+            catalogFile && catalogFile.sha
         );
 
         // Write the badge list after the catalog, so an entry only exists for an
         // app the catalog really has. A new app starts unverified, and the badge
         // of an app that is already listed is never changed here.
-        const verificationFile = await readFile(VERIFICATION);
+        const verificationFile = await readFile(store.verification);
         let badges = {};
         if (verificationFile) {
             try {
@@ -181,7 +187,7 @@ module.exports = async function submit(request, response) {
         const badgeText = JSON.stringify(badges, null, 2) + '\n';
         if (!verificationFile || badgeText !== verificationFile.text) {
             await saveFile(
-                VERIFICATION,
+                store.verification,
                 Buffer.from(badgeText).toString('base64'),
                 'Keep the badge list in step with the catalog',
                 verificationFile && verificationFile.sha
@@ -189,22 +195,25 @@ module.exports = async function submit(request, response) {
         }
 
         // The delete file only lists apps that stay, so the new app goes in it
-        // too. A missing delete file means every app stays, so nothing to add.
-        const keepFile = await readFile(KEEP_LIST);
-        if (keepFile) {
-            const lines = keepFile.text.split(/\r?\n/).map((line) => line.trim());
+        // too. A missing SwipeStore delete file means every app stays, so
+        // nothing to add there. SwipeDroid starts its file with its first app.
+        const keepFile = await readFile(store.keep);
+        const freshKeep = '# Apps that stay in ' + store.name + '\n# One app id per line. An empty file removes nothing.\n';
+        const keepSource = keepFile ? keepFile.text : (store === STORES.swipedroid ? freshKeep : null);
+        if (keepSource !== null) {
+            const lines = keepSource.split(/\r?\n/).map((line) => line.trim());
             if (lines.indexOf(id) === -1) {
-                const keepText = keepFile.text.replace(/\s*$/, '\n') + id + '\n';
+                const keepText = keepSource.replace(/\s*$/, '\n') + id + '\n';
                 await saveFile(
-                    KEEP_LIST,
+                    store.keep,
                     Buffer.from(keepText).toString('base64'),
-                    'Keep ' + name + ' in SwipeStore',
-                    keepFile.sha
+                    'Keep ' + name + ' in ' + store.name,
+                    keepFile && keepFile.sha
                 );
             }
         }
 
-        response.status(200).json({ ok: true, app: entry });
+        response.status(200).json({ ok: true, store: store.name, app: entry });
     } catch (err) {
         response.status(502).json({ ok: false, error: (err && err.message) || 'The submission could not be saved' });
     }

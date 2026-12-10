@@ -1,8 +1,9 @@
 'use strict';
 
 // The submission API must keep the badge list complete: a new app gets a
-// verified:false entry, and a badge that is already set is never changed. Run
-// with `npm test`; the GitHub API is faked, so no network or token is needed.
+// verified:false entry, and a badge that is already set is never changed. A
+// SwipeDroid submission writes the SwipeDroid files instead of the desktop
+// ones. Run with `npm test`; the GitHub API is faked, so no token is needed.
 
 const assert = require('assert');
 
@@ -100,7 +101,34 @@ async function main() {
     assert.equal(badges['green-owl'].verified, false);
     assert.equal(badges['quizkeen'].verified, false, 'a broken list starts every badge at false');
 
+    // SwipeDroid has its own files: a submission from its page must not touch the
+    // desktop catalog, and the first one starts the SwipeDroid files.
+    const swipeCatalog = files.get('apps.json');
+    const swipeBadges = files.get('verification.json');
+    const swipeKeep = files.get('delete');
+    assert.equal(files.has('swipedroid-apps.json'), false, 'SwipeDroid starts with no catalog');
+
+    const droid = await call({
+        store: 'swipedroid', name: 'Droid One', author: 'Di', description: 'An Android app',
+        type: 'Android App', url: 'https://droid.example.com/app.apk', icon: icon
+    });
+    assert.equal(droid.code, 200, JSON.stringify(droid.body));
+    assert.equal(droid.body.store, 'SwipeDroid');
+
+    const droidApps = JSON.parse(files.get('swipedroid-apps.json'));
+    assert.equal(droidApps[0].id, 'droid-one');
+    assert.equal(droidApps[0].type, 'Android App');
+    assert.ok(files.has('icons/droid-droid-one.png'), 'a SwipeDroid icon gets its own name');
+    assert.ok(files.get('swipedroid-delete').indexOf('droid-one') !== -1, 'the app is kept in SwipeDroid');
+    assert.deepEqual(JSON.parse(files.get('swipedroid-verification.json'))['droid-one'],
+        { name: 'Droid One', verified: false }, 'the app gets a badge entry');
+
+    assert.equal(files.get('apps.json'), swipeCatalog, 'the desktop catalog is not changed');
+    assert.equal(files.get('verification.json'), swipeBadges, 'the desktop badge list is not changed');
+    assert.equal(files.get('delete'), swipeKeep, 'the desktop delete file is not changed');
+
     console.log('ok - a submission also writes its badge entry');
+    console.log('ok - a SwipeDroid submission writes the SwipeDroid files');
 }
 
 main().catch((err) => {
