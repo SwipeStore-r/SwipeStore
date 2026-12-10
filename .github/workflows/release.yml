@@ -95,10 +95,11 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
 
-  # SwipeDroid is the Android app: one WebView screen that opens the site. The
-  # runner already has the Android SDK, so no Gradle project or extra download
-  # is needed. This job is separate, so a broken APK never stops the desktop
-  # release from going out.
+  # SwipeDroid is the Android app: one WebView screen that opens the SwipeDroid
+  # store page. It has no updater, so this build is the only copy it ever runs.
+  # The runner already has the Android SDK, so no Gradle project or extra
+  # download is needed. This job is separate, so a broken APK never stops the
+  # desktop release from going out.
   apk:
     name: Build the SwipeDroid APK
     runs-on: ubuntu-latest

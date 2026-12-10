@@ -2,23 +2,23 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
     <title>SwipeDroid - SwipeStore for Android</title>
     <link rel="icon" type="image/png" href="/assets/icon.png">
     <style>
+        /* SwipeDroid follows AltStore PAL on iPhone: a black store, a source
+           row, and one list of apps with a GET pill on every row. */
         :root {
-            --tint: #0060fc;
-            --tint-strong: #0030cc;
-            --tint-soft: rgba(0, 96, 252, 0.12);
-            --bg: #f2f2f7;
-            --card: #ffffff;
-            --field: #f2f2f7;
-            --text: #1c1c1e;
-            --muted: #8e8e93;
-            --separator: rgba(60, 60, 67, 0.13);
-            --danger: #ff3b30;
-            --success: #248a3d;
-            --shadow: 0 18px 50px rgba(0, 0, 0, 0.08);
+            --bg: #000000;
+            --card: #1c1c1e;
+            --field: #2c2c2e;
+            --text: #f5f5f7;
+            --muted: #98989f;
+            --tint: #0a84ff;
+            --hair: rgba(255, 255, 255, 0.09);
+            --danger: #ff453a;
+            --success: #30d158;
         }
 
         * {
@@ -27,65 +27,255 @@
 
         body {
             margin: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background:
-                radial-gradient(1100px 620px at 50% -420px, rgba(36, 161, 72, 0.18), transparent 72%),
-                var(--bg);
-            color: var(--text);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
             min-height: 100vh;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        header {
-            width: 100%;
-            padding: 14px 28px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            background: rgba(242, 242, 247, 0.78);
-            backdrop-filter: blur(24px) saturate(180%);
-            -webkit-backdrop-filter: blur(24px) saturate(180%);
-            border-bottom: 1px solid var(--separator);
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
+            background: var(--bg);
             color: var(--text);
-            text-decoration: none;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        .logo-mark {
-            width: 32px;
-            height: 32px;
-            border-radius: 9px;
+        .wrap {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 0 18px 60px;
+        }
+
+        header.top {
+            padding: calc(22px + env(safe-area-inset-top)) 0 14px;
+        }
+
+        .top-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 34px;
+            line-height: 1.1;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+
+        .top-link {
+            color: var(--tint);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .search {
+            width: 100%;
+            margin-top: 14px;
+            padding: 11px 14px;
+            border: none;
+            border-radius: 12px;
+            background: var(--card);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .search::placeholder {
+            color: var(--muted);
+        }
+
+        .source {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            margin-top: 16px;
+            padding: 14px;
+            background: var(--card);
+            border-radius: 18px;
+            text-decoration: none;
+            color: var(--text);
+        }
+
+        .source img {
+            width: 46px;
+            height: 46px;
+            border-radius: 11px;
+            object-fit: cover;
+            background: #fff;
+        }
+
+        .source-text {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .source-name {
+            font-size: 16.5px;
+            font-weight: 650;
+        }
+
+        .source-sub {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .chevron {
+            color: var(--muted);
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 28px 4px 10px;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 750;
+            letter-spacing: -0.02em;
+        }
+
+        .section-head span {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .app-list {
+            background: var(--card);
+            border-radius: 18px;
             overflow: hidden;
-            background: linear-gradient(150deg, #4a9dff, var(--tint));
+        }
+
+        .app-row {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            width: 100%;
+            padding: 12px 14px;
+            background: none;
+            border: none;
+            border-top: 1px solid var(--hair);
+            color: inherit;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .app-row:first-child {
+            border-top: none;
+        }
+
+        .app-row:active {
+            background: var(--field);
+        }
+
+        .icon {
+            position: relative;
+            width: 54px;
+            height: 54px;
+            flex: 0 0 auto;
+            border-radius: 13px;
+            overflow: hidden;
+            background: linear-gradient(160deg, #3a3a3c, #1c1c1e);
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 16px rgba(0, 96, 252, 0.3);
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--muted);
         }
 
-        .logo-mark img {
+        .icon img {
+            position: absolute;
+            inset: 0;
             width: 100%;
             height: 100%;
             object-fit: cover;
-            display: block;
+            background: #ffffff;
         }
 
-        .brand-name {
-            font-size: 18px;
+        .app-text {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .app-name {
+            display: block;
+            font-size: 16.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .app-sub {
+            display: block;
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .get {
+            flex: 0 0 auto;
+            padding: 6px 15px;
+            border-radius: 999px;
+            background: rgba(10, 132, 255, 0.16);
+            color: var(--tint);
+            font-size: 13.5px;
             font-weight: 700;
-            letter-spacing: -0.02em;
+            letter-spacing: 0.01em;
+        }
+
+        .empty {
+            padding: 26px 18px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .empty a {
+            color: var(--tint);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .note {
+            margin: 12px 4px 0;
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: var(--muted);
+        }
+
+        .card {
+            margin-top: 16px;
+            padding: 18px;
+            background: var(--card);
+            border-radius: 18px;
+        }
+
+        .card h3 {
+            margin: 0 0 6px;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .card p.card-note {
+            margin: 0 0 14px;
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: var(--muted);
         }
 
         .pill {
@@ -95,102 +285,33 @@
             background: var(--tint);
             color: #ffffff;
             text-decoration: none;
-            font-size: 14px;
+            font-size: 14.5px;
             font-weight: 650;
             padding: 11px 20px;
             border-radius: 999px;
-            box-shadow: 0 12px 26px rgba(0, 96, 252, 0.24);
-            transition: background 0.15s ease, transform 0.15s ease;
         }
 
-        .pill:hover {
-            background: var(--tint-strong);
-            transform: translateY(-1px);
-        }
-
-        .pill.ghost {
-            background: rgba(255, 255, 255, 0.85);
+        .pill.quiet {
+            background: var(--field);
             color: var(--text);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-            border: 1px solid var(--separator);
-        }
-
-        .pill.ghost:hover {
-            background: #ffffff;
-        }
-
-        .hero {
-            text-align: center;
-            max-width: 620px;
-            padding: 56px 24px 26px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 12px;
-        }
-
-        h1 {
-            font-size: clamp(34px, 6vw, 52px);
-            line-height: 1.06;
-            font-weight: 700;
-            letter-spacing: -0.035em;
-            margin: 4px 0 0;
-        }
-
-        .hero p {
-            font-size: 16.5px;
-            line-height: 1.55;
-            color: var(--muted);
-            margin: 0;
-        }
-
-        .eyebrow {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--tint);
-            background: var(--tint-soft);
-            border-radius: 999px;
-            padding: 6px 14px;
-        }
-
-        .section {
-            width: 100%;
-            max-width: 660px;
-            padding: 16px 24px 0;
-        }
-
-        .card {
-            background: var(--card);
-            border-radius: 28px;
-            padding: 30px;
-            box-shadow: var(--shadow);
-        }
-
-        .card h2 {
-            margin: 0 0 6px;
-            font-size: 22px;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-        }
-
-        .card-note {
-            margin: 0 0 20px;
-            font-size: 14px;
-            line-height: 1.5;
-            color: var(--muted);
         }
 
         .apk-row {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
+        }
+
+        #apk-info {
+            font-size: 12.5px;
+            color: var(--muted);
         }
 
         .apk-note {
-            margin: 16px 0 0;
-            font-size: 12.5px;
-            line-height: 1.6;
+            margin: 12px 0 0;
+            font-size: 12px;
+            line-height: 1.55;
             color: var(--muted);
         }
 
@@ -200,137 +321,105 @@
             font-weight: 600;
         }
 
-        .form-group {
-            margin-bottom: 16px;
-        }
-
         label {
             display: block;
+            margin: 0 0 7px;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 650;
             letter-spacing: 0.02em;
             text-transform: uppercase;
             color: var(--muted);
-            margin-bottom: 7px;
         }
 
         input[type="text"],
-        input[type="url"],
-        input[type="file"],
-        select {
+        input[type="url"] {
             width: 100%;
-            padding: 13px 15px;
+            padding: 12px 14px;
             background: var(--field);
             border: 1px solid transparent;
-            border-radius: 14px;
+            border-radius: 12px;
             color: var(--text);
-            font-size: 14.5px;
             font-family: inherit;
+            font-size: 15px;
             outline: none;
-            transition: border-color 0.15s ease, background 0.15s ease;
         }
 
-        input[type="file"] {
-            padding: 11px;
-            cursor: pointer;
+        input::placeholder {
+            color: var(--muted);
         }
 
-        input:focus,
-        select:focus {
+        input:focus {
             border-color: var(--tint);
-            background: #ffffff;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
         }
 
         .hint {
-            font-size: 12px;
-            color: var(--muted);
             margin-top: 7px;
-            line-height: 1.5;
-        }
-
-        .icon-preview-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-top: 12px;
-        }
-
-        #iconPreview {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            display: none;
-            object-fit: cover;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-        }
-
-        #fileStatus {
             font-size: 12px;
+            line-height: 1.5;
             color: var(--muted);
         }
 
         .submit-btn {
             width: 100%;
+            margin-top: 4px;
+            padding: 14px;
+            border: none;
+            border-radius: 999px;
             background: var(--tint);
             color: #ffffff;
-            border: none;
             font-family: inherit;
-            font-weight: 650;
             font-size: 15px;
-            padding: 15px;
-            border-radius: 999px;
+            font-weight: 650;
             cursor: pointer;
-            margin-top: 8px;
-            box-shadow: 0 12px 26px rgba(0, 96, 252, 0.22);
-            transition: background 0.15s ease, opacity 0.15s ease;
-        }
-
-        .submit-btn:hover {
-            background: var(--tint-strong);
         }
 
         .submit-btn:disabled {
             opacity: 0.45;
             cursor: default;
-            box-shadow: none;
         }
 
         #feedback-msg {
-            margin-top: 16px;
-            font-size: 13.5px;
-            text-align: center;
-            font-weight: 500;
-            line-height: 1.5;
             display: none;
+            margin-top: 14px;
+            font-size: 13px;
+            line-height: 1.5;
+            text-align: center;
         }
 
         #feedback-msg.show {
             display: block;
         }
 
-        .success-panel {
-            margin-top: 22px;
-            border-top: 1px solid var(--separator);
-            padding-top: 20px;
+        .site-preview {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 14px;
         }
 
-        .success-panel h3 {
-            margin: 0 0 6px;
-            font-size: 15px;
-            font-weight: 650;
+        #preview-icon {
+            display: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 11px;
+            object-fit: cover;
+            background: #fff;
         }
 
-        .success-panel p {
-            margin: 0;
+        #preview-text {
             font-size: 13px;
             color: var(--muted);
-            line-height: 1.5;
         }
 
         footer {
-            padding: 40px 24px 90px;
-            font-size: 13px;
+            padding: 30px 4px 0;
+            font-size: 12.5px;
             color: var(--muted);
+            line-height: 1.6;
         }
 
         footer a {
@@ -339,135 +428,267 @@
             font-weight: 600;
         }
 
-        @media (max-width: 560px) {
-            header {
-                padding: 12px 16px;
-            }
+        /* A sheet is a dark panel that slides up over the store. */
+        .sheet {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.6);
+        }
 
-            .hero {
-                padding: 40px 20px 20px;
-            }
+        .sheet[hidden] {
+            display: none;
+        }
 
-            .section {
-                padding-left: 16px;
-                padding-right: 16px;
-            }
+        .sheet-card {
+            width: 100%;
+            max-width: 720px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 22px 20px calc(24px + env(safe-area-inset-bottom));
+            background: var(--card);
+            border-radius: 24px 24px 0 0;
+        }
 
-            .card {
-                padding: 22px;
-                border-radius: 24px;
-            }
+        .detail-icon {
+            width: 84px;
+            height: 84px;
+            border-radius: 19px;
+            object-fit: cover;
+            background: var(--field);
+            display: block;
+            margin: 0 auto 14px;
+        }
+
+        .detail-name {
+            margin: 0;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 750;
+            letter-spacing: -0.02em;
+        }
+
+        .detail-author {
+            margin: 4px 0 0;
+            text-align: center;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .detail-text {
+            margin: 16px 0 20px;
+            font-size: 14.5px;
+            line-height: 1.55;
+            color: var(--text);
+            text-align: center;
+        }
+
+        .sheet-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .sheet-actions button,
+        .sheet-actions a {
+            flex: 1 1 0;
+            padding: 13px;
+            border: none;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 650;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .sheet-actions .quiet {
+            background: var(--field);
+            color: var(--text);
+        }
+
+        .sheet-actions .primary {
+            background: var(--tint);
+            color: #ffffff;
+        }
+
+        /* The permission alert copies the system prompt on Android. */
+        .alert {
+            width: min(340px, calc(100% - 40px));
+            margin: auto;
+            padding: 22px 20px 0;
+            background: #2c2c2e;
+            border-radius: 18px;
+            text-align: center;
+        }
+
+        .alert h3 {
+            margin: 0 0 8px;
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .alert p {
+            margin: 0 0 18px;
+            font-size: 13px;
+            line-height: 1.45;
+            color: #d1d1d6;
+        }
+
+        .alert-actions {
+            display: flex;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            margin: 0 -20px;
+        }
+
+        .alert-actions button {
+            flex: 1 1 0;
+            padding: 14px 8px;
+            background: none;
+            border: none;
+            border-left: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--tint);
+            font-family: inherit;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .alert-actions button:first-child {
+            border-left: none;
+            font-weight: 400;
+        }
+
+        .alert-actions button.primary {
+            font-weight: 700;
         }
     </style>
 </head>
 <body>
-    <header>
-        <a class="brand" href="/">
-            <span class="logo-mark"><img src="assets/icon.png" alt="SwipeStore"></span>
-            <span class="brand-name">SwipeStore</span>
+    <div class="wrap">
+        <header class="top">
+            <div class="top-line">
+                <h1>SwipeDroid</h1>
+                <a class="top-link" href="/">SwipeStore</a>
+            </div>
+            <input type="search" id="app-search" class="search" placeholder="Search apps" autocomplete="off" spellcheck="false" aria-label="Search apps">
+        </header>
+
+        <a class="source" href="#apps">
+            <img src="assets/icon.png" alt="">
+            <div class="source-text">
+                <div class="source-name">SwipeStore</div>
+                <div class="source-sub" id="source-sub">Loading the apps…</div>
+            </div>
+            <span class="chevron" aria-hidden="true">&rsaquo;</span>
         </a>
-        <div style="display: flex; gap: 10px; align-items: center;">
-            <a class="pill ghost" href="catalog.html">Catalog</a>
-            <a class="pill" href="/">SwipeStore</a>
+
+        <div class="section-head" id="apps">
+            <h2>Apps</h2>
+            <span id="app-count"></span>
         </div>
-    </header>
+        <div class="app-list" id="app-list">
+            <div class="empty">Loading the SwipeDroid apps…</div>
+        </div>
+        <p class="note">SwipeDroid has no automatic updates. It opens the app's website, so you always get the newest version there.</p>
 
-    <div class="hero">
-        <span class="eyebrow">Apps on your phone</span>
-        <h1>SwipeDroid</h1>
-        <p>SwipeStore for Android. Get the APK, then send your own apps in from this page.</p>
-    </div>
-
-    <div class="section">
         <div class="card">
-            <h2>Install SwipeDroid</h2>
-            <p class="card-note">SwipeDroid is the Android app. Download the APK on your phone and open it to install. Android may ask you to allow installs from this browser.</p>
-
+            <h3>Install SwipeDroid</h3>
+            <p class="card-note">Get the APK on your phone and open it to install. Android may ask you to allow installs from this browser.</p>
             <div class="apk-row">
                 <a class="pill" id="apk-btn" href="https://github.com/SwipeStore-r/SwipeStore/releases">Download the APK</a>
-                <span id="apk-info" style="font-size: 12.5px; color: var(--muted);"></span>
+                <span id="apk-info"></span>
             </div>
-
-            <p class="apk-note" id="apk-note">
-                The APK comes from the newest release. <a href="https://github.com/SwipeStore-r/SwipeStore/releases" target="_blank" rel="noopener">See all releases</a>.
-            </p>
+            <p class="apk-note" id="apk-note">The APK comes from the newest release.</p>
         </div>
-    </div>
 
-    <div class="section" id="submit">
-        <div class="card">
-            <h2>Submit an app to SwipeDroid</h2>
-            <p class="card-note">Same steps as SwipeStore: fill in the form and send it. The app goes into the SwipeDroid catalog, not the desktop one.</p>
+        <div class="card" id="submit">
+            <h3>Add an app</h3>
+            <p class="card-note">Send the app's website. SwipeDroid reads the page and builds the app from it: the name, the icon and the description.</p>
 
             <form id="droid-submit-form">
                 <div class="form-group">
-                    <label for="appType">App Type</label>
-                    <select id="appType" name="appType" required>
-                        <option value="Android App">Android App (.apk)</option>
-                        <option value="Web App">Web App (Runs inside SwipeDroid)</option>
-                    </select>
+                    <label for="appUrl">App website</label>
+                    <input type="url" id="appUrl" name="appUrl" placeholder="https://example.com" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="appName">App Name</label>
-                    <input type="text" id="appName" name="appName" placeholder="e.g. Knits" required>
+                    <label for="appName">Name (optional)</label>
+                    <input type="text" id="appName" name="appName" placeholder="Leave empty to use the page title">
                 </div>
 
-                <div class="form-group">
-                    <label for="appAuthor">Author / Developer Name</label>
-                    <input type="text" id="appAuthor" name="appAuthor" placeholder="e.g. Knits AB" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="appDesc">Short Description</label>
-                    <input type="text" id="appDesc" name="appDesc" placeholder="e.g. A new OS as an app!" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="appUrl">App URL or Download Link (https://...)</label>
-                    <input type="url" id="appUrl" name="appUrl" placeholder="e.g. https://example.com/app.apk" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="appIconFile">App Icon Image (Max: 768 KB)</label>
-                    <input type="file" id="appIconFile" accept="image/*" required>
-                    <div class="icon-preview-row">
-                        <img id="iconPreview" alt="Icon preview">
-                        <span id="fileStatus">Select a PNG or JPG image</span>
-                    </div>
-                    <div class="hint">The icon is resized to 128&times;128 before it is sent.</div>
-                </div>
-
-                <button type="submit" class="submit-btn" id="submitBtn">Submit to SwipeDroid</button>
+                <button type="submit" class="submit-btn" id="submitBtn">Add to SwipeDroid</button>
                 <div id="feedback-msg" role="status" aria-live="polite"></div>
+                <div class="site-preview">
+                    <img id="preview-icon" alt="">
+                    <span id="preview-text"></span>
+                </div>
             </form>
+        </div>
 
-            <div class="success-panel" id="success-panel" hidden>
-                <h3>It is in SwipeDroid</h3>
-                <p id="success-text">Your app was added to the SwipeDroid catalog.</p>
+        <footer>
+            Looking for desktop apps? <a href="/">Go to SwipeStore</a>. See every app in <a href="catalog.html">the catalog</a>.
+        </footer>
+    </div>
+
+    <div id="detail-sheet" class="sheet" hidden>
+        <div class="sheet-card">
+            <img id="detail-icon" class="detail-icon" alt="">
+            <h3 class="detail-name" id="detail-name"></h3>
+            <p class="detail-author" id="detail-author"></p>
+            <p class="detail-text" id="detail-text"></p>
+            <div class="sheet-actions">
+                <button type="button" class="quiet" id="detail-close">Close</button>
+                <button type="button" class="primary" id="detail-open">Open</button>
             </div>
         </div>
     </div>
 
-    <footer>
-        Looking for desktop apps? <a href="/">Go to SwipeStore</a>. See every app in <a href="catalog.html">the catalog</a>.
-    </footer>
+    <div id="permission-sheet" class="sheet" hidden>
+        <div class="alert">
+            <h3>Allow SwipeDroid to install apps on your phone?</h3>
+            <p id="permission-text">SwipeDroid will put this app on your phone and open it.</p>
+            <div class="alert-actions">
+                <button type="button" id="permission-decline">Decline</button>
+                <button type="button" class="primary" id="permission-allow">Allow</button>
+            </div>
+        </div>
+    </div>
 
     <script>
         const REPO = 'SwipeStore-r/SwipeStore';
+        const BRANCH = 'main';
+        const CATALOG_API = 'https://api.github.com/repos/' + REPO + '/contents/swipedroid-apps.json?ref=' + BRANCH;
+        const CATALOG_RAW = 'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/swipedroid-apps.json';
         const RELEASE_API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
-        // The same ceiling api/submit.js applies to the bytes it receives.
-        const MAX_ICON_BYTES = 768 * 1024;
 
-        const fileInput = document.getElementById('appIconFile');
-        const iconPreview = document.getElementById('iconPreview');
-        const fileStatus = document.getElementById('fileStatus');
+        // SwipeDroid sets its own name in the user agent, so this page knows when
+        // it runs on the phone. The permission alert is only for that case; the
+        // ?droid=1 link lets you look at the same alert on a computer.
+        const IN_DROID = /SwipeDroid/i.test(navigator.userAgent || '') ||
+            /(?:^|[?&])droid=1(?:&|$)/.test(location.search);
+
+        const list = document.getElementById('app-list');
+        const countLabel = document.getElementById('app-count');
+        const sourceSub = document.getElementById('source-sub');
+        const search = document.getElementById('app-search');
         const form = document.getElementById('droid-submit-form');
         const submitBtn = document.getElementById('submitBtn');
         const feedback = document.getElementById('feedback-msg');
-        const successPanel = document.getElementById('success-panel');
-        const successText = document.getElementById('success-text');
-        let iconData = '';
+        const previewIcon = document.getElementById('preview-icon');
+        const previewText = document.getElementById('preview-text');
+        const detailSheet = document.getElementById('detail-sheet');
+        const permissionSheet = document.getElementById('permission-sheet');
+        const permissionText = document.getElementById('permission-text');
+
+        let apps = [];
+        let query = '';
+        let current = null;
+        let pending = null;
 
         function showFeedback(message, tone) {
             feedback.textContent = message;
@@ -475,89 +696,202 @@
             feedback.style.color = tone === 'error' ? 'var(--danger)' : tone === 'success' ? 'var(--success)' : 'var(--muted)';
         }
 
-        fileInput.addEventListener('change', function (event) {
-            const file = event.target.files[0];
-            iconData = '';
-            iconPreview.style.display = 'none';
-            submitBtn.disabled = true;
+        function readBase64(value) {
+            const binary = atob(String(value || '').replace(/\s/g, ''));
+            const bytes = new Uint8Array(binary.length);
+            for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+            return new TextDecoder('utf-8').decode(bytes);
+        }
 
-            if (!file) {
-                fileStatus.textContent = 'Select a PNG or JPG image';
+        // The contents API answers with the file as it is now; the raw copy is a
+        // fallback, because it can be a few minutes old.
+        async function readCatalog() {
+            try {
+                const response = await fetch(CATALOG_API, { headers: { Accept: 'application/vnd.github+json' } });
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data && typeof data.content === 'string') return JSON.parse(readBase64(data.content) || '[]');
+                }
+            } catch (err) {
+                // Fall through to the raw file.
+            }
+
+            try {
+                const response = await fetch(CATALOG_RAW + '?v=' + Date.now(), { cache: 'no-store' });
+                if (response.ok) return JSON.parse((await response.text()) || '[]');
+            } catch (err) {
+                return [];
+            }
+            return [];
+        }
+
+        function iconElement(app) {
+            const box = document.createElement('span');
+            box.className = 'icon';
+            box.textContent = (app.name || '?').trim().charAt(0).toUpperCase() || '?';
+
+            if (app.icon) {
+                const image = document.createElement('img');
+                image.alt = '';
+                image.loading = 'lazy';
+                image.src = app.icon;
+                image.addEventListener('error', () => image.remove());
+                box.appendChild(image);
+            }
+            return box;
+        }
+
+        function appRow(app) {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'app-row';
+
+            row.appendChild(iconElement(app));
+
+            const text = document.createElement('span');
+            text.className = 'app-text';
+
+            const name = document.createElement('span');
+            name.className = 'app-name';
+            name.textContent = app.name || app.id;
+            text.appendChild(name);
+
+            const sub = document.createElement('span');
+            sub.className = 'app-sub';
+            sub.textContent = (app.author || 'Unknown') + ' · ' + (app.type || 'Web App');
+            text.appendChild(sub);
+
+            row.appendChild(text);
+
+            const get = document.createElement('span');
+            get.className = 'get';
+            get.textContent = 'GET';
+            row.appendChild(get);
+
+            row.addEventListener('click', () => openDetail(app));
+            return row;
+        }
+
+        function shownApps() {
+            const needle = query.trim().toLowerCase();
+            if (!needle) return apps;
+            return apps.filter((app) => {
+                const text = [app.name, app.author, app.description, app.type].join(' ').toLowerCase();
+                return text.indexOf(needle) !== -1;
+            });
+        }
+
+        function render() {
+            list.textContent = '';
+            const shown = shownApps();
+
+            if (!shown.length) {
+                const empty = document.createElement('div');
+                empty.className = 'empty';
+                if (!apps.length) {
+                    empty.textContent = 'No apps yet. ';
+                    const link = document.createElement('a');
+                    link.href = '#submit';
+                    link.textContent = 'Add the first one.';
+                    empty.appendChild(link);
+                } else {
+                    empty.textContent = 'No app matches that search.';
+                }
+                list.appendChild(empty);
+            } else {
+                for (const app of shown) list.appendChild(appRow(app));
+            }
+
+            countLabel.textContent = apps.length ? apps.length + (apps.length === 1 ? ' app' : ' apps') : '';
+            sourceSub.textContent = apps.length
+                ? apps.length + (apps.length === 1 ? ' app · Web apps' : ' apps · Web apps')
+                : 'No apps yet';
+        }
+
+        function openDetail(app) {
+            current = app;
+            const icon = document.getElementById('detail-icon');
+            if (app.icon) {
+                icon.style.display = 'block';
+                icon.src = app.icon;
+            } else {
+                icon.style.display = 'none';
+                icon.removeAttribute('src');
+            }
+            document.getElementById('detail-name').textContent = app.name || app.id;
+            document.getElementById('detail-author').textContent = app.author || 'Unknown';
+            document.getElementById('detail-text').textContent = app.description || 'No description yet.';
+            detailSheet.hidden = false;
+        }
+
+        function openApp(app) {
+            if (!app || !/^https:\/\//i.test(app.url || '')) {
+                showFeedback('This app has no website link yet.', 'error');
                 return;
             }
 
-            if (file.size > MAX_ICON_BYTES) {
-                fileStatus.style.color = 'var(--danger)';
-                fileStatus.textContent = 'That file is over 768 KB. Pick a smaller image.';
-                fileInput.value = '';
+            // On the phone SwipeDroid asks first, in the same words Android uses
+            // for an install. On a computer the link just opens.
+            if (IN_DROID) {
+                pending = app;
+                permissionText.textContent = 'SwipeDroid will put ' + (app.name || 'this app') + ' on your phone and open it.';
+                permissionSheet.hidden = false;
                 return;
             }
 
-            fileStatus.style.color = 'var(--muted)';
-            fileStatus.textContent = 'Optimizing icon…';
+            window.open(app.url, '_blank', 'noopener');
+        }
 
-            const reader = new FileReader();
-            reader.onload = function (readEvent) {
-                const img = new Image();
-                img.onload = function () {
-                    const canvas = document.createElement('canvas');
-                    canvas.width = 128;
-                    canvas.height = 128;
-                    canvas.getContext('2d').drawImage(img, 0, 0, 128, 128);
-
-                    const dataUrl = canvas.toDataURL('image/png');
-                    const encoded = dataUrl.slice(dataUrl.indexOf(',') + 1);
-                    if (atob(encoded).length > MAX_ICON_BYTES) {
-                        fileStatus.style.color = 'var(--danger)';
-                        fileStatus.textContent = 'That icon is too large; use an image under 768 KB.';
-                        fileInput.value = '';
-                        return;
-                    }
-
-                    iconData = dataUrl;
-                    iconPreview.src = dataUrl;
-                    iconPreview.style.display = 'block';
-
-                    fileStatus.style.color = 'var(--success)';
-                    fileStatus.textContent = 'Icon ready.';
-                    submitBtn.disabled = false;
-                };
-                img.onerror = function () {
-                    fileStatus.style.color = 'var(--danger)';
-                    fileStatus.textContent = 'That image could not be read. Try a PNG or JPG.';
-                    fileInput.value = '';
-                };
-                img.src = readEvent.target.result;
-            };
-            reader.readAsDataURL(file);
+        document.getElementById('detail-close').addEventListener('click', () => {
+            detailSheet.hidden = true;
         });
 
-        form.addEventListener('submit', async function (event) {
+        document.getElementById('detail-open').addEventListener('click', () => {
+            detailSheet.hidden = true;
+            openApp(current);
+        });
+
+        document.getElementById('permission-decline').addEventListener('click', () => {
+            permissionSheet.hidden = true;
+            pending = null;
+        });
+
+        document.getElementById('permission-allow').addEventListener('click', () => {
+            permissionSheet.hidden = true;
+            if (pending && IN_DROID) location.href = pending.url;
+            pending = null;
+        });
+
+        detailSheet.addEventListener('click', (event) => {
+            if (event.target === detailSheet) detailSheet.hidden = true;
+        });
+
+        search.addEventListener('input', () => {
+            query = search.value;
+            render();
+        });
+
+        form.addEventListener('submit', async (event) => {
             event.preventDefault();
 
-            if (!iconData) {
-                showFeedback('Choose an icon image first, then submit.', 'error');
-                return;
-            }
-
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Submitting…';
-            successPanel.hidden = true;
-            showFeedback('Adding your app to the SwipeDroid catalog…', '');
+            submitBtn.textContent = 'Reading the website…';
+            showFeedback('', '');
+            feedback.className = '';
+            previewIcon.style.display = 'none';
+            previewIcon.removeAttribute('src');
+            previewText.textContent = '';
 
             try {
                 // store tells the function to write the SwipeDroid catalog files.
+                // The function reads the website itself; this form sends no icon.
                 const response = await fetch('/api/submit', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                     body: JSON.stringify({
                         store: 'swipedroid',
-                        name: document.getElementById('appName').value.trim(),
-                        author: document.getElementById('appAuthor').value.trim(),
-                        description: document.getElementById('appDesc').value.trim(),
-                        type: document.getElementById('appType').value,
                         url: document.getElementById('appUrl').value.trim(),
-                        icon: iconData
+                        name: document.getElementById('appName').value.trim()
                     })
                 });
 
@@ -566,23 +900,32 @@
                     throw new Error((payload && payload.error) || ('The submission could not be saved (HTTP ' + response.status + ').'));
                 }
 
-                showFeedback('Submitted — ' + payload.app.name + ' is in SwipeDroid now.', 'success');
-                successText.textContent = payload.app.name + ' is in the SwipeDroid catalog as version ' +
-                    payload.app.version + '.';
-                successPanel.hidden = false;
+                const app = payload.app || {};
+                showFeedback('Added — ' + app.name + ' is in SwipeDroid now.', 'success');
+                if (app.icon) {
+                    previewIcon.src = app.icon;
+                    previewIcon.style.display = 'block';
+                }
+                previewText.textContent = (app.author || '') + (app.description ? ' · ' + app.description : '');
+
+                if (app.id && apps.every((entry) => entry.id !== app.id)) apps.push(app);
+                else apps = apps.map((entry) => entry.id === app.id ? Object.assign({}, entry, app) : entry);
+                render();
+
                 form.reset();
-                iconData = '';
-                iconPreview.style.display = 'none';
-                iconPreview.removeAttribute('src');
-                fileStatus.style.color = 'var(--muted)';
-                fileStatus.textContent = 'Select a PNG or JPG image';
             } catch (err) {
-                showFeedback('Submission failed: ' + err.message, 'error');
+                showFeedback(err.message, 'error');
             } finally {
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Submit to SwipeDroid';
+                submitBtn.textContent = 'Add to SwipeDroid';
             }
         });
+
+        (async function loadApps() {
+            const loaded = await readCatalog();
+            apps = Array.isArray(loaded) ? loaded.filter((app) => app && app.id) : [];
+            render();
+        })();
 
         (async function loadApk() {
             const button = document.getElementById('apk-btn');
@@ -600,8 +943,6 @@
                 const apk = apks.find((asset) => /swipedroid/i.test(asset.name)) || apks[0];
 
                 if (!apk) {
-                    // No APK is uploaded yet. Say so plainly, and send the visitor
-                    // to the releases page where it will appear.
                     button.textContent = 'APK not released yet';
                     info.textContent = 'No SwipeDroid APK has been uploaded.';
                     note.innerHTML = 'The APK is not in the newest release yet. ' +

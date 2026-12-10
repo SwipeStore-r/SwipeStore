@@ -18,9 +18,157 @@ const STORES = {
 };
 const MAX_ICON_BYTES = 768 * 1024;
 const CONTENTS_API = 'https://api.github.com/repos/' + REPO + '/contents/';
+const WEBSITE_TIMEOUT_MS = 9000;
+const MAX_WEBSITE_BYTES = 512 * 1024;
+
+// A SwipeDroid submission is one website link, so the function reads that page
+// and builds the app from it: the name, the icon and the description.
+function isPublicHost(host) {
+    const name = String(host || '').toLowerCase();
+    if (!name) return false;
+    if (name === 'localhost' || /\.local$/.test(name) || /\.internal$/.test(name)) return false;
+    if (name === '::1' || name === '[::1]') return false;
+
+    const ip = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(name);
+    if (!ip) return true;
+    const parts = ip.slice(1, 5).map(Number);
+    if (parts[0] === 10 || parts[0] === 127 || parts[0] === 0) return false;
+    if (parts[0] === 169 && parts[1] === 254) return false;
+    if (parts[0] === 192 && parts[1] === 168) return false;
+    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return false;
+    return true;
+}
+
+function decodeEntities(value) {
+    return String(value || '')
+        .replace(/&#(\d+);/g, (all, code) => String.fromCharCode(Number(code)))
+        .replace(/&#x([0-9a-f]+);/gi, (all, code) => String.fromCharCode(parseInt(code, 16)))
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&amp;/gi, '&');
+}
+
+function metaTags(html) {
+    const found = {};
+    const tags = /<meta\b[^>]*>/gi;
+    let tag;
+    while ((tag = tags.exec(html))) {
+        const key = /(?:name|property|itemprop)=["']([^"']+)["']/i.exec(tag[0]);
+        const value = /content=["']([^"']*)["']/i.exec(tag[0]);
+        if (!key || !value) continue;
+        const name = key[1].toLowerCase();
+        if (!found[name]) found[name] = value[1].trim();
+    }
+    return found;
+}
+
+// The biggest icon the page offers: a touch icon first, then the largest size.
+function iconLinks(html) {
+    const found = [];
+    const tags = /<link\b[^>]*>/gi;
+    let tag;
+    while ((tag = tags.exec(html))) {
+        const rel = /rel=["']([^"']+)["']/i.exec(tag[0]);
+        const href = /href=["']([^"']+)["']/i.exec(tag[0]);
+        if (!rel || !href) continue;
+
+        const kind = rel[1].toLowerCase();
+        if (kind.indexOf('apple-touch-icon') === -1 && kind.indexOf('icon') === -1) continue;
+
+        const size = /sizes=["'](\d+)x\d+["']/i.exec(tag[0]);
+        found.push({
+            href: href[1].trim(),
+            size: size ? Number(size[1]) : 0,
+            touch: kind.indexOf('apple-touch-icon') !== -1 ? 1 : 0
+        });
+    }
+    found.sort((a, b) => (b.touch - a.touch) || (b.size - a.size));
+    return found;
+}
+
+async function readWebsite(target) {
+    let page;
+    try {
+        page = new URL(target);
+    } catch (err) {
+        throw new Error('That link is not a web address');
+    }
+    if (page.protocol !== 'https:') throw new Error('The app website must start with https://');
+    if (!isPublicHost(page.hostname)) throw new Error('That link is not a public website');
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), WEBSITE_TIMEOUT_MS);
+    let html = '';
+    let address = page.href;
+
+    try {
+        const response = await fetch(address, {
+            headers: {
+                Accept: 'text/html,application/xhtml+xml',
+                'User-Agent': 'SwipeDroid (+https://swiipestore.vercel.app)'
+            },
+            redirect: 'follow',
+            signal: controller.signal
+        });
+        if (!response.ok) throw new Error('That website answered ' + response.status);
+
+        const type = String(response.headers.get('content-type') || '').toLowerCase();
+        if (type && type.indexOf('html') === -1) throw new Error('That link is not a web page');
+
+        html = (await response.text()).slice(0, MAX_WEBSITE_BYTES);
+        address = response.url || address;
+    } catch (err) {
+        if (err && err.name === 'AbortError') throw new Error('That website took too long to answer');
+        if (err && /^That (website|link)/.test(err.message || '')) throw err;
+        throw new Error('That website could not be read');
+    } finally {
+        clearTimeout(timer);
+    }
+
+    const meta = metaTags(html);
+    const titleTag = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
+    const title = decodeEntities(meta['og:title'] || meta['twitter:title'] || (titleTag && titleTag[1]) || '')
+        .replace(/\s+/g, ' ').trim();
+    const host = page.hostname.replace(/^www\./i, '');
+    const description = decodeEntities(meta['og:description'] || meta['description'] || meta['twitter:description'] || '')
+        .replace(/\s+/g, ' ').trim();
+    const author = decodeEntities(meta['og:site_name'] || meta['author'] || meta['application-name'] || '')
+        .replace(/\s+/g, ' ').trim() || host;
+
+    let icon = '';
+    const absolute = (value) => {
+        try {
+            const made = new URL(value, address);
+            return made.protocol === 'https:' ? made.href : '';
+        } catch (err) {
+            return '';
+        }
+    };
+
+    for (const link of iconLinks(html)) {
+        icon = absolute(link.href);
+        if (icon) break;
+    }
+    const social = meta['og:image'] || meta['twitter:image'];
+    if (!icon && social) icon = absolute(social);
+    if (!icon) icon = absolute('/favicon.ico');
+
+    return {
+        name: (title || host).slice(0, 60),
+        author: author.slice(0, 60),
+        description: description.slice(0, 200),
+        icon: icon
+    };
+}
 
 function slug(value) {
     return String(value || 'app')
+        // "Lär" and "Tävla" keep their letters, so an id stays readable.
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '')
@@ -89,43 +237,65 @@ module.exports = async function submit(request, response) {
         return;
     }
 
-    const name = String(body.name || '').trim().slice(0, 60);
-    const author = String(body.author || '').trim().slice(0, 60) || 'Unknown';
-    const description = String(body.description || '').trim().slice(0, 200);
     const store = body.store === 'swipedroid' ? STORES.swipedroid : STORES.swipe;
-    const type = store === STORES.swipedroid
-        ? (body.type === 'Web App' ? 'Web App' : 'Android App')
-        : (body.type === 'Desktop App' ? 'Desktop App' : 'Web App');
+    const droid = store === STORES.swipedroid;
     const url = String(body.url || '').trim();
     const version = (String(body.version || '1.0.0').match(/\d+\.\d+\.\d+/) || ['1.0.0'])[0];
 
-    if (name.length < 2) {
-        response.status(400).json({ ok: false, error: 'Give the app a name' });
-        return;
-    }
     if (!/^https:\/\/[^\s]+$/i.test(url)) {
         response.status(400).json({ ok: false, error: 'The app needs an https:// link' });
         return;
     }
 
+    // SwipeDroid builds the app from its website, so a submission is one link.
+    // A name sent with it wins, and the page fills in the rest.
+    let site = { name: '', author: '', description: '', icon: '' };
+    if (droid) {
+        try {
+            site = await readWebsite(url);
+        } catch (err) {
+            response.status(400).json({ ok: false, error: (err && err.message) || 'That website could not be read' });
+            return;
+        }
+    }
+
+    const name = (String(body.name || '').trim() || site.name).slice(0, 60);
+    const author = (String(body.author || '').trim() || site.author).slice(0, 60) || 'Unknown';
+    const description = (String(body.description || '').trim() || site.description).slice(0, 200);
+    const type = droid ? 'Web App' : (body.type === 'Desktop App' ? 'Desktop App' : 'Web App');
+
+    if (name.length < 2) {
+        response.status(400).json({ ok: false, error: 'Give the app a name' });
+        return;
+    }
+
+    // A SwipeDroid app takes its icon from its website, so only SwipeStore needs
+    // a picture from the form.
     const icon = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(body.icon || ''));
-    if (!icon) {
+    if (!icon && !droid) {
         response.status(400).json({ ok: false, error: 'Choose a PNG or JPG icon' });
         return;
     }
 
-    const iconBytes = Buffer.from(icon[2], 'base64');
-    if (!iconBytes.length || iconBytes.length > MAX_ICON_BYTES) {
-        response.status(413).json({ ok: false, error: 'That icon is too large; use an image under 768 KB' });
-        return;
-    }
-
     const id = slug(name);
-    const iconFile = store.icon + id + '.' + (icon[1] === 'png' ? 'png' : icon[1] === 'webp' ? 'webp' : 'jpg');
+    let iconFile = '';
+    if (icon) {
+        const iconBytes = Buffer.from(icon[2], 'base64');
+        if (!iconBytes.length || iconBytes.length > MAX_ICON_BYTES) {
+            response.status(413).json({ ok: false, error: 'That icon is too large; use an image under 768 KB' });
+            return;
+        }
+        iconFile = store.icon + id + '.' + (icon[1] === 'png' ? 'png' : icon[1] === 'webp' ? 'webp' : 'jpg');
+    }
+    const iconUrl = iconFile
+        ? 'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/' + iconFile
+        : (site.icon || '');
 
     try {
-        const existingIcon = await readFile(iconFile);
-        await saveFile(iconFile, icon[2], 'Add the ' + name + ' icon', existingIcon && existingIcon.sha);
+        if (iconFile) {
+            const existingIcon = await readFile(iconFile);
+            await saveFile(iconFile, icon[2], 'Add the ' + name + ' icon', existingIcon && existingIcon.sha);
+        }
 
         const catalogFile = await readFile(store.catalog);
         // SwipeStore's catalog always exists. SwipeDroid's does not exist until
@@ -148,7 +318,7 @@ module.exports = async function submit(request, response) {
             type: type,
             version: version,
             url: url,
-            icon: 'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/' + iconFile
+            icon: iconUrl
         };
 
         const found = apps.findIndex((app) => app && app.id === id);

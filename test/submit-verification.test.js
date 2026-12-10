@@ -17,6 +17,23 @@ function answer(status, payload) {
 
 global.fetch = async (url, options = {}) => {
     const target = new URL(url);
+
+    // SwipeDroid builds its app from the website, so anything that is not the
+    // GitHub API is a small page with a title, a description and an icon.
+    if (target.hostname !== 'api.github.com') {
+        return {
+            ok: true,
+            status: 200,
+            url: target.href,
+            headers: { get: () => 'text/html; charset=utf-8' },
+            text: async () => '<html><head><title>Droid One</title>' +
+                '<meta name="description" content="A store for the phone">' +
+                '<meta property="og:site_name" content="Di Labs">' +
+                '<link rel="apple-touch-icon" sizes="180x180" href="/icon.png">' +
+                '</head><body>Hello</body></html>'
+        };
+    }
+
     const prefix = '/repos/SwipeStore-r/SwipeStore/contents/';
     const file = decodeURIComponent(target.pathname.slice(prefix.length));
 
@@ -108,17 +125,24 @@ async function main() {
     const swipeKeep = files.get('delete');
     assert.equal(files.has('swipedroid-apps.json'), false, 'SwipeDroid starts with no catalog');
 
-    const droid = await call({
-        store: 'swipedroid', name: 'Droid One', author: 'Di', description: 'An Android app',
-        type: 'Android App', url: 'https://droid.example.com/app.apk', icon: icon
-    });
+    // One link is enough: the function reads the website and builds the app.
+    const droid = await call({ store: 'swipedroid', url: 'https://droid.example.com' });
     assert.equal(droid.code, 200, JSON.stringify(droid.body));
     assert.equal(droid.body.store, 'SwipeDroid');
 
     const droidApps = JSON.parse(files.get('swipedroid-apps.json'));
     assert.equal(droidApps[0].id, 'droid-one');
-    assert.equal(droidApps[0].type, 'Android App');
-    assert.ok(files.has('icons/droid-droid-one.png'), 'a SwipeDroid icon gets its own name');
+    assert.equal(droidApps[0].name, 'Droid One', 'the name comes from the page title');
+    assert.equal(droidApps[0].author, 'Di Labs', 'the author comes from the site name');
+    assert.equal(droidApps[0].description, 'A store for the phone');
+    assert.equal(droidApps[0].type, 'Web App');
+    assert.equal(droidApps[0].url, 'https://droid.example.com');
+    assert.equal(droidApps[0].icon, 'https://droid.example.com/icon.png', 'the icon comes from the website');
+    assert.equal(files.has('icons/droid-droid-one.png'), false, 'no icon file is written');
+
+    // A link that is not a public https site is refused before any file changes.
+    const badSite = await call({ store: 'swipedroid', url: 'http://droid.example.com' });
+    assert.equal(badSite.code, 400, 'a plain http link is refused');
     assert.ok(files.get('swipedroid-delete').indexOf('droid-one') !== -1, 'the app is kept in SwipeDroid');
     assert.deepEqual(JSON.parse(files.get('swipedroid-verification.json'))['droid-one'],
         { name: 'Droid One', verified: false }, 'the app gets a badge entry');
