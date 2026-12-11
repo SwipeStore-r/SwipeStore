@@ -225,7 +225,7 @@
 
         <div class="fallback" id="fallback" hidden>
             <h1 id="fallback-title">This app does not open inside SwipeDroid</h1>
-            <p>The website puts a limit on how it is shown. Open it on its own page; it still takes the whole screen.</p>
+            <p id="fallback-text">The website puts a limit on how it is shown. Open it on its own page; it still takes the whole screen.</p>
             <a class="open-btn" id="fallback-open" href="swipedroid.html">Open the app</a>
         </div>
     </div>
@@ -271,21 +271,63 @@
             frame.hidden = false;
         }
 
-        // A page that refuses to be framed never sends a load that we can read,
-        // so a short wait decides when to offer the full page instead.
-        if (!/^https:\/\//i.test(target)) {
+        // A frame that a website refuses still sends a load event, so the frame
+        // alone cannot tell us that the page stayed empty. The store asks
+        // /api/frame first: it reads the website's frame rule and skips the
+        // frame when the site blocks other pages.
+        async function frameVerdict(url) {
+            try {
+                const response = await fetch('/api/frame?url=' + encodeURIComponent(url), {
+                    headers: { Accept: 'application/json' }
+                });
+                if (!response.ok) return null;
+                const data = await response.json();
+                if (!data || !data.ok) return null;
+                return { blocked: data.allowed === false, reason: data.reason || '' };
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function showBlocked(reason) {
             splash.hidden = true;
+            frame.hidden = true;
             fallback.hidden = false;
-            document.getElementById('fallback-title').textContent = 'This app has no website link';
-            fallbackOpen.textContent = 'Back to SwipeDroid';
-            fallbackOpen.href = 'swipedroid.html';
-        } else {
+            document.getElementById('fallback-title').textContent = 'This app opens on its own page';
+            document.getElementById('fallback-text').textContent = (reason ? reason + ' ' : '') +
+                'Press Open the app to see it full screen.';
+            fallbackOpen.href = target;
+            fallbackOpen.textContent = 'Open the app';
+            openLink.href = target;
+            openLink.textContent = 'Browser';
+        }
+
+        // A page that refuses to be framed never shows its content, so a short
+        // wait decides when to offer the full page instead.
+        async function start() {
+            if (!/^https:\/\//i.test(target)) {
+                splash.hidden = true;
+                fallback.hidden = false;
+                document.getElementById('fallback-title').textContent = 'This app has no website link';
+                fallbackOpen.textContent = 'Back to SwipeDroid';
+                fallbackOpen.href = 'swipedroid.html';
+                return;
+            }
+
+            const verdict = await frameVerdict(target);
+            if (verdict && verdict.blocked) {
+                showBlocked(verdict.reason);
+                return;
+            }
+
             fallbackOpen.href = target;
             fallbackOpen.textContent = 'Open the app';
             frame.src = target;
             frame.addEventListener('load', showFrame);
             timer = setTimeout(showFallback, 7000);
         }
+
+        start();
 
         document.getElementById('back').addEventListener('click', () => {
             // The store is one step back in the phone app; a new tab has none.

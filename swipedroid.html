@@ -399,6 +399,7 @@
 
         .tile-foot {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
@@ -433,6 +434,20 @@
         .get.owned {
             background: var(--field);
             color: var(--text);
+        }
+
+        .get.remove {
+            flex: 1 1 100%;
+            margin-top: 2px;
+            padding: 5px 12px;
+            background: rgba(255, 69, 58, 0.12);
+            color: var(--danger);
+            font-size: 11.5px;
+        }
+
+        .get.remove:hover {
+            background: var(--danger);
+            color: #ffffff;
         }
 
         .empty {
@@ -1135,6 +1150,17 @@
         </div>
     </div>
 
+    <div id="remove-sheet" class="sheet" hidden>
+        <div class="alert">
+            <h3 id="remove-title">Remove this app?</h3>
+            <p>The app leaves your phone. You can get it again from the store.</p>
+            <div class="alert-actions">
+                <button type="button" id="remove-cancel">Keep</button>
+                <button type="button" class="primary" id="remove-confirm">Remove</button>
+            </div>
+        </div>
+    </div>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script>
@@ -1166,6 +1192,7 @@
         const detailSheet = document.getElementById('detail-sheet');
         const permissionSheet = document.getElementById('permission-sheet');
         const confirmSheet = document.getElementById('confirm-sheet');
+        const removeSheet = document.getElementById('remove-sheet');
         const permissionText = document.getElementById('permission-text');
         const allowToggle = document.getElementById('allow-toggle');
         const allowState = document.getElementById('allow-state');
@@ -1178,6 +1205,7 @@
         let query = '';
         let current = null;
         let pending = null;
+        let pendingRemove = null;
         let toastTimer = 0;
 
         // The phone remembers the answer for the next install.
@@ -1274,7 +1302,9 @@
             return art;
         }
 
-        function appTile(app) {
+        // The Library gives every tile a Remove button, so one app can leave
+        // the phone without touching the others.
+        function appTile(app, onRemove) {
             const owned = isInstalled(app);
             const tile = document.createElement('article');
             tile.className = 'tile';
@@ -1299,7 +1329,7 @@
             const type = document.createElement('span');
             type.className = 'tile-type';
             type.textContent = app.type || 'Web App';
-            foot.appendChild(type);
+            if (!onRemove) foot.appendChild(type);
 
             const get = document.createElement('button');
             get.type = 'button';
@@ -1310,6 +1340,16 @@
                 else startInstall(app);
             });
             foot.appendChild(get);
+
+            if (onRemove) {
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'get remove';
+                remove.textContent = 'REMOVE';
+                remove.setAttribute('aria-label', 'Remove ' + (app.name || app.id));
+                remove.addEventListener('click', () => onRemove(app));
+                foot.appendChild(remove);
+            }
 
             body.appendChild(foot);
             tile.appendChild(body);
@@ -1400,7 +1440,7 @@
                 empty.appendChild(link);
                 libraryGrid.appendChild(empty);
             } else {
-                for (const app of installed) libraryGrid.appendChild(appTile(app));
+                for (const app of installed) libraryGrid.appendChild(appTile(app, askRemove));
             }
 
             const total = installed.length;
@@ -1565,6 +1605,35 @@
             allowInstalls = allowToggle.checked;
             saveAllow();
             renderAllow();
+        });
+
+        function askRemove(app) {
+            pendingRemove = app;
+            document.getElementById('remove-title').textContent = 'Remove ' + (app.name || 'this app') + '?';
+            removeSheet.hidden = false;
+        }
+
+        document.getElementById('remove-cancel').addEventListener('click', () => {
+            removeSheet.hidden = true;
+            pendingRemove = null;
+        });
+
+        document.getElementById('remove-confirm').addEventListener('click', () => {
+            removeSheet.hidden = true;
+            if (!pendingRemove) return;
+            const name = pendingRemove.name || 'The app';
+            installed = installed.filter((entry) => entry.id !== pendingRemove.id);
+            pendingRemove = null;
+            saveInstalled();
+            renderAll();
+            toast(name + ' is removed', 'success');
+        });
+
+        removeSheet.addEventListener('click', (event) => {
+            if (event.target === removeSheet) {
+                removeSheet.hidden = true;
+                pendingRemove = null;
+            }
         });
 
         document.getElementById('clear-installs').addEventListener('click', () => {
