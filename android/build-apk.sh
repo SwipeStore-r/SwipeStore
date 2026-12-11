@@ -7,6 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 VERSION=$(node -p "require('./package.json').version")
+# 1.4.2 becomes 10402, so a newer APK can install over the old one.
+VERSION_CODE=$(node -p "const v=require('./package.json').version.split('.').map(Number); v[0]*10000+v[1]*100+v[2]")
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
 if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
     echo "::error::ANDROID_HOME is not set, so the Android tools cannot be found"
@@ -41,7 +43,7 @@ javac -nowarn -source 8 -target 8 -bootclasspath "$ANDROID_JAR" \
     --manifest android/AndroidManifest.xml \
     --min-sdk-version 24 \
     --target-sdk-version 34 \
-    --version-code 1 \
+    --version-code "$VERSION_CODE" \
     --version-name "$VERSION" \
     "$WORK/res.zip"
 

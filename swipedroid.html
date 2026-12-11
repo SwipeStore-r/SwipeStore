@@ -1037,7 +1037,7 @@
                         <span id="library-count"></span>
                     </div>
                     <div class="grid" id="library-grid"></div>
-                    <p class="note">Your installed apps stay on this phone. Open one and it takes the whole screen, like an app from the store.</p>
+                    <p class="note">Installed apps sit on your home screen, with their own icon. Remove one here or from the home screen, and the Library follows.</p>
                 </section>
 
                 <section id="view-submit" hidden>
@@ -1096,6 +1096,7 @@
                         <h3>Installed apps</h3>
                         <p class="card-note" id="install-summary">No app is installed.</p>
                         <button type="button" class="pill quiet" id="clear-installs">Remove every installed app</button>
+                        <p class="card-note" style="margin: 12px 0 0;">This also removes the app icons from your home screen.</p>
                     </div>
 
                     <p class="note">SwipeDroid is the phone store. It does not update itself, and it opens the apps at their websites. <a href="/">SwipeStore for desktop</a> keeps its own updater.</p>
@@ -1187,6 +1188,10 @@
         // runs on the phone. ?droid=1 shows the same flow on a computer.
         const IN_DROID = /SwipeDroid/i.test(navigator.userAgent || '') ||
             /(?:^|[?&])droid=1(?:&|$)/.test(location.search);
+
+        // The phone app adds this bridge, so an install can also put the app on
+        // the home screen. A normal browser has no bridge and no home screen.
+        const PHONE = window.SwipeDroidPhone || null;
 
         const grid = document.getElementById('app-grid');
         const libraryGrid = document.getElementById('library-grid');
@@ -1512,9 +1517,66 @@
             else window.open(target, '_blank', 'noopener');
         }
 
+        // An installed app gets a launcher shortcut, the way a store app gets an
+        // icon on the home screen. The phone answers "pinned" when it asked the
+        // launcher for the spot.
+        function phoneInstall(app) {
+            if (!PHONE || typeof PHONE.install !== 'function') return false;
+            if (!/^https:\/\//i.test(app.url || '')) return false;
+            try {
+                return PHONE.install(String(app.id), String(app.name || app.id), app.url, app.icon || '') === 'pinned';
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function phoneRemove(id) {
+            if (!PHONE || typeof PHONE.remove !== 'function') return;
+            try {
+                PHONE.remove(String(id));
+            } catch (err) {
+                // The Library still drops the app.
+            }
+        }
+
+        // The apps that still sit on the home screen, or null when the phone
+        // cannot tell us.
+        function phoneAppIds() {
+            if (!PHONE || typeof PHONE.installedIds !== 'function') return null;
+            try {
+                const raw = PHONE.installedIds();
+                if (!raw) return null;
+                const list = JSON.parse(raw);
+                return Array.isArray(list) ? list.map(String) : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // A user can delete an installed app from the home screen like any other
+        // app. The next check sees it is gone and takes it out of the Library.
+        function recheckPhoneApps() {
+            const onPhone = phoneAppIds();
+            if (!onPhone) return;
+
+            const kept = installed.filter((entry) => entry.shortcut !== true || onPhone.indexOf(String(entry.id)) !== -1);
+            if (kept.length === installed.length) return;
+
+            const gone = installed.length - kept.length;
+            installed = kept;
+            saveInstalled();
+            renderAll();
+            toast(gone === 1
+                ? '1 app is gone from your phone, so it left the Library'
+                : gone + ' apps are gone from your phone, so they left the Library');
+        }
+
+        // The phone calls this when the store comes back to the screen.
+        window.swipeDroidRecheck = recheckPhoneApps;
+
         function installApp(app) {
             const list = installed.filter((entry) => entry.id !== app.id);
-            list.push({
+            const entry = {
                 id: app.id,
                 name: app.name || app.id,
                 author: app.author || 'Unknown',
@@ -1523,11 +1585,18 @@
                 url: app.url,
                 icon: app.icon || '',
                 installedAt: Date.now()
-            });
+            };
+
+            // A shortcut is the app's own icon on the home screen.
+            if (phoneInstall(entry)) entry.shortcut = true;
+
+            list.push(entry);
             installed = list;
             saveInstalled();
             renderAll();
-            toast(app.name + ' is installed', 'success');
+            toast(entry.shortcut
+                ? app.name + ' is installed on your home screen'
+                : app.name + ' is installed', 'success');
             openApp(app);
         }
 
@@ -1706,6 +1775,7 @@
             removeSheet.hidden = true;
             if (!pendingRemove) return;
             const name = pendingRemove.name || 'The app';
+            phoneRemove(pendingRemove.id);
             installed = installed.filter((entry) => entry.id !== pendingRemove.id);
             pendingRemove = null;
             saveInstalled();
@@ -1721,6 +1791,7 @@
         });
 
         document.getElementById('clear-installs').addEventListener('click', () => {
+            for (const entry of installed) phoneRemove(entry.id);
             installed = [];
             saveInstalled();
             renderAll();
@@ -1792,7 +1863,14 @@
             const loaded = await readCatalog();
             apps = Array.isArray(loaded) ? loaded.filter((app) => app && app.id) : [];
             renderAll();
+            recheckPhoneApps();
         })();
+
+        // The phone brings the page back to the front when it resumes, but a
+        // browser tab reports the same thing this way.
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) recheckPhoneApps();
+        });
 
         (async function loadApk() {
             const button = document.getElementById('apk-btn');
