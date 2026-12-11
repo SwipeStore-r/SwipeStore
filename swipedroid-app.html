@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#0b0b0f">
+    <title>SwipeDroid app</title>
+    <link rel="icon" type="image/png" href="/assets/icon.png">
+    <style>
+        /* One installed app takes the whole screen, the way a store app does. */
+        :root {
+            --bg: #0b0b0f;
+            --bar: #16161c;
+            --text: #f5f5f7;
+            --muted: #9a9aa5;
+            --tint: #0a84ff;
+            --field: #26262f;
+            --hair: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 0 0 auto;
+            padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+            background: var(--bar);
+            border-bottom: 1px solid var(--hair);
+        }
+
+        .back {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 auto;
+            border: none;
+            border-radius: 50%;
+            background: var(--field);
+            color: var(--text);
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .app-icon {
+            width: 32px;
+            height: 32px;
+            flex: 0 0 auto;
+            border-radius: 8px;
+            object-fit: cover;
+            background: var(--field);
+        }
+
+        .bar-text {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .app-name {
+            font-size: 14.5px;
+            font-weight: 650;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .app-sub {
+            font-size: 11px;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .bar-link {
+            flex: 0 0 auto;
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: var(--field);
+            color: var(--text);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .stage {
+            position: relative;
+            flex: 1 1 auto;
+            min-height: 0;
+            background: #ffffff;
+        }
+
+        iframe {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #ffffff;
+        }
+
+        /* The splash covers the app until it answers. */
+        .splash {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .splash img {
+            width: 78px;
+            height: 78px;
+            border-radius: 20px;
+            object-fit: cover;
+            background: var(--field);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .splash .splash-name {
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .splash .splash-text {
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+
+        .fallback {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 28px;
+            background: var(--bg);
+            text-align: center;
+        }
+
+        .fallback h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 750;
+            letter-spacing: -0.02em;
+        }
+
+        .fallback p {
+            margin: 0;
+            max-width: 36ch;
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: var(--muted);
+        }
+
+        .open-btn {
+            margin-top: 6px;
+            padding: 13px 26px;
+            border: none;
+            border-radius: 999px;
+            background: var(--tint);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 650;
+            text-decoration: none;
+            box-shadow: 0 12px 26px rgba(10, 132, 255, 0.28);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <header class="bar">
+        <button type="button" class="back" id="back" aria-label="Back to SwipeDroid">&#8249;</button>
+        <img class="app-icon" id="app-icon" alt="">
+        <div class="bar-text">
+            <div class="app-name" id="app-name">SwipeDroid app</div>
+            <div class="app-sub">Installed with SwipeDroid</div>
+        </div>
+        <a class="bar-link" id="open-link" href="swipedroid.html">Store</a>
+    </header>
+
+    <div class="stage">
+        <iframe id="frame" title="App" hidden allow="camera; microphone; clipboard-write; fullscreen; geolocation"></iframe>
+
+        <div class="splash" id="splash">
+            <img id="splash-icon" alt="">
+            <div class="splash-name" id="splash-name">Starting…</div>
+            <div class="splash-text">This app comes from its website.</div>
+        </div>
+
+        <div class="fallback" id="fallback" hidden>
+            <h1 id="fallback-title">This app does not open inside SwipeDroid</h1>
+            <p>The website puts a limit on how it is shown. Open it on its own page; it still takes the whole screen.</p>
+            <a class="open-btn" id="fallback-open" href="swipedroid.html">Open the app</a>
+        </div>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(location.search);
+        const target = params.get('url') || '';
+        const name = params.get('name') || 'SwipeDroid app';
+        const icon = params.get('icon') || '';
+
+        const frame = document.getElementById('frame');
+        const splash = document.getElementById('splash');
+        const fallback = document.getElementById('fallback');
+        const fallbackOpen = document.getElementById('fallback-open');
+        const openLink = document.getElementById('open-link');
+        let loaded = false;
+        let timer = 0;
+
+        document.title = name;
+        document.getElementById('app-name').textContent = name;
+        document.getElementById('splash-name').textContent = name;
+        if (icon) {
+            document.getElementById('app-icon').src = icon;
+            document.getElementById('splash-icon').src = icon;
+        } else {
+            document.getElementById('app-icon').hidden = true;
+            document.getElementById('splash-icon').hidden = true;
+        }
+
+        function showFallback() {
+            if (loaded) return;
+            splash.hidden = true;
+            fallback.hidden = false;
+            openLink.href = target || 'swipedroid.html';
+            openLink.textContent = 'Browser';
+        }
+
+        function showFrame() {
+            loaded = true;
+            clearTimeout(timer);
+            splash.hidden = true;
+            fallback.hidden = true;
+            frame.hidden = false;
+        }
+
+        // A page that refuses to be framed never sends a load that we can read,
+        // so a short wait decides when to offer the full page instead.
+        if (!/^https:\/\//i.test(target)) {
+            splash.hidden = true;
+            fallback.hidden = false;
+            document.getElementById('fallback-title').textContent = 'This app has no website link';
+            fallbackOpen.textContent = 'Back to SwipeDroid';
+            fallbackOpen.href = 'swipedroid.html';
+        } else {
+            fallbackOpen.href = target;
+            fallbackOpen.textContent = 'Open the app';
+            frame.src = target;
+            frame.addEventListener('load', showFrame);
+            timer = setTimeout(showFallback, 7000);
+        }
+
+        document.getElementById('back').addEventListener('click', () => {
+            // The store is one step back in the phone app; a new tab has none.
+            if (history.length > 1) history.back();
+            else location.href = 'swipedroid.html';
+        });
+    </script>
+</body>
+</html>
