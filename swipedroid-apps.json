@@ -1,0 +1,12 @@
+[
+  {
+    "id": "quizkeen-lar-spela-tavla",
+    "name": "QuizKeen — Lär. Spela. Tävla.",
+    "author": "quizkeen.vercel.app",
+    "description": "Live-flerspelar-quizar med XP, mynt och minispel.",
+    "type": "Web App",
+    "version": "1.0.0",
+    "url": "https://quizkeen.vercel.app/",
+    "icon": "https://quizkeen.vercel.app/icons/apple-touch-icon.png"
+  }
+]
