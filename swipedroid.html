@@ -1161,6 +1161,17 @@
         </div>
     </div>
 
+    <div id="frame-sheet" class="sheet" hidden>
+        <div class="alert">
+            <h3 id="frame-title">This app opens in your browser</h3>
+            <p id="frame-text">The website does not let SwipeDroid show it inside the app.</p>
+            <div class="alert-actions">
+                <button type="button" id="frame-cancel">Cancel</button>
+                <button type="button" class="primary" id="frame-anyway">Get it anyway</button>
+            </div>
+        </div>
+    </div>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script>
@@ -1206,6 +1217,9 @@
         let current = null;
         let pending = null;
         let pendingRemove = null;
+        let pendingFrame = null;
+        let frameChecking = false;
+        const frameVerdicts = new Map();
         let toastTimer = 0;
 
         // The phone remembers the answer for the next install.
@@ -1517,12 +1531,39 @@
             openApp(app);
         }
 
-        function startInstall(app) {
-            if (!app || !/^https:\/\//i.test(app.url || '')) {
-                toast('This app has no website link yet.', 'error');
-                return;
+        // The store asks /api/frame before it installs, so a website that
+        // blocks frames gets a warning at Get, not only after the app opens.
+        async function frameVerdict(url) {
+            if (frameVerdicts.has(url)) return frameVerdicts.get(url);
+
+            let verdict = null;
+            try {
+                const response = await fetch('/api/frame?url=' + encodeURIComponent(url), {
+                    headers: { Accept: 'application/json' }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data && data.ok) verdict = { blocked: data.allowed === false, reason: data.reason || '' };
+                }
+            } catch (err) {
+                verdict = null;
             }
 
+            // A failed check is not remembered, so the next Get tries again.
+            if (verdict) frameVerdicts.set(url, verdict);
+            return verdict;
+        }
+
+        function askFrameBlocked(app, reason) {
+            pendingFrame = app;
+            document.getElementById('frame-title').textContent = (app.name || 'This app') + ' opens in your browser';
+            document.getElementById('frame-text').textContent = (reason ? reason + ' ' : '') +
+                'SwipeDroid can still put it on your phone, but it opens full screen in your browser.';
+            document.getElementById('frame-sheet').hidden = false;
+        }
+
+        // The permission step runs after the frame check.
+        function proceedInstall(app) {
             if (allowInstalls) {
                 installApp(app);
                 return;
@@ -1531,6 +1572,31 @@
             pending = app;
             permissionText.textContent = 'SwipeDroid will put ' + (app.name || 'this app') + ' on your phone and open it.';
             permissionSheet.hidden = false;
+        }
+
+        async function startInstall(app) {
+            if (!app || !/^https:\/\//i.test(app.url || '')) {
+                toast('This app has no website link yet.', 'error');
+                return;
+            }
+
+            if (frameChecking) return;
+            frameChecking = true;
+            toast('Checking ' + (app.name || 'the app') + '…');
+
+            let verdict = null;
+            try {
+                verdict = await frameVerdict(app.url);
+            } finally {
+                frameChecking = false;
+            }
+
+            if (verdict && verdict.blocked) {
+                askFrameBlocked(app, verdict.reason);
+                return;
+            }
+
+            proceedInstall(app);
         }
 
         function showView(name) {
@@ -1599,6 +1665,24 @@
             renderAllow();
             if (pending) installApp(pending);
             pending = null;
+        });
+
+        document.getElementById('frame-cancel').addEventListener('click', () => {
+            document.getElementById('frame-sheet').hidden = true;
+            pendingFrame = null;
+        });
+
+        document.getElementById('frame-anyway').addEventListener('click', () => {
+            document.getElementById('frame-sheet').hidden = true;
+            if (pendingFrame) proceedInstall(pendingFrame);
+            pendingFrame = null;
+        });
+
+        document.getElementById('frame-sheet').addEventListener('click', (event) => {
+            if (event.target === document.getElementById('frame-sheet')) {
+                document.getElementById('frame-sheet').hidden = true;
+                pendingFrame = null;
+            }
         });
 
         allowToggle.addEventListener('change', () => {
