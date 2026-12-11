@@ -144,12 +144,16 @@ public class MainActivity extends Activity {
                                     icon = Icon.createWithResource(MainActivity.this, getApplicationInfo().icon);
                                 }
 
-                                ShortcutInfo shortcut = new ShortcutInfo.Builder(MainActivity.this, SHORTCUT_PREFIX + appId)
+                                ShortcutInfo.Builder builder = new ShortcutInfo.Builder(MainActivity.this, SHORTCUT_PREFIX + appId)
                                     .setShortLabel(appName)
                                     .setLongLabel(appName)
                                     .setIcon(icon)
-                                    .setIntent(open)
-                                    .build();
+                                    .setIntent(open);
+
+                                // A long-lived shortcut is one SwipeDroid may remove
+                                // again when the user deletes the app in the Library.
+                                if (Build.VERSION.SDK_INT >= 30) builder.setLongLived(true);
+                                ShortcutInfo shortcut = builder.build();
 
                                 manager.requestPinShortcut(shortcut, null);
                             } catch (Exception err) {
