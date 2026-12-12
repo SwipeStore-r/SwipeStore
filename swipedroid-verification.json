@@ -2,5 +2,9 @@
   "quizkeen-lar-spela-tavla": {
     "name": "QuizKeen — Lär. Spela. Tävla.",
     "verified": false
+  },
+  "knits-macos-knitted-for-linux": {
+    "name": "Knits — macOS, knitted for Linux",
+    "verified": false
   }
 }
