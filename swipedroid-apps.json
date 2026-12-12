@@ -8,5 +8,15 @@
     "version": "1.0.0",
     "url": "https://quizkeen.vercel.app/",
     "icon": "https://quizkeen.vercel.app/icons/apple-touch-icon.png"
+  },
+  {
+    "id": "knits-macos-knitted-for-linux",
+    "name": "Knits — macOS, knitted for Linux",
+    "author": "knits-nine.vercel.app",
+    "description": "Knits is a macOS-style desktop environment you can run in a browser or install on any Debian-based Linux device.",
+    "type": "Web App",
+    "version": "1.0.0",
+    "url": "https://knits-nine.vercel.app/appers",
+    "icon": "https://knits-nine.vercel.app/favicon.svg"
   }
 ]
