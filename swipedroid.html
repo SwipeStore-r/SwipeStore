@@ -1037,7 +1037,7 @@
                         <span id="library-count"></span>
                     </div>
                     <div class="grid" id="library-grid"></div>
-                    <p class="note">Installed apps sit on your home screen, with their own icon. Remove one here or from the home screen, and the Library follows.</p>
+                    <p class="note">On a phone that supports it, an installed app gets an icon on your home screen. Remove one here and it leaves the Library. Android does not let SwipeDroid delete the icon, and the icon no longer opens the app. Touch and hold the icon to remove it. Delete it on the home screen and the Library drops the app too.</p>
                 </section>
 
                 <section id="view-submit" hidden>
@@ -1095,8 +1095,8 @@
                     <div class="card">
                         <h3>Installed apps</h3>
                         <p class="card-note" id="install-summary">No app is installed.</p>
-                        <button type="button" class="pill quiet" id="clear-installs">Remove every installed app</button>
-                        <p class="card-note" style="margin: 12px 0 0;">This also removes the app icons from your home screen.</p>
+                        <button type="button" class="pill quiet" id="clear-installs">Remove every app from the Library</button>
+                        <p class="card-note" style="margin: 12px 0 0;">This takes the apps out of the Library. Android does not let SwipeDroid delete their home screen icons. Touch and hold each icon to remove it.</p>
                     </div>
 
                     <p class="note">SwipeDroid is the phone store. It does not update itself, and it opens the apps at their websites. <a href="/">SwipeStore for desktop</a> keeps its own updater.</p>
@@ -1154,7 +1154,7 @@
     <div id="remove-sheet" class="sheet" hidden>
         <div class="alert">
             <h3 id="remove-title">Remove this app?</h3>
-            <p>The app leaves your phone. You can get it again from the store.</p>
+            <p>This app leaves your Library. Android does not let SwipeDroid delete its home screen icon, and the icon no longer opens the app. Touch and hold the icon to remove it.</p>
             <div class="alert-actions">
                 <button type="button" id="remove-cancel">Keep</button>
                 <button type="button" class="primary" id="remove-confirm">Remove</button>
@@ -1780,7 +1780,7 @@
             pendingRemove = null;
             saveInstalled();
             renderAll();
-            toast(name + ' is removed', 'success');
+            toast(name + ' left the Library. Its home screen icon stays.', 'success');
         });
 
         removeSheet.addEventListener('click', (event) => {
@@ -1795,7 +1795,7 @@
             installed = [];
             saveInstalled();
             renderAll();
-            toast('Every installed app is removed');
+            toast('Every app left the Library. The home screen icons stay.');
         });
 
         detailSheet.addEventListener('click', (event) => {

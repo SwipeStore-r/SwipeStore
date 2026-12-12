@@ -29,7 +29,8 @@ import java.util.List;
 // An installed app also gets a launcher shortcut, so it sits on the home screen
 // like an app from Google Play. The shortcut opens that one app full screen.
 // The page can read the shortcuts back, so an app that the user deletes from
-// the home screen also leaves the SwipeDroid Library.
+// the home screen also leaves the SwipeDroid Library. Android keeps a pinned
+// icon when the user removes the app: only the user can delete that icon.
 public class MainActivity extends Activity {
     private static final String SITE = "https://swiipestore.vercel.app/";
     private static final String HOME = SITE + "swipedroid.html";
@@ -150,8 +151,6 @@ public class MainActivity extends Activity {
                                     .setIcon(icon)
                                     .setIntent(open);
 
-                                // A long-lived shortcut is one SwipeDroid may remove
-                                // again when the user deletes the app in the Library.
                                 if (Build.VERSION.SDK_INT >= 30) builder.setLongLived(true);
                                 ShortcutInfo shortcut = builder.build();
 
@@ -178,8 +177,11 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 30) manager.removeLongLivedShortcuts(keys);
                 else manager.removeDynamicShortcuts(keys);
             } catch (Exception err) {
-                // A pinned shortcut belongs to the launcher; disabling is enough.
+                // A pinned icon belongs to the launcher. Android does not let the
+                // app delete it.
             }
+            // The icon stays on the home screen. Disabling it stops it from
+            // opening the app, and Android shows this message if the user taps it.
             try {
                 manager.disableShortcuts(keys, "Removed from SwipeDroid");
             } catch (Exception err) {
