@@ -6,6 +6,13 @@
     <meta name="theme-color" content="#101014">
     <title>SwipeDroid - SwipeStore for Android</title>
     <link rel="icon" type="image/png" href="/assets/icon.png">
+    <script>
+        // The web page is a download page: catalog, Add an app, download.
+        // The SwipeDroid app keeps the store menu, the Library and Settings.
+        if (!/SwipeDroid/i.test(navigator.userAgent || '') && !/(?:^|[?&])droid=1(?:&|$)/.test(location.search)) {
+            document.documentElement.className = 'web';
+        }
+    </script>
     <style>
         /* SwipeDroid uses the SwipeStore look (rounded cards, one blue accent)
            inside an Epic Games Store layout: a side bar, a top bar with search,
@@ -934,6 +941,52 @@
             transform: translate(-50%, 0);
         }
 
+        /* A normal browser gets the download page. The app menu, the Library
+           and Settings stay in the SwipeDroid app. */
+        .web-only,
+        .web-nav {
+            display: none;
+        }
+
+        .web-nav {
+            align-items: center;
+            gap: 16px;
+        }
+
+        .web-nav a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .web-nav a:hover {
+            color: var(--text);
+        }
+
+        html.web .sidebar,
+        html.web .tabbar,
+        html.web .app-only {
+            display: none !important;
+        }
+
+        html.web .shell {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        html.web .top-brand {
+            display: inline;
+        }
+
+        html.web .web-nav {
+            display: flex;
+        }
+
+        html.web .web-only {
+            display: block;
+        }
+
         @media (max-width: 900px) {
             .shell {
                 grid-template-columns: minmax(0, 1fr);
@@ -978,6 +1031,13 @@
                 padding-right: 16px;
             }
         }
+
+        /* The web page keeps its two links on a small screen. */
+        @media (max-width: 620px) {
+            html.web .top-link {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -989,9 +1049,9 @@
             </a>
             <nav class="nav">
                 <button type="button" class="nav-item active" data-view="store">Store</button>
-                <button type="button" class="nav-item" data-view="library">Library <span class="nav-count" id="nav-count"></span></button>
+                <button type="button" class="nav-item app-only" data-view="library">Library <span class="nav-count" id="nav-count"></span></button>
                 <button type="button" class="nav-item" data-view="submit">Add an app</button>
-                <button type="button" class="nav-item" data-view="settings">Settings</button>
+                <button type="button" class="nav-item app-only" data-view="settings">Settings</button>
             </nav>
             <div class="side-foot">
                 <a href="/">SwipeStore for desktop</a>
@@ -1003,6 +1063,10 @@
             <header class="topbar">
                 <span class="top-brand">SwipeDroid</span>
                 <input type="search" id="app-search" class="search" placeholder="Search apps" autocomplete="off" spellcheck="false" aria-label="Search apps">
+                <nav class="web-nav">
+                    <a href="catalog.html">Catalog</a>
+                    <a href="#" data-view="submit">Add an app</a>
+                </nav>
                 <a class="top-link" href="/">SwipeStore</a>
             </header>
 
@@ -1021,6 +1085,16 @@
                         </div>
                     </div>
 
+                    <div class="card web-only" id="download-card">
+                        <h3>Download SwipeDroid</h3>
+                        <p class="card-note">Get the APK on your phone and open it to install. Android may ask you to allow installs from this browser.</p>
+                        <div class="apk-row">
+                            <a class="pill" id="apk-btn" href="https://github.com/SwipeStore-r/SwipeStore/releases">Download the APK</a>
+                            <span id="apk-info"></span>
+                        </div>
+                        <p class="card-note" id="apk-note" style="margin: 12px 0 0;">The APK comes from the newest release.</p>
+                    </div>
+
                     <div class="section-head">
                         <h2>Apps</h2>
                         <span id="app-count"></span>
@@ -1031,7 +1105,7 @@
                     <p class="note">SwipeDroid has no automatic updates. It opens the app's website, so you always get the newest version there.</p>
                 </section>
 
-                <section id="view-library" hidden>
+                <section id="view-library" class="app-only" hidden>
                     <div class="section-head">
                         <h2>Library</h2>
                         <span id="library-count"></span>
@@ -1064,7 +1138,7 @@
                     <p class="note">A page without a title uses its web address as the name. The icon comes from the page, and the description comes from its meta tags.</p>
                 </section>
 
-                <section id="view-settings" hidden>
+                <section id="view-settings" class="app-only" hidden>
                     <div class="section-head">
                         <h2>Settings</h2>
                         <span></span>
@@ -1080,16 +1154,6 @@
                                 <span class="track"></span>
                             </label>
                         </div>
-                    </div>
-
-                    <div class="card">
-                        <h3>Install SwipeDroid</h3>
-                        <p class="card-note">Get the APK on your phone and open it to install. Android may ask you to allow installs from this browser.</p>
-                        <div class="apk-row">
-                            <a class="pill" id="apk-btn" href="https://github.com/SwipeStore-r/SwipeStore/releases">Download the APK</a>
-                            <span id="apk-info"></span>
-                        </div>
-                        <p class="card-note" id="apk-note" style="margin: 12px 0 0;">The APK comes from the newest release.</p>
                     </div>
 
                     <div class="card">
@@ -1111,9 +1175,9 @@
 
     <nav class="tabbar">
         <button type="button" class="tab active" data-view="store">Store</button>
-        <button type="button" class="tab" data-view="library">Library</button>
+        <button type="button" class="tab app-only" data-view="library">Library</button>
         <button type="button" class="tab" data-view="submit">Add</button>
-        <button type="button" class="tab" data-view="settings">Settings</button>
+        <button type="button" class="tab app-only" data-view="settings">Settings</button>
     </nav>
 
     <div id="detail-sheet" class="sheet" hidden>
@@ -1324,7 +1388,8 @@
         // The Library gives every tile a Remove button, so one app can leave
         // the phone without touching the others.
         function appTile(app, onRemove) {
-            const owned = isInstalled(app);
+            // On the web nothing is installed, so every tile opens the app site.
+            const owned = IN_DROID && isInstalled(app);
             const tile = document.createElement('article');
             tile.className = 'tile';
             tile.appendChild(artElement(app, owned));
@@ -1353,10 +1418,10 @@
             const get = document.createElement('button');
             get.type = 'button';
             get.className = 'get' + (owned ? ' owned' : '');
-            get.textContent = owned ? 'OPEN' : 'GET';
+            get.textContent = owned || !IN_DROID ? 'OPEN' : 'GET';
             get.addEventListener('click', () => {
-                if (owned) openApp(app);
-                else startInstall(app);
+                if (IN_DROID && !owned) startInstall(app);
+                else openApp(app);
             });
             foot.appendChild(get);
 
@@ -1417,6 +1482,21 @@
             const title = document.getElementById('hero-title');
             const text = document.getElementById('hero-text');
             const action = document.getElementById('hero-action');
+
+            // The web page sells SwipeDroid itself, not the first app.
+            if (!IN_DROID) {
+                icon.style.display = 'block';
+                icon.src = 'assets/icon.png';
+                title.textContent = 'SwipeDroid for Android';
+                text.textContent = 'Browse the catalog and add any website as an app. Download SwipeDroid to put those apps on your home screen.';
+                action.textContent = 'Download SwipeDroid';
+                delete action.dataset.view;
+                action.onclick = () => {
+                    const card = document.getElementById('download-card');
+                    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                };
+                return;
+            }
 
             if (!apps.length) {
                 icon.style.display = 'none';
@@ -1497,7 +1577,7 @@
             document.getElementById('detail-name').textContent = app.name || app.id;
             document.getElementById('detail-author').textContent = app.author || 'Unknown';
             document.getElementById('detail-text').textContent = app.description || 'No description yet.';
-            document.getElementById('detail-get').textContent = isInstalled(app) ? 'Open' : 'Get';
+            document.getElementById('detail-get').textContent = IN_DROID && !isInstalled(app) ? 'Get' : 'Open';
             detailSheet.hidden = false;
         }
 
@@ -1702,7 +1782,7 @@
         document.getElementById('detail-get').addEventListener('click', () => {
             detailSheet.hidden = true;
             if (!current) return;
-            if (isInstalled(current)) openApp(current);
+            if (!IN_DROID || isInstalled(current)) openApp(current);
             else startInstall(current);
         });
 
