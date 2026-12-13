@@ -979,6 +979,10 @@
             display: inline;
         }
 
+        html.web .top-link {
+            display: none;
+        }
+
         html.web .web-nav {
             display: flex;
         }
@@ -1034,8 +1038,12 @@
 
         /* The web page keeps its two links on a small screen. */
         @media (max-width: 620px) {
-            html.web .top-link {
-                display: none;
+            html.web .web-nav {
+                gap: 10px;
+            }
+
+            html.web .web-nav a {
+                font-size: 12.5px;
             }
         }
     </style>
@@ -1086,7 +1094,7 @@
                     </div>
 
                     <div class="card web-only" id="download-card">
-                        <h3>Download SwipeDroid</h3>
+                        <h3>Install SwipeDroid</h3>
                         <p class="card-note">Get the APK on your phone and open it to install. Android may ask you to allow installs from this browser.</p>
                         <div class="apk-row">
                             <a class="pill" id="apk-btn" href="https://github.com/SwipeStore-r/SwipeStore/releases">Download the APK</a>
