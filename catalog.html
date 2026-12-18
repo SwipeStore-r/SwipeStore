@@ -219,6 +219,33 @@
             overflow: hidden;
         }
 
+        .app-desc.expanded {
+            display: block;
+            overflow: visible;
+        }
+
+        .desc-toggle {
+            display: block;
+            margin: -8px 0 12px;
+            padding: 0;
+            border: 0;
+            background: none;
+            font: inherit;
+            font-size: 12.5px;
+            font-weight: 650;
+            color: var(--tint);
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .desc-toggle:hover {
+            text-decoration: underline;
+        }
+
+        .desc-toggle[hidden] {
+            display: none;
+        }
+
         .app-foot {
             display: flex;
             align-items: center;
@@ -330,7 +357,22 @@
             const body = element('div', 'app-body');
             body.appendChild(element('h2', 'app-name', app.name || app.id || 'App'));
             body.appendChild(element('p', 'app-author', 'by ' + (app.author || 'Unknown')));
-            body.appendChild(element('p', 'app-desc', app.description || 'No description yet.'));
+            const desc = element('p', 'app-desc', app.description || 'No description yet.');
+            body.appendChild(desc);
+
+            const toggle = element('button', 'desc-toggle', 'more...');
+            toggle.type = 'button';
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.hidden = true;
+            toggle.onclick = function () {
+                const open = !desc.classList.contains('expanded');
+                desc.classList.toggle('expanded', open);
+                toggle.textContent = open ? 'hide' : 'more...';
+                toggle.setAttribute('aria-expanded', String(open));
+            };
+            body.appendChild(toggle);
+            box._desc = desc;
+            box._toggle = toggle;
 
             const foot = element('div', 'app-foot');
             const tags = element('div', 'tags');
@@ -351,6 +393,22 @@
             return box;
         }
 
+        // Only a description that is cut off gets a "more..." button.
+        function updateToggles() {
+            grid.querySelectorAll('.app').forEach((box) => {
+                const desc = box._desc;
+                const toggle = box._toggle;
+                if (!desc || !toggle) return;
+                if (desc.classList.contains('expanded')) {
+                    toggle.hidden = false;
+                    return;
+                }
+                toggle.hidden = desc.scrollHeight <= desc.clientHeight + 1;
+            });
+        }
+
+        window.addEventListener('resize', updateToggles);
+
         async function load() {
             for (const url of CATALOGS) {
                 try {
@@ -369,6 +427,7 @@
                         : shown.length + ' apps are in SwipeStore.';
                     status.hidden = true;
                     grid.hidden = false;
+                    updateToggles();
                     return;
                 } catch (err) {
                     // Try the next copy.
