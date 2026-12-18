@@ -501,6 +501,10 @@
             border-top: 1px solid var(--separator);
         }
 
+        .row[hidden] {
+            display: none;
+        }
+
         .row-text h3 {
             margin: 0 0 5px;
             font-size: 14.5px;
@@ -700,6 +704,24 @@
             line-height: 1.55;
         }
 
+        .release-log-text {
+            margin: 0 0 20px;
+            padding: 12px 14px;
+            max-height: 240px;
+            overflow-y: auto;
+            text-align: left;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 13px;
+            line-height: 1.55;
+            color: var(--text);
+            background: rgba(12, 52, 110, 0.05);
+            border: 1px solid var(--separator);
+            border-radius: 16px;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
         .sheet-actions {
             display: flex;
             gap: 8px;
@@ -813,6 +835,15 @@
                         <button id="install-update" class="btn primary" hidden>Update now</button>
                     </div>
                 </div>
+                <div class="row" id="release-log-row" hidden>
+                    <div class="row-text">
+                        <h3 id="release-log-row-title">Release log</h3>
+                        <p>See what changed in the newest SwipeStore release.</p>
+                    </div>
+                    <div class="row-actions">
+                        <button id="show-release-log" class="btn quiet">View release log</button>
+                    </div>
+                </div>
                 <div class="row">
                     <div class="row-text">
                         <h3>In-place updates</h3>
@@ -857,6 +888,17 @@
         </div>
     </div>
 
+    <div id="release-log" class="sheet" hidden>
+        <div class="sheet-card">
+            <h3 id="release-log-title">What's new in SwipeStore</h3>
+            <p>Release notes from GitHub</p>
+            <div class="release-log-text" id="release-log-text"></div>
+            <div class="sheet-actions">
+                <button id="release-log-hide" class="btn primary">Hide</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script>
@@ -890,6 +932,7 @@
             updating: null,
             pendingUpdate: null,
             pendingInstall: null,
+            releaseLog: null,
             viewer: null
         };
 
@@ -920,6 +963,13 @@
             sheetText: document.getElementById('update-sheet-text'),
             sheetLater: document.getElementById('sheet-later'),
             sheetClose: document.getElementById('sheet-close-app'),
+            releaseLog: document.getElementById('release-log'),
+            releaseLogTitle: document.getElementById('release-log-title'),
+            releaseLogText: document.getElementById('release-log-text'),
+            releaseLogHide: document.getElementById('release-log-hide'),
+            releaseLogRow: document.getElementById('release-log-row'),
+            releaseLogRowTitle: document.getElementById('release-log-row-title'),
+            showReleaseLog: document.getElementById('show-release-log'),
             viewer: document.getElementById('viewer'),
             viewerTitle: document.getElementById('viewer-title'),
             viewerFrame: document.getElementById('viewer-frame'),
@@ -1176,9 +1226,48 @@
             el.versionText.textContent = state.version || 'unknown version';
         }
 
+        // The release log is the description written when the GitHub release is
+        // drafted. A new release shows it once on open, and Settings keeps a
+        // button to read the newest one again.
+        const RELEASE_LOG_SEEN_KEY = 'swipestore-release-log-seen';
+
+        function seenRelease() {
+            try {
+                return localStorage.getItem(RELEASE_LOG_SEEN_KEY) || '';
+            } catch (err) {
+                return '';
+            }
+        }
+
+        function openReleaseLog(version, notes) {
+            el.releaseLogTitle.textContent = 'What\'s new in SwipeStore ' + version;
+            el.releaseLogText.textContent = notes;
+            el.releaseLog.hidden = false;
+        }
+
+        function renderReleaseLogRow() {
+            const log = state.releaseLog;
+            el.releaseLogRow.hidden = !(log && log.notes);
+            if (log && log.notes) el.releaseLogRowTitle.textContent = 'Release log — SwipeStore ' + log.version;
+        }
+
+        function noteReleaseLog(version, notes) {
+            if (!version || !notes) return;
+            state.releaseLog = { version: version, notes: notes };
+            renderReleaseLogRow();
+            if (seenRelease() === String(version)) return;
+            try {
+                localStorage.setItem(RELEASE_LOG_SEEN_KEY, String(version));
+            } catch (err) {
+                // Without storage the log still shows on this open.
+            }
+            openReleaseLog(version, notes);
+        }
+
         function renderUpdate() {
             const info = state.update;
             if (!info) return;
+            if (info.ok && info.notes && info.version) noteReleaseLog(info.version, info.notes);
 
             if (!info.ok) {
                 el.updateStatus.textContent = 'Could not check for updates: ' + info.error;
@@ -1593,6 +1682,10 @@
         });
         el.sheetLater.addEventListener('click', closeUpdateSheet);
         el.sheetClose.addEventListener('click', finishStoreUiUpdate);
+        el.releaseLogHide.addEventListener('click', () => { el.releaseLog.hidden = true; });
+        el.showReleaseLog.addEventListener('click', () => {
+            if (state.releaseLog) openReleaseLog(state.releaseLog.version, state.releaseLog.notes);
+        });
         el.checkUpdates.addEventListener('click', () => checkUpdates(true));
         el.installUpdate.addEventListener('click', downloadUpdate);
         document.getElementById('refresh-catalog').addEventListener('click', async () => {
@@ -1610,6 +1703,9 @@
                 // Ask GitHub once when SwipeStore opens whether SwipeStoreCs has
                 // a newer release, so the Update button can name it right away.
                 const release = await bridge.checkStoreUiRelease();
+                if (release && release.ok && release.version) {
+                    noteReleaseLog(release.version, release.notes || '');
+                }
                 if (release && release.ok && release.available) {
                     state.storeUiRelease = release;
                     toast('SwipeStoreCs ' + release.version + ' is available — tap Update in My Apps.', '');

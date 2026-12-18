@@ -529,6 +529,9 @@ async function checkStoreUiRelease() {
         ok: !!release.ok,
         available: !!(release.ok && release.available),
         version: release.version || '',
+        name: release.name || '',
+        notes: release.notes || '',
+        pageUrl: release.pageUrl || updater.RELEASES_PAGE,
         currentVersion: current,
         error: release.ok ? '' : release.error || ''
     };
@@ -813,7 +816,8 @@ app.whenReady().then(async () => {
         title: 'SwipeStore update',
         message: 'SwipeStore ' + result.version + ' is available',
         detail: 'You are running ' + app.getVersion() + '. ' +
-            (result.asset ? 'SwipeStore updates itself in place and keeps your installed apps.' : 'Open the releases page to download it.')
+            (result.asset ? 'SwipeStore updates itself in place and keeps your installed apps.' : 'Open the releases page to download it.') +
+            (result.notes ? '\n\nWhat changed:\n' + result.notes : '')
     });
 
     if (response !== 0) return;

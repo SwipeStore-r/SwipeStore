@@ -103,9 +103,18 @@ async function checkForUpdate(options) {
             return { ok: false, error: 'The newest release has no version tag', pageUrl: RELEASES_PAGE };
         }
 
+        // The release description written when drafting the release becomes the
+        // release log the installed app shows. Line endings are made uniform so
+        // the text reads the same on every platform.
+        const notes = typeof release.body === 'string'
+            ? release.body.replace(/\r\n?/g, '\n').trim().slice(0, 20000)
+            : '';
+
         return {
             ok: true,
             version: version,
+            name: typeof release.name === 'string' ? release.name.trim() : '',
+            notes: notes,
             currentVersion: currentVersion,
             available: isNewer(version, currentVersion),
             asset: pickAsset(release.assets, version, arch),
