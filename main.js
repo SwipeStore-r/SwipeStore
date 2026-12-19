@@ -14,9 +14,10 @@ const RAW_URL = 'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/'
 // The catalog is apps.json. verification.json is the badge list, keyed by app
 // id: an app shows the verified check only when its entry says "verified": true.
 // The file named delete lists the apps that stay, one id per line.
+// The file named change lists new app names, one app per line: id = New name.
 //
 // The contents API answers with the file as it is now, while the raw file server
-// can hand out a five-minute-old copy. A badge or delete change would show late
+// can hand out a five-minute-old copy. A badge, delete or name change would show late
 // through the raw copy, so the API goes first and the raw file is the fallback.
 const CONTENTS_API = 'https://api.github.com/repos/' + REPO + '/contents/';
 
@@ -391,6 +392,38 @@ function keepOnly(apps, keep) {
     return apps.filter((app) => app.id === STORE_UI_ID || keep.has(app.id));
 }
 
+// The change file is plain text: one "app id = New name" line per app. Blank
+// lines, comments and lines without a name are ignored, and an unreadable file
+// changes no name.
+function parseNameChanges(text) {
+    const changes = Object.create(null);
+    if (!text) return changes;
+
+    for (const line of String(text).split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const eq = trimmed.indexOf('=');
+        if (eq <= 0) continue;
+        const id = trimmed.slice(0, eq).trim();
+        const name = trimmed.slice(eq + 1).trim().slice(0, 100);
+        if (!id || !name) continue;
+        changes[id] = name;
+    }
+
+    return changes;
+}
+
+async function loadNameChanges() {
+    return parseNameChanges(await readRepoFile('change'));
+}
+
+function applyNameChanges(apps, changes) {
+    return apps.map((app) => {
+        if (app.id === STORE_UI_ID || !Object.prototype.hasOwnProperty.call(changes, app.id)) return app;
+        return Object.assign({}, app, { name: changes[app.id] });
+    });
+}
+
 // An app removed from the delete file also leaves this computer: its launcher,
 // its icon and its entry in installed.json are removed.
 async function removeUnlisted(keep) {
@@ -415,7 +448,7 @@ async function removeUnlisted(keep) {
 
 // One refresh reads the catalog twice: first for the cards, then to sync the
 // installed apps. The second read reuses the first one's files, so a refresh
-// costs three GitHub reads instead of six. A refresh itself always reads again,
+// costs four GitHub reads instead of eight. A refresh itself always reads again,
 // so a new badge still shows at once.
 const CATALOG_REUSE_MS = 15000;
 let catalogCache = null;
@@ -425,10 +458,11 @@ async function loadCatalog(options) {
         return Object.assign({}, catalogCache.result);
     }
 
-    // The badge list and the delete file download while the catalog does, so a
-    // slow or missing GitHub file never holds up Browse.
+    // The badge list, delete file and change file download while the catalog
+    // does, so a slow or missing GitHub file never holds up Browse.
     const verification = loadVerified();
     const keepList = loadKeepList();
+    const nameChanges = loadNameChanges();
     let apps = [];
     let source = 'none';
     let remoteError = null;
@@ -458,7 +492,8 @@ async function loadCatalog(options) {
     }
 
     const listed = await keepList;
-    const result = { apps: withBadges(withStoreUi(keepOnly(apps, listed.keep)), await verification), source: source };
+    const named = applyNameChanges(keepOnly(apps, listed.keep), await nameChanges);
+    const result = { apps: withBadges(withStoreUi(named), await verification), source: source };
     if (source !== 'online') result.error = remoteError;
     if (listed.empty) result.warning = 'The delete file has no app lines, so nothing was removed.';
     result.keep = listed.keep;
@@ -846,6 +881,7 @@ ipcMain.handle('catalog:get', async () => {
     // by the reuse cache.
     const result = await loadCatalog();
     // Removing a line in the delete file also scraps the app from this computer.
+    // A name in the change file is already applied by loadCatalog.
     const removed = await removeUnlisted(result.keep);
     delete result.keep;
     return Object.assign(result, { removed: removed });

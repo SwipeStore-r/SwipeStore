@@ -172,6 +172,11 @@ async function writeLaunchers(app, context, previous) {
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.writeFileSync(file, content, 'utf8');
     }
+    // A renamed Windows or macOS app gets a new launcher path, so remove the
+    // old launcher files instead of leaving both the old and new shortcuts.
+    for (const file of (previous && previous.files) || []) {
+        if (files.indexOf(file) === -1 && fs.existsSync(file)) fs.rmSync(file, { force: true });
+    }
     refreshDesktopDatabase(context);
 
     if (previous && previous.iconPath && previous.iconPath !== iconPath && fs.existsSync(previous.iconPath)) {

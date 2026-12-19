@@ -145,8 +145,9 @@ require(path.join(__dirname, '..', 'main.js'));
     // GitHub answers with the file content, base64 encoded, in the contents API.
     const repoFile = (text) => ({ ok: true, status: 200, json: async () => ({ content: Buffer.from(text).toString('base64') }) });
     const rawFile = (text) => ({ ok: true, status: 200, text: async () => text });
-    // The delete file lists the apps that stay, one id per line.
-    const serve = (keepLines) => async (url) => {
+    // The delete file lists the apps that stay, one id per line. The change
+    // file lists new app names, one "app id = New name" per line.
+    const serve = (keepLines, changeLines) => async (url) => {
         fetched.push(String(url));
         if (String(url).indexOf('verification.json') !== -1) {
             return repoFile(JSON.stringify({ knits: { verified: true }, quizkeen: { verified: 'yes' } }));
@@ -154,41 +155,49 @@ require(path.join(__dirname, '..', 'main.js'));
         if (String(url).indexOf('/contents/delete?') !== -1) {
             return repoFile(keepLines.join('\n') + '\n');
         }
+        if (String(url).indexOf('/contents/change?') !== -1) {
+            return repoFile(((changeLines || ['# app names']).join('\n')) + '\n');
+        }
         return repoFile(JSON.stringify(catalogBody));
     };
 
-    global.fetch = serve(['# apps that stay', 'knits', 'quizkeen']);
+    const names = ['# app names', 'knits = Knits Deluxe', 'bad line without equals', 'quizkeen =', '= Nameless'];
+    global.fetch = serve(['# apps that stay', 'knits', 'quizkeen'], names);
     const catalog = await stub.handlers['catalog:get']();
     assert.equal(catalog.source, 'online');
-    assert.equal(fetched.length, 3, 'the catalog, the badge list and the delete file are read');
+    assert.equal(fetched.length, 4, 'the catalog, badge list, delete file and change file are read');
     assert.ok(fetched.every((url) => url.indexOf('api.github.com') !== -1), 'the current file comes from the API, not a cached raw copy');
+    assert.equal(catalog.apps.find((app) => app.id === 'knits').name, 'Knits Deluxe', 'the change file sets the new name');
+    assert.equal(catalog.apps.find((app) => app.id === 'quizkeen').name, 'Quizkeen', 'a malformed change line is ignored');
 
-    // If the API refuses, the raw file still loads the catalog and its badge.
+    // If the API refuses, the raw file still loads the catalog, badge and name.
     global.fetch = async (url) => {
         if (String(url).indexOf('api.github.com') !== -1) throw new Error('rate limited');
         if (String(url).indexOf('verification.json') !== -1) return rawFile(JSON.stringify({ knits: { verified: true } }));
         if (String(url).indexOf('/delete?') !== -1) return rawFile('knits\nquizkeen\n');
+        if (String(url).indexOf('/change?') !== -1) return rawFile('knits = Raw Knits\n');
         return rawFile(JSON.stringify(catalogBody));
     };
     const raw = await stub.handlers['catalog:get']();
     assert.equal(raw.source, 'online');
     assert.equal(raw.apps.find((app) => app.id === 'knits').verified, true, 'the raw fallback keeps badges');
+    assert.equal(raw.apps.find((app) => app.id === 'knits').name, 'Raw Knits', 'the raw fallback keeps new names');
     assert.deepEqual(raw.apps.map((app) => app.id).sort(), ['knits', 'quizkeen', 'swipestore-cs']);
     assert.equal(catalog.apps.find((app) => app.id === 'knits').verified, true, 'verified true shows the badge');
     assert.equal(catalog.apps.find((app) => app.id === 'quizkeen').verified, false, 'only a real true gets a badge');
 
     // A refresh loads the cards and then syncs installed apps. The sync reuses
-    // the three files, so one refresh costs three GitHub reads, not six.
+    // the four files, so one refresh costs four GitHub reads, not eight.
     fetched.length = 0;
     global.fetch = serve(['# apps that stay', 'knits', 'quizkeen']);
     await stub.handlers['catalog:get']();
-    assert.equal(fetched.length, 3, 'a refresh reads the three files once');
+    assert.equal(fetched.length, 4, 'a refresh reads the four files once');
     await stub.handlers['apps:sync']();
-    assert.equal(fetched.length, 3, 'the sync reuses the refresh reads');
+    assert.equal(fetched.length, 4, 'the sync reuses the refresh reads');
 
     // A new refresh reads the files again, so a badge change shows at once.
     await stub.handlers['catalog:get']();
-    assert.equal(fetched.length, 6, 'a refresh reads fresh files');
+    assert.equal(fetched.length, 8, 'a refresh reads fresh files');
 
     // A removed line scraps the app: it leaves Browse and its local copy goes.
     global.fetch = serve(['# apps that stay', 'knits']);
@@ -198,15 +207,17 @@ require(path.join(__dirname, '..', 'main.js'));
     const left = JSON.parse(fs.readFileSync(path.join(stub.base, 'userData', 'installed.json'), 'utf8'));
     assert.equal(left.quizkeen, undefined, 'the app is scrapped from this computer');
 
-    // A delete file that cannot be read removes nothing, so an outage is safe.
+    // A delete or change file that cannot be read changes nothing, so an outage is safe.
     global.fetch = async (url) => {
         if (String(url).indexOf('verification.json') !== -1) throw new Error('offline');
         if (String(url).indexOf('/delete?') !== -1) throw new Error('offline');
+        if (String(url).indexOf('/change?') !== -1) throw new Error('offline');
         return repoFile(JSON.stringify(catalogBody));
     };
 
     const unbadged = await stub.handlers['catalog:get']();
     assert.equal(unbadged.apps.find((app) => app.id === 'knits').verified, false, 'no badge list means no badges');
+    assert.equal(unbadged.apps.find((app) => app.id === 'knits').name, 'Knits', 'no change file keeps the catalog name');
     assert.equal(unbadged.apps.length, catalogBody.length + 1, 'an unreadable delete file keeps every app');
 
     // A delete file with every app line removed would empty the store, so it is

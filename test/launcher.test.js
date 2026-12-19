@@ -110,6 +110,16 @@ function sandbox() {
     installer.uninstall('knits', box.storePath, box.windows);
     assert.equal(fs.existsSync(shortcut), false, 'Delete removes a renamed Windows shortcut too');
 
+    // A renamed app gets its shortcut at the new name and loses the old one.
+    const renameApp = Object.assign({}, app, { id: 'rename-app', name: 'Old Name' });
+    await installer.install(renameApp, box.windows, box.storePath);
+    const oldShortcut = path.join(box.home, 'Desktop', 'Old Name.url');
+    assert.equal(fs.existsSync(oldShortcut), true);
+    const renamed = await installer.refresh(Object.assign({}, renameApp, { name: 'New Name' }), box.windows, box.storePath);
+    assert.equal(renamed.changed, true);
+    assert.equal(fs.existsSync(oldShortcut), false, 'the old shortcut is removed after a rename');
+    assert.equal(fs.existsSync(path.join(box.home, 'Desktop', 'New Name.url')), true, 'the new shortcut uses the new name');
+
     // An app that is not installed yet still gets an icon file to show in its
     // SwipeStore window, from the icon url it ships in the catalog.
     const iconApp = Object.assign({}, app, { id: 'icon-app', icon: 'https://icons.example.com/icon-app.png' });
