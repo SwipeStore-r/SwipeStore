@@ -1,7 +1,7 @@
 {
   "knits-app": {
     "name": "Knits",
-    "verified": false
+    "verified": true
   },
   "jitterdev-cs": {
     "name": "JitterDev Cs",
