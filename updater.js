@@ -155,6 +155,12 @@ function install(assetPath, options) {
         return { ok: false, error: 'The downloaded installer is missing' };
     }
 
+    // A Flatpak is read-only and updates come from Flathub, so a downloaded
+    // .deb or .exe can never be applied inside it.
+    if (settings.flatpak || process.env.FLATPAK_ID) {
+        return { ok: false, error: 'SwipeStore updates through Flathub. Update it from your software store.' };
+    }
+
     const launch = (command, args) => {
         try {
             const child = spawnImpl(command, args, { detached: true, stdio: 'ignore' });

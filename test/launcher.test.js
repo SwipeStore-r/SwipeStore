@@ -77,6 +77,14 @@ function sandbox() {
     const dev = installer.launcherContent(app, Object.assign({}, box.linux, { isPackaged: false }), null);
     assert.match(dev, /^Exec="[^"]+" "[^"]*" "--app-id=knits"$/m);
 
+    // Inside a Flatpak the launcher lives on the host, so it starts SwipeStore
+    // through Flatpak instead of pointing at the sandboxed /app binary.
+    const flatpak = installer.launcherContent(app, Object.assign({}, box.linux, {
+        flatpakId: 'io.github.SwipeStore_r.SwipeStore'
+    }), null);
+    assert.match(flatpak, /^Exec=flatpak run "io\.github\.SwipeStore_r\.SwipeStore" "--app-id=knits"$/m,
+        'a Flatpak launcher starts SwipeStore through Flatpak');
+
     // A launcher written by an older copy (one that opened the site) is upgraded
     // on the next catalog sync instead of keeping the browser behaviour.
     fs.writeFileSync(launcher, '[Desktop Entry]\nExec=xdg-open "https://knits.example.com"\n', 'utf8');

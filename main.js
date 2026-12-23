@@ -6,6 +6,10 @@ const fs = require('fs');
 const installer = require('./installer');
 const updater = require('./updater');
 
+// Set by Flatpak for apps that run inside its sandbox. A Flatpak updates
+// through Flathub and its launchers ask Flatpak to start SwipeStore.
+const IS_FLATPAK = !!process.env.FLATPAK_ID;
+
 // The catalog lives in apps.json on main, so new submissions appear in every
 // installed copy of SwipeStore without shipping a new build.
 const REPO = 'SwipeStore-r/SwipeStore';
@@ -81,7 +85,8 @@ function platformContext() {
         isPackaged: app.isPackaged,
         protocolRegistered: typeof app.isDefaultProtocolClient === 'function'
             ? app.isDefaultProtocolClient(installer.APP_PROTOCOL)
-            : false
+            : false,
+        flatpakId: process.env.FLATPAK_ID || ''
     };
 }
 
@@ -183,6 +188,10 @@ function armStoreUiWatchdog(job) {
 }
 
 async function prepareStoreUiUpdate() {
+    if (IS_FLATPAK) {
+        return { ok: false, error: 'SwipeStore updates through Flathub — use your software store' };
+    }
+
     const now = Date.now();
     if (storeUiUpdate && !storeUiCheckIsStale(storeUiUpdate, now)) {
         return Object.assign({ ok: true }, publicStoreUiUpdate());
@@ -562,7 +571,8 @@ async function checkStoreUiRelease() {
 
     return {
         ok: !!release.ok,
-        available: !!(release.ok && release.available),
+        // A Flatpak updates through Flathub, so no in-app update is offered.
+        available: !IS_FLATPAK && !!(release.ok && release.available),
         version: release.version || '',
         name: release.name || '',
         notes: release.notes || '',
@@ -827,7 +837,8 @@ app.whenReady().then(async () => {
     noteStoreUiVersion();
 
     // Registered so a Windows or macOS launcher can hand an app back here.
-    if (app.isPackaged && typeof app.setAsDefaultProtocolClient === 'function') {
+    // A Flatpak cannot register a host URL scheme, so it skips this.
+    if (app.isPackaged && !IS_FLATPAK && typeof app.setAsDefaultProtocolClient === 'function') {
         app.setAsDefaultProtocolClient(installer.APP_PROTOCOL);
     }
 
@@ -839,6 +850,8 @@ app.whenReady().then(async () => {
     });
 
     if (!app.isPackaged || !mainWindow) return;
+    // Flathub delivers updates for a Flatpak, so it never asks here.
+    if (IS_FLATPAK) return;
 
     const result = await checkForUpdates();
     if (!result.ok || !result.available) return;

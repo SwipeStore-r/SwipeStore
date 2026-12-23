@@ -68,8 +68,14 @@ function quoteExecArg(value) {
 }
 
 // The command a launcher runs: SwipeStore itself, told which app to show. In a
-// development checkout the electron binary needs the app directory first.
+// development checkout the electron binary needs the app directory first. A
+// Flatpak launcher lives on the host, where /app does not exist, so it asks
+// Flatpak to start this same app with the app id instead.
 function appCommand(app, context) {
+    if (context.flatpakId) {
+        return ['flatpak', 'run', quoteExecArg(context.flatpakId), quoteExecArg('--app-id=' + app.id)].join(' ');
+    }
+
     if (!context.execPath) return null;
     const parts = [quoteExecArg(context.execPath)];
     if (!context.isPackaged && context.appPath) parts.push(quoteExecArg(context.appPath));

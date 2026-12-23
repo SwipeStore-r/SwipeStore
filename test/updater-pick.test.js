@@ -79,6 +79,12 @@ assert.strictEqual(spawned.command, setup);
 assert.deepStrictEqual(spawned.args, ['/S', '--updated', '--force-run']);
 assert.strictEqual(install(setup, { platform: 'linux', spawnImpl: () => ({ pid: 1 }) }).ok, false,
     'a Windows setup is never run on Linux');
+
+// A Flatpak is read-only, so it never runs a downloaded installer; it updates
+// through Flathub instead.
+const inFlatpak = install(setup, { platform: 'linux', flatpak: true, spawnImpl: () => ({ pid: 1 }) });
+assert.strictEqual(inFlatpak.ok, false, 'a Flatpak never runs an installer');
+assert.match(inFlatpak.error, /Flathub/i, 'a Flatpak points at Flathub for updates');
 fs.unlinkSync(setup);
 
 console.log('ok - the updater picks the desktop .deb or the Windows setup for this computer');

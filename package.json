@@ -2,6 +2,8 @@
   "name": "swipestore",
   "version": "1.4.5",
   "description": "Cross-platform desktop marketplace for apps",
+  "license": "MIT",
+  "desktopName": "io.github.SwipeStore_r.SwipeStore.desktop",
   "author": "SwipeStore <quizkeen12@gmail.com>",
   "homepage": "https://swiipestore.vercel.app",
   "repository": {
