@@ -291,35 +291,6 @@
             transform: translateY(-1px);
         }
 
-        .download-btn.direct {
-            grid-column: 1 / -1;
-            background: var(--tint);
-            color: #ffffff;
-        }
-
-        .download-btn.direct:hover {
-            background: var(--tint-strong);
-            border-color: transparent;
-        }
-
-        .download-btn.direct .download-text {
-            flex: 1;
-        }
-
-        .download-btn.direct .platform {
-            line-height: 1.3;
-        }
-
-        .download-btn.direct .format {
-            color: rgba(255, 255, 255, 0.8);
-        }
-
-        .download-btn.direct .download-icon {
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.18);
-            box-shadow: none;
-        }
-
         .download-icon {
             width: 40px;
             height: 40px;
@@ -637,22 +608,7 @@
                         <span class="format" id="windows-format">.exe installer</span>
                     </span>
                 </a>
-                <a class="download-btn direct" id="direct-install-linux" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest">
-                    <span class="download-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 3v12"></path>
-                            <path d="m7 10 5 5 5-5"></path>
-                            <path d="M4 20h16"></path>
-                        </svg>
-                    </span>
-                    <span class="download-text">
-                        <span class="platform">Direct Install SwipeStore (linux deb only)</span>
-                        <span class="format" id="direct-install-format">.deb package</span>
-                    </span>
-                </a>
             </div>
-
-            <p class="download-note" id="direct-install-help" hidden></p>
 
             <p class="download-note" id="download-note">
                 Every release is a Linux .deb package and a Windows .exe installer. Looking for the newest build? <a href="https://github.com/SwipeStore-r/SwipeStore/releases" target="_blank" rel="noopener">See all releases</a>.
@@ -864,8 +820,6 @@
             const linux = document.getElementById('download-linux');
             const chromebook = document.getElementById('download-chromebook');
             const windows = document.getElementById('download-windows');
-            const direct = document.getElementById('direct-install-linux');
-            const directHelp = document.getElementById('direct-install-help');
             const hero = document.getElementById('hero-download');
             const note = document.getElementById('download-note');
             const tag = document.getElementById('release-tag');
@@ -927,7 +881,6 @@
                 fill(chromebook, chromeAsset, 'chromebook-format');
                 fill(linux, linuxAsset, 'linux-format');
                 fill(windows, windowsAsset, 'windows-format');
-                fill(direct, linuxAsset, 'direct-install-format');
 
                 // The hero button hands out this computer's own installer, so a
                 // Windows visitor never ends up with a .deb.
@@ -940,16 +893,6 @@
                 note.innerHTML = 'Each button downloads ' + (release.tag_name || 'the newest release') +
                     ' for that platform, and SwipeStore updates itself in place so you never reinstall it. ' +
                     '<a href="' + (release.html_url || 'https://github.com/' + REPO + '/releases') + '" target="_blank" rel="noopener">See all releases</a>.';
-
-                // The direct install button downloads the same desktop .deb as
-                // the Linux button. Opening it with the system installer puts
-                // SwipeStore in the application menu like any normal app.
-                direct.addEventListener('click', function () {
-                    const file = direct.dataset.file || 'SwipeStore .deb';
-                    directHelp.hidden = false;
-                    directHelp.textContent = 'Download started: ' + file +
-                        '. Open the downloaded .deb file to install SwipeStore like a normal app. It adds SwipeStore to your application menu with everything the .deb installer ships, or run: sudo apt install ./' + file;
-                });
             } catch (err) {
                 tag.textContent = 'Desktop';
                 note.innerHTML = 'Get the newest build from the releases page: ' +
