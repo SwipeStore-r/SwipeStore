@@ -931,13 +931,14 @@
                     ' for that platform, and SwipeStore updates itself in place so you never reinstall it. ' +
                     '<a href="' + (release.html_url || 'https://github.com/' + REPO + '/releases') + '" target="_blank" rel="noopener">See all releases</a>.';
 
-                // The direct install button downloads the .deb at once. Opening
-                // the downloaded file installs SwipeStore like any other .deb.
+                // The direct install button downloads the same desktop .deb as
+                // the Linux button. Opening it with the system installer puts
+                // SwipeStore in the application menu like any normal app.
                 direct.addEventListener('click', function () {
                     const file = direct.dataset.file || 'SwipeStore .deb';
                     directHelp.hidden = false;
                     directHelp.textContent = 'Download started: ' + file +
-                        '. Open the downloaded .deb file to install SwipeStore like a normal app, or run: sudo apt install ./' + file;
+                        '. Open the downloaded .deb file to install SwipeStore like a normal app. It adds SwipeStore to your application menu with everything the .deb installer ships, or run: sudo apt install ./' + file;
                 });
             } catch (err) {
                 tag.textContent = 'Desktop';

@@ -37,7 +37,14 @@
       "target": [
         "deb"
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/icon.png",
+      "desktop": {
+        "Name": "SwipeStore",
+        "Comment": "Cross-platform desktop marketplace for apps",
+        "Categories": "Network;Utility;",
+        "Keywords": "store;apps;marketplace;",
+        "StartupWMClass": "SwipeStore"
+      }
     },
     "win": {
       "target": [
