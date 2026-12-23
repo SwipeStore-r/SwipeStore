@@ -376,6 +376,13 @@
             text-decoration: underline;
         }
 
+        .download-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
         .form-group {
             margin-bottom: 16px;
         }
@@ -651,7 +658,10 @@
                 Every release is a Linux .deb package and a Windows .exe installer. Looking for the newest build? <a href="https://github.com/SwipeStore-r/SwipeStore/releases" target="_blank" rel="noopener">See all releases</a>.
             </p>
 
-            <a class="pill" href="swipedroid.html" style="margin-top: 18px;">Install SwipeDroid!</a>
+            <div class="download-actions">
+                <a class="pill" href="swipedroid.html">Install SwipeDroid!</a>
+                <a class="pill ghost" href="https://store.kde.org/p/2385143" target="_blank" rel="noopener">View on KDE Store</a>
+            </div>
         </div>
     </div>
 
