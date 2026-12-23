@@ -29,6 +29,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.4.6" date="2026-12-23">
+      <description>
+        <p>Adds Flatpak packaging files and a Direct Install button for the Linux .deb on the website.</p>
+        <p>The .deb adds SwipeStore to the application menu like a normal app.</p>
+      </description>
+    </release>
     <release version="1.4.5" date="2026-12-19">
       <description>
         <p>Adds a release log that shows what changed in the update.</p>
