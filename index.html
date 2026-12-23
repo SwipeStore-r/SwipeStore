@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SwipeStore - Decentralized App Marketplace</title>
     <link rel="icon" type="image/png" href="/assets/icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/assets/icon-192.png">
+    <meta name="theme-color" content="#0060fc">
     <style>
         :root {
             --tint: #0060fc;
@@ -630,7 +633,7 @@
                         <span class="format" id="windows-format">.exe installer</span>
                     </span>
                 </a>
-                <a class="download-btn direct" id="direct-install-linux" href="https://github.com/SwipeStore-r/SwipeStore/releases/latest">
+                <a class="download-btn direct" id="direct-install-swipe" href="#install">
                     <span class="download-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M12 3v12"></path>
@@ -639,8 +642,8 @@
                         </svg>
                     </span>
                     <span class="download-text">
-                        <span class="platform">Direct Install SwipeStore (linux deb only)</span>
-                        <span class="format" id="direct-install-format">.deb package</span>
+                        <span class="platform">Direct Install SwipeStore</span>
+                        <span class="format" id="direct-install-format">Installs the app directly — no file download</span>
                     </span>
                 </a>
             </div>
@@ -718,6 +721,68 @@
     <script>
         const REPO = 'SwipeStore-r/SwipeStore';
         const RELEASE_API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
+
+        // Direct install: the browser installs this site as an app, so SwipeStore
+        // gets an icon in the app menu and opens in its own window with no file
+        // download. Chrome and Edge offer this prompt; the browser also needs
+        // the manifest and service worker to allow it.
+        let installPrompt = null;
+        const directInstall = document.getElementById('direct-install-swipe');
+        const directInstallFormat = document.getElementById('direct-install-format');
+        const directInstallHelp = document.getElementById('direct-install-help');
+
+        function directInstallLabel(text) {
+            if (directInstallFormat) directInstallFormat.textContent = text;
+        }
+
+        function directInstallNote(text) {
+            if (!directInstallHelp) return;
+            directInstallHelp.hidden = false;
+            directInstallHelp.textContent = text;
+        }
+
+        window.addEventListener('beforeinstallprompt', function (event) {
+            event.preventDefault();
+            installPrompt = event;
+            directInstallLabel('Ready — installs to your app menu with no file');
+        });
+
+        window.addEventListener('appinstalled', function () {
+            installPrompt = null;
+            directInstallLabel('Installed — open SwipeStore from your app menu');
+            directInstallNote('SwipeStore is installed. It opens in its own window from the app menu, the same way apps installed from SwipeStore do.');
+        });
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(function () {});
+        }
+
+        if (directInstall) {
+            directInstall.addEventListener('click', async function (event) {
+                event.preventDefault();
+
+                if (installPrompt) {
+                    const prompt = installPrompt;
+                    installPrompt = null;
+                    prompt.prompt();
+                    try {
+                        const choice = await prompt.userChoice;
+                        if (choice && choice.outcome === 'accepted') {
+                            directInstallLabel('Installing…');
+                            directInstallNote('SwipeStore is being installed. It will appear in your app menu in a moment.');
+                        } else {
+                            directInstallLabel('Click again to install SwipeStore');
+                            directInstallNote('Install was cancelled. Click Direct Install SwipeStore again to retry.');
+                        }
+                    } catch (err) {
+                        // Some browsers do not report the choice; appinstalled reports success.
+                    }
+                    return;
+                }
+
+                directInstallNote('Your browser is not offering the install prompt yet. Open the browser menu and choose Install SwipeStore, or Install this site as an app (Chrome or Edge). It opens in its own window from your app menu.');
+            });
+        }
         // The same ceiling api/submit.js applies to the bytes it receives.
         const MAX_ICON_BYTES = 768 * 1024;
 
@@ -854,8 +919,6 @@
             const linux = document.getElementById('download-linux');
             const chromebook = document.getElementById('download-chromebook');
             const windows = document.getElementById('download-windows');
-            const direct = document.getElementById('direct-install-linux');
-            const directHelp = document.getElementById('direct-install-help');
             const hero = document.getElementById('hero-download');
             const note = document.getElementById('download-note');
             const tag = document.getElementById('release-tag');
@@ -917,7 +980,6 @@
                 fill(chromebook, chromeAsset, 'chromebook-format');
                 fill(linux, linuxAsset, 'linux-format');
                 fill(windows, windowsAsset, 'windows-format');
-                fill(direct, linuxAsset, 'direct-install-format');
 
                 // The hero button hands out this computer's own installer, so a
                 // Windows visitor never ends up with a .deb.
@@ -927,18 +989,10 @@
                 }
 
                 tag.textContent = release.tag_name || 'Latest';
-                note.innerHTML = 'Each button downloads ' + (release.tag_name || 'the newest release') +
+                note.innerHTML = 'The platform buttons download ' + (release.tag_name || 'the newest release') +
                     ' for that platform, and SwipeStore updates itself in place so you never reinstall it. ' +
+                    'Direct Install SwipeStore adds it to your app menu with no file download. ' +
                     '<a href="' + (release.html_url || 'https://github.com/' + REPO + '/releases') + '" target="_blank" rel="noopener">See all releases</a>.';
-
-                // The direct install button downloads the .deb at once. Opening
-                // the downloaded file installs SwipeStore like any other .deb.
-                direct.addEventListener('click', function () {
-                    const file = direct.dataset.file || 'SwipeStore .deb';
-                    directHelp.hidden = false;
-                    directHelp.textContent = 'Download started: ' + file +
-                        '. Open the downloaded .deb file to install SwipeStore like a normal app, or run: sudo apt install ./' + file;
-                });
             } catch (err) {
                 tag.textContent = 'Desktop';
                 note.innerHTML = 'Get the newest build from the releases page: ' +
