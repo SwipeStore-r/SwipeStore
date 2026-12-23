@@ -5,6 +5,6 @@
   },
   "knits-macos-knitted-for-linux": {
     "name": "Knits — macOS, knitted for Linux",
-    "verified": false
+    "verified": true
   }
 }
