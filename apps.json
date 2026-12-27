@@ -58,5 +58,15 @@
     "version": "1.0.0",
     "url": "https://damaf96.neocities.org/ankspelet-x-V005",
     "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/ank-vationer-matte-ekvationer.png"
+  },
+  {
+    "id": "blooket",
+    "name": "Blooket",
+    "author": "Blooket.com",
+    "description": "A fun game thats for Schools and meant to be and make learning more Fun!",
+    "type": "Desktop App",
+    "version": "1.0.0",
+    "url": "https://blooket.com",
+    "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/blooket.png"
   }
 ]
