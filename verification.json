@@ -26,5 +26,9 @@
   "ank-vationer-matte-ekvationer": {
     "name": "Ank-Vationer (matte ekvationer)",
     "verified": true
+  },
+  "blooket": {
+    "name": "Blooket",
+    "verified": false
   }
 }
