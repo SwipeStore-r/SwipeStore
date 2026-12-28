@@ -6,5 +6,18 @@
     { "source": "/submit", "destination": "/submit.html" },
     { "source": "/private-data/:path*", "destination": "/api/block" },
     { "source": "/data/:path*", "destination": "/api/block" }
+  ],
+  "headers": [
+    {
+      "source": "/hosted/:path*",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads allow-pointer-lock allow-presentation allow-orientation-lock"
+        },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
   ]
 }

@@ -6,11 +6,18 @@
 // Run with `npm test`; the GitHub API is faked, so no token is needed.
 
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 
 process.env.GITHUB_TOKEN = 'test-token';
 
 const PUBLIC_REPO = 'SwipeStore-r/SwipeStore';
 const files = new Map();
+const blobs = new Map();
+const commitLog = [];
+const putPaths = [];
+let blobSeq = 0;
+let treeSeq = 0;
 const dataLayer = require('../lib/data.js');
 
 function answer(status, payload) {
@@ -72,6 +79,42 @@ global.fetch = async (url, options = {}) => {
     if (/\/git\/ref\/heads\//.test(target.pathname)) return answer(200, { object: { sha: 'main-sha' } });
     if (/\/git\/refs$/.test(target.pathname) && options.method === 'POST') return answer(201, { ref: 'refs/heads/swipestore-stats' });
 
+    // Git Data API calls used to save app files in one commit.
+    const gitPart = /^\/repos\/([^/]+\/[^/]+)\/git\/(.+)$/.exec(target.pathname);
+    if (gitPart) {
+        const gitRepo = gitPart[1];
+        const gitPath = gitPart[2];
+        if (gitPath === 'blobs' && options.method === 'POST') {
+            const body = JSON.parse(options.body || '{}');
+            const sha = 'blob-' + (++blobSeq);
+            blobs.set(sha, String(body.content || ''));
+            return answer(201, { sha: sha });
+        }
+        if (gitPath === 'trees' && options.method === 'POST') {
+            const body = JSON.parse(options.body || '{}');
+            const entries = Array.isArray(body.tree) ? body.tree : [];
+            for (const entry of entries) {
+                const full = gitRepo + '/' + entry.path;
+                if (entry.sha === null) files.delete(full);
+                else if (blobs.has(entry.sha)) files.set(full, Buffer.from(blobs.get(entry.sha), 'base64').toString('utf8'));
+            }
+            treeSeq += 1;
+            return answer(201, { sha: 'tree-' + treeSeq });
+        }
+        if (gitPath === 'commits' && options.method === 'POST') {
+            const body = JSON.parse(options.body || '{}');
+            commitLog.push({ repo: gitRepo, message: body.message, parents: body.parents || [] });
+            return answer(201, { sha: 'commit-' + commitLog.length });
+        }
+        if (/^commits\/[^/]+$/.test(gitPath) && options.method === 'GET') {
+            return answer(200, { tree: { sha: 'base-tree' } });
+        }
+        if (/^refs\/heads\//.test(gitPath) && options.method === 'PATCH') {
+            const body = JSON.parse(options.body || '{}');
+            return answer(200, { object: { sha: body.sha } });
+        }
+    }
+
     // Repository metadata for GitHub repo and VS Code project submissions.
     const meta = /^\/repos\/([^/]+\/[^/]+)$/.exec(target.pathname);
     if (meta) {
@@ -107,6 +150,7 @@ global.fetch = async (url, options = {}) => {
     if (options.method === 'PUT') {
         const saved = Buffer.from(JSON.parse(options.body).content, 'base64').toString('utf8');
         files.set(key, saved);
+        putPaths.push(key);
         return answer(201, { commit: {} });
     }
     if (options.method === 'DELETE') {
@@ -242,6 +286,10 @@ async function main() {
         'hosted/blue-repo/style.css',
         'hosted/blue-repo/assets/logo.png'
     ]);
+    assert.equal(putPaths.filter((p) => p.indexOf('/hosted/blue-repo/') !== -1).length, 0, 'app files are not saved one commit per file');
+    const appFileCommits = commitLog.filter((commit) => commit.message === 'Add the Blue Repo app files');
+    assert.equal(appFileCommits.length, 1, 'all app files are saved in one commit');
+    assert.equal(appFileCommits[0].parents.length, 1);
 
     // A VS Code project reads package.json, including its version and icon.
     const vscodeApp = await call(submit, {
@@ -323,6 +371,15 @@ async function main() {
     assert.equal(files.has(PUBLIC_REPO + '/hosted/blue-repo/index.html'), false, 'the hosted app page is removed');
     assert.equal(files.has(PUBLIC_REPO + '/hosted/blue-repo/style.css'), false, 'the hosted stylesheet is removed');
     assert.equal(files.has(PUBLIC_REPO + '/hosted/blue-repo/assets/logo.png'), false, 'the hosted asset is removed');
+    const hostedRemovalCommits = commitLog.filter((commit) => commit.message === 'Remove the Blue Repo app files');
+    assert.equal(hostedRemovalCommits.length, 1, 'all hosted app files are removed in one commit');
+
+    // Hosted apps run sandboxed, away from SwipeStore accounts.
+    const vercel = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
+    const hostedRule = (vercel.headers || []).find((rule) => rule.source === '/hosted/:path*');
+    const csp = hostedRule && hostedRule.headers.find((header) => header.key === 'Content-Security-Policy');
+    assert.ok(csp && /\bsandbox\b/.test(csp.value), 'hosted apps use a CSP sandbox');
+    assert.equal(/allow-same-origin/.test(csp.value), false, 'hosted apps do not share the SwipeStore origin');
 
     console.log('ok - a submission also writes its badge entry');
     console.log('ok - a SwipeDroid submission writes the SwipeDroid files');

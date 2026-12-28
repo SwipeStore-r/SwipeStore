@@ -4,7 +4,7 @@
 // session cookie is checked on the server, and only the owner can remove an app.
 
 const auth = require('../lib/auth');
-const { readFile, saveFile, deleteFile, parseJson } = require('../lib/github');
+const { readFile, saveFile, deleteFile, commitChanges, parseJson } = require('../lib/github');
 const { readBody } = require('../lib/http');
 
 const STORES = {
@@ -104,13 +104,24 @@ module.exports = async function remove(request, response) {
         }
 
         // A GitHub repository app has its web files under hosted/<id>/. Delete
-        // them too, so a removed app leaves no page behind.
+        // them in one commit too, so a removed app leaves no page behind.
         if (Array.isArray(app.hosted)) {
+            const hostedDeletes = [];
             for (const file of app.hosted) {
                 if (typeof file !== 'string' || !/^hosted\/[A-Za-z0-9._-]+\/.+/.test(file) || file.indexOf('..') !== -1) continue;
                 try {
                     const hostedFile = await readFile(file);
-                    if (hostedFile) await deleteFile(file, 'Remove the ' + (app.name || id) + ' app file', hostedFile.sha);
+                    if (hostedFile) hostedDeletes.push(file);
+                } catch (err) {
+                    hostedDeletes.push(file);
+                }
+            }
+            if (hostedDeletes.length) {
+                try {
+                    await commitChanges({
+                        message: 'Remove the ' + (app.name || id) + ' app files',
+                        deletes: hostedDeletes
+                    });
                 } catch (err) {
                     // The app is already gone from the catalog; a leftover file is fine.
                 }

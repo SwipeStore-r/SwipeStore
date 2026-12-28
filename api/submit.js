@@ -6,6 +6,7 @@
 // variables as GITHUB_TOKEN; the browser never sees it.
 
 const auth = require('../lib/auth');
+const { commitChanges } = require('../lib/github');
 
 const REPO = process.env.GITHUB_REPO || 'SwipeStore-r/SwipeStore';
 const BRANCH = process.env.GITHUB_BRANCH || 'main';
@@ -532,17 +533,23 @@ module.exports = async function submit(request, response) {
         }
 
         // A GitHub repository app is built from the repository's web files.
-        // Each file is copied under hosted/<id>/, so the app opens from the
-        // SwipeStore site and never from the GitHub page.
+        // All files are copied under hosted/<id>/ in one commit, so the site
+        // never serves a half-saved app. The files are sandboxed by vercel.json
+        // and never run on the same origin as SwipeStore accounts.
         const hostedPaths = [];
         if (source === 'github' && Array.isArray(site.files)) {
+            const additions = [];
             for (const file of site.files) {
-                const target = 'hosted/' + id + '/' + file.path;
-                const existingHosted = await readFile(target);
                 const content = await readRepoContent(site.owner, site.repo, file.source, site.branch);
-                await saveFile(target, content, 'Add ' + name + ' app file ' + file.path, existingHosted && existingHosted.sha);
-                hostedPaths.push(target);
+                additions.push({ path: 'hosted/' + id + '/' + file.path, contentBase64: content });
             }
+            if (additions.length) {
+                await commitChanges({
+                    message: 'Add the ' + name + ' app files',
+                    adds: additions
+                });
+            }
+            for (const addition of additions) hostedPaths.push(addition.path);
         }
         const appUrl = source === 'github'
             ? SITE_URL + '/hosted/' + id + '/' + String(site.entry || 'index.html').split('/').map(encodeURIComponent).join('/')
