@@ -5,3 +5,4 @@
 # If this file cannot be read, no app is removed. If every app line is
 # removed, SwipeStore ignores the file and removes nothing, so an empty file
 # can never empty the store by accident.
+driftcars
