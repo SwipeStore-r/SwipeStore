@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "id": "57640b79-161b-4a9e-b223-1176b6fb8224",
+    "email": "quizkeen12@gmail.com",
+    "salt": "a2f8212cc2790db87ad7edb9a6b29feb",
+    "hash": "dd6d60b187cba84eed857f1fea3cb4d5352fe5aba6889786cbae4cece85b8d12a36661046e4473a3c9f2b5def54d0a63797cae8a8d174f86073f61b824b3edcd",
+    "createdAt": "2026-12-28T15:57:16.614Z"
+  }
+]
