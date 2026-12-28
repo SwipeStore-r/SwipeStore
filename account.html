@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account - SwipeStore</title>
+    <link rel="icon" type="image/png" href="/assets/icon.png">
+    <style>
+        :root {
+            --tint: #0060fc;
+            --tint-strong: #0030cc;
+            --tint-soft: rgba(0, 96, 252, 0.12);
+            --bg: #f2f2f7;
+            --card: #ffffff;
+            --field: #f2f2f7;
+            --text: #1c1c1e;
+            --muted: #8e8e93;
+            --separator: rgba(60, 60, 67, 0.13);
+            --danger: #ff3b30;
+            --success: #248a3d;
+            --shadow: 0 18px 50px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background:
+                radial-gradient(1100px 620px at 50% -420px, rgba(0, 96, 252, 0.2), transparent 72%),
+                var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        header {
+            width: 100%;
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(242, 242, 247, 0.78);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-bottom: 1px solid var(--separator);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .logo-mark {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            overflow: hidden;
+            background: linear-gradient(150deg, #4a9dff, var(--tint));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 16px rgba(0, 96, 252, 0.3);
+        }
+
+        .logo-mark img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .brand-name {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .header-links {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-link {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 600;
+            padding: 9px 14px;
+            border-radius: 999px;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        main {
+            max-width: 460px;
+            margin: 0 auto;
+            padding: 56px 20px 90px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 28px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--field);
+            border-radius: 999px;
+            padding: 4px;
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            flex: 1;
+            border: none;
+            background: transparent;
+            font: inherit;
+            font-size: 13.5px;
+            font-weight: 650;
+            color: var(--muted);
+            padding: 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .tab.active {
+            background: #ffffff;
+            color: var(--text);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .note {
+            margin: 0 0 22px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--muted);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 7px;
+        }
+
+        input[type="email"],
+        input[type="password"] {
+            width: 100%;
+            padding: 13px 15px;
+            background: var(--field);
+            border: 1px solid transparent;
+            border-radius: 14px;
+            color: var(--text);
+            font-size: 14.5px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        input:focus {
+            border-color: var(--tint);
+            background: #ffffff;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: var(--tint);
+            color: #ffffff;
+            border: none;
+            font-family: inherit;
+            font-weight: 650;
+            font-size: 15px;
+            padding: 15px;
+            border-radius: 999px;
+            cursor: pointer;
+            margin-top: 6px;
+            box-shadow: 0 12px 26px rgba(0, 96, 252, 0.22);
+            transition: background 0.15s ease, opacity 0.15s ease;
+        }
+
+        .submit-btn:hover {
+            background: var(--tint-strong);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.45;
+            cursor: default;
+            box-shadow: none;
+        }
+
+        .feedback {
+            margin-top: 16px;
+            font-size: 13.5px;
+            text-align: center;
+            font-weight: 500;
+            line-height: 1.5;
+            color: var(--danger);
+            min-height: 20px;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--tint);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 650;
+            padding: 12px 22px;
+            border-radius: 999px;
+            border: none;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow: 0 12px 26px rgba(0, 96, 252, 0.24);
+            transition: background 0.15s ease;
+        }
+
+        .pill:hover {
+            background: var(--tint-strong);
+        }
+
+        .pill.ghost {
+            background: rgba(255, 255, 255, 0.85);
+            color: var(--text);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+            border: 1px solid var(--separator);
+        }
+
+        .pill.ghost:hover {
+            background: #ffffff;
+        }
+
+        .signed-in {
+            text-align: center;
+        }
+
+        .signed-in .email {
+            font-size: 17px;
+            font-weight: 650;
+            margin: 4px 0 6px;
+            word-break: break-all;
+        }
+
+        .signed-in-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .hint {
+            margin: 18px 0 0;
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        @media (max-width: 560px) {
+            header {
+                padding: 12px 16px;
+            }
+
+            .nav-link {
+                padding: 8px 10px;
+            }
+
+            main {
+                padding: 36px 16px 70px;
+            }
+
+            .card {
+                padding: 24px;
+                border-radius: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a class="brand" href="/">
+            <span class="logo-mark"><img src="assets/icon.png" alt="SwipeStore"></span>
+            <span class="brand-name">SwipeStore</span>
+        </a>
+        <div class="header-links">
+            <a class="nav-link" href="/">Home</a>
+            <a class="nav-link" href="catalog.html">Catalog</a>
+            <a class="nav-link" href="dashboard.html">Dashboard</a>
+        </div>
+    </header>
+
+    <main>
+        <div class="card" id="auth-card">
+            <div class="tabs" role="tablist">
+                <button type="button" class="tab active" id="tab-login" role="tab" aria-selected="true">Log in</button>
+                <button type="button" class="tab" id="tab-signup" role="tab" aria-selected="false">Create account</button>
+            </div>
+
+            <h1 id="form-title">Welcome back</h1>
+            <p class="note" id="form-note">Log in with your email and password.</p>
+
+            <form id="auth-form" novalidate>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="At least 6 characters" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="submit-btn" id="auth-submit">Log in</button>
+                <div class="feedback" id="auth-feedback" role="status" aria-live="polite"></div>
+            </form>
+
+            <p class="hint">You need an account to submit an app to SwipeStore.</p>
+        </div>
+
+        <div class="card signed-in" id="signed-in-card" hidden>
+            <h1>You are signed in</h1>
+            <p class="note" id="signed-in-note">Your SwipeStore account is ready.</p>
+            <div class="email" id="signed-in-email"></div>
+            <div class="signed-in-actions">
+                <a class="pill" href="dashboard.html">Open dashboard</a>
+                <button type="button" class="pill ghost" id="logout-btn">Log out</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const params = new URLSearchParams(location.search);
+        const next = (function () {
+            const value = params.get('next') || '';
+            // Only a path inside this site is allowed after login.
+            return /^\/(?![\/\\])/.test(value) ? value : 'dashboard.html';
+        })();
+
+        const form = document.getElementById('auth-form');
+        const title = document.getElementById('form-title');
+        const note = document.getElementById('form-note');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const submitBtn = document.getElementById('auth-submit');
+        const feedback = document.getElementById('auth-feedback');
+        const tabLogin = document.getElementById('tab-login');
+        const tabSignup = document.getElementById('tab-signup');
+        const authCard = document.getElementById('auth-card');
+        const signedInCard = document.getElementById('signed-in-card');
+        const signedInEmail = document.getElementById('signed-in-email');
+        const signedInNote = document.getElementById('signed-in-note');
+        const logoutBtn = document.getElementById('logout-btn');
+
+        let mode = params.get('mode') === 'signup' ? 'signup' : 'login';
+
+        function showMode(nextMode) {
+            mode = nextMode;
+            const signup = mode === 'signup';
+            tabLogin.classList.toggle('active', !signup);
+            tabSignup.classList.toggle('active', signup);
+            tabLogin.setAttribute('aria-selected', String(!signup));
+            tabSignup.setAttribute('aria-selected', String(signup));
+            title.textContent = signup ? 'Create your account' : 'Welcome back';
+            note.textContent = signup
+                ? 'Type your email and a password. You are signed in right away.'
+                : 'Log in with your email and password.';
+            submitBtn.textContent = signup ? 'Create account' : 'Log in';
+            passwordInput.autocomplete = signup ? 'new-password' : 'current-password';
+            passwordInput.placeholder = signup ? 'At least 6 characters' : 'Your password';
+            feedback.textContent = '';
+        }
+
+        tabLogin.addEventListener('click', function () { showMode('login'); });
+        tabSignup.addEventListener('click', function () { showMode('signup'); });
+
+        function showSignedIn(user) {
+            authCard.hidden = true;
+            signedInCard.hidden = false;
+            signedInEmail.textContent = user.email;
+            signedInNote.textContent = 'Log out at any time and log back in with the same email and password.';
+        }
+
+        async function checkAccount() {
+            try {
+                const response = await fetch('/api/auth/me', { headers: { Accept: 'application/json' } });
+                const payload = await response.json();
+                if (payload && payload.ok && payload.user) showSignedIn(payload.user);
+            } catch (err) {
+                // Stay on the form; the server will answer when the form is sent.
+            }
+        }
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+            feedback.textContent = '';
+
+            if (!email || email.indexOf('@') === -1) {
+                feedback.textContent = 'Type a valid email address.';
+                emailInput.focus();
+                return;
+            }
+            if (!password || password.length < 6) {
+                feedback.textContent = 'Use at least 6 characters for the password.';
+                passwordInput.focus();
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = mode === 'signup' ? 'Creating account…' : 'Logging in…';
+
+            try {
+                const response = await fetch('/api/auth/' + (mode === 'signup' ? 'signup' : 'login'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ email: email, password: password })
+                });
+                const payload = await response.json().catch(() => null);
+                if (!response.ok || !payload || !payload.ok) {
+                    throw new Error((payload && payload.error) || ('That did not work (HTTP ' + response.status + ').'));
+                }
+                location.href = next;
+            } catch (err) {
+                feedback.textContent = err.message || 'That did not work. Try again.';
+                submitBtn.disabled = false;
+                submitBtn.textContent = mode === 'signup' ? 'Create account' : 'Log in';
+            }
+        });
+
+        logoutBtn.addEventListener('click', async function () {
+            logoutBtn.disabled = true;
+            await fetch('/api/auth/logout', { method: 'POST', headers: { Accept: 'application/json' } }).catch(() => null);
+            location.href = 'account.html';
+        });
+
+        showMode(mode);
+        checkAccount();
+    </script>
+</body>
+</html>

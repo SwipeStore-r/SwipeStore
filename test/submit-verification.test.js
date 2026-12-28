@@ -48,8 +48,11 @@ global.fetch = async (url, options = {}) => {
 };
 
 const submit = require('../api/submit.js');
+const auth = require('../lib/auth.js');
 
-function call(body) {
+let sessionCookie = '';
+
+function call(body, withCookie) {
     const result = { code: 0, body: null, headers: {} };
     const response = {
         setHeader: (key, value) => { result.headers[key] = value; },
@@ -62,7 +65,8 @@ function call(body) {
             return this;
         }
     };
-    return submit({ method: 'POST', body: body }, response).then(() => result);
+    const headers = withCookie === false || !sessionCookie ? {} : { cookie: sessionCookie };
+    return submit({ method: 'POST', body: body, headers: headers }, response).then(() => result);
 }
 
 const icon = 'data:image/png;base64,' + Buffer.from('png').toString('base64');
@@ -72,6 +76,19 @@ async function main() {
         { id: 'quizkeen', name: 'Quizkeen', url: 'https://quizkeen.vercel.app/' }
     ], null, 2));
     files.set('delete', '# apps that stay\nquizkeen\n');
+
+    // A signed-in account is needed to submit. The cookie is the same signed
+    // session the login and sign-up functions give out.
+    files.set('data/users.json', JSON.stringify([{
+        id: 'user-1', email: 'ann@example.com', salt: 'salt', hash: 'hash', createdAt: '2026-01-01T00:00:00.000Z'
+    }], null, 2));
+    sessionCookie = auth.COOKIE_NAME + '=' + auth.createSessionToken({ id: 'user-1' });
+
+    const anonymous = await call({
+        name: 'No Account', author: 'Ann', description: 'A game', url: 'https://blue.example.com', icon: icon
+    }, false);
+    assert.equal(anonymous.code, 401, 'a submission without an account is refused');
+    assert.ok(/log in/i.test(anonymous.body.error), 'the refusal says to log in');
 
     // No badge list yet: the first submission creates one with every app in it.
     const first = await call({

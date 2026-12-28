@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SwipeStore</title>
+    <link rel="icon" type="image/png" href="/assets/icon.png">
+    <style>
+        :root {
+            --tint: #0060fc;
+            --tint-strong: #0030cc;
+            --tint-soft: rgba(0, 96, 252, 0.12);
+            --bg: #f2f2f7;
+            --card: #ffffff;
+            --field: #f2f2f7;
+            --text: #1c1c1e;
+            --muted: #8e8e93;
+            --separator: rgba(60, 60, 67, 0.13);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background:
+                radial-gradient(1100px 620px at 50% -420px, rgba(0, 96, 252, 0.2), transparent 72%),
+                var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        header {
+            width: 100%;
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(242, 242, 247, 0.78);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-bottom: 1px solid var(--separator);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .logo-mark {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            overflow: hidden;
+            background: linear-gradient(150deg, #4a9dff, var(--tint));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 16px rgba(0, 96, 252, 0.3);
+        }
+
+        .logo-mark img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .brand-name {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .header-links {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-link {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 600;
+            padding: 9px 14px;
+            border-radius: 999px;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            flex-shrink: 0;
+            background: var(--tint);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 650;
+            padding: 9px 18px;
+            border-radius: 999px;
+            border: none;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow: 0 12px 26px rgba(0, 96, 252, 0.24);
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+
+        .pill:hover {
+            background: var(--tint-strong);
+        }
+
+        .pill.ghost {
+            background: rgba(255, 255, 255, 0.85);
+            color: var(--text);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+            border: 1px solid var(--separator);
+        }
+
+        .pill.ghost:hover {
+            background: #ffffff;
+        }
+
+        main {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 46px 24px 90px;
+        }
+
+        .page-head {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .eyebrow {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--tint);
+            background: var(--tint-soft);
+            border-radius: 999px;
+            padding: 6px 14px;
+        }
+
+        h1 {
+            font-size: clamp(32px, 6vw, 46px);
+            line-height: 1.08;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin: 16px 0 8px;
+        }
+
+        .page-head p {
+            margin: 0 auto;
+            max-width: 540px;
+            font-size: 16px;
+            line-height: 1.55;
+            color: var(--muted);
+        }
+
+        .status {
+            text-align: center;
+            color: var(--muted);
+            font-size: 14px;
+            padding: 30px 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            border-radius: 22px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin: 0 0 8px;
+        }
+
+        .stat-value {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin: 0;
+        }
+
+        .stat-note {
+            font-size: 12.5px;
+            color: var(--muted);
+            margin: 6px 0 0;
+        }
+
+        .columns {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+        }
+
+        .card + .card {
+            margin-top: 16px;
+        }
+
+        .card h2 {
+            margin: 0 0 4px;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .card-note {
+            margin: 0 0 18px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--muted);
+        }
+
+        .rank-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .empty {
+            font-size: 14px;
+            color: var(--muted);
+            padding: 10px 0;
+            line-height: 1.5;
+        }
+
+        .rank-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .rank-number {
+            width: 22px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--muted);
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .rank-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: var(--field);
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .rank-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .rank-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: baseline;
+        }
+
+        .rank-name {
+            font-size: 14.5px;
+            font-weight: 650;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .rank-count {
+            font-size: 12.5px;
+            font-weight: 650;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .rank-bar {
+            height: 6px;
+            border-radius: 999px;
+            background: var(--field);
+            margin-top: 7px;
+            overflow: hidden;
+        }
+
+        .rank-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #4a9dff, var(--tint));
+        }
+
+        .rank-meta {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .simple-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .simple-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            background: var(--field);
+            border-radius: 16px;
+        }
+
+        .simple-name {
+            font-size: 14px;
+            font-weight: 650;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .simple-meta {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .simple-tag {
+            font-size: 11px;
+            font-weight: 650;
+            color: var(--muted);
+            background: #ffffff;
+            border-radius: 999px;
+            padding: 4px 9px;
+            white-space: nowrap;
+        }
+
+        .type-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--separator);
+        }
+
+        .type-row:last-child {
+            border-bottom: none;
+        }
+
+        .type-count {
+            font-weight: 650;
+            color: var(--muted);
+        }
+
+        .account-email {
+            font-size: 15px;
+            font-weight: 650;
+            margin: 0 0 4px;
+            word-break: break-all;
+        }
+
+        .account-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .updated {
+            text-align: center;
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 22px;
+        }
+
+        @media (max-width: 820px) {
+            .columns {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 560px) {
+            header {
+                padding: 12px 16px;
+            }
+
+            .nav-link {
+                padding: 8px 9px;
+                font-size: 12.5px;
+            }
+
+            .header-links .nav-link {
+                display: none;
+            }
+
+            .header-links #account-link {
+                display: inline-flex;
+            }
+
+            main {
+                padding: 32px 16px 70px;
+            }
+
+            .card {
+                padding: 20px;
+                border-radius: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a class="brand" href="/">
+            <span class="logo-mark"><img src="assets/icon.png" alt="SwipeStore"></span>
+            <span class="brand-name">SwipeStore</span>
+        </a>
+        <div class="header-links">
+            <a class="nav-link" href="/">Home</a>
+            <a class="nav-link" href="catalog.html">Catalog</a>
+            <a class="nav-link" href="account.html" id="account-link">Log in</a>
+            <a class="pill" href="/#submit">Submit App</a>
+        </div>
+    </header>
+
+    <main>
+        <div class="page-head">
+            <span class="eyebrow">SwipeStore in numbers</span>
+            <h1>Dashboard</h1>
+            <p>See what people download most in SwipeStore, how the catalog grows and what your account can do.</p>
+        </div>
+
+        <div class="status" id="status">Loading the dashboard…</div>
+        <div id="dashboard" hidden>
+            <div class="stats-grid" id="stats-grid"></div>
+
+            <div class="columns">
+                <div>
+                    <div class="card">
+                        <h2>Most downloaded apps</h2>
+                        <p class="card-note">Every install from SwipeStore adds one to an app's count.</p>
+                        <div class="rank-list" id="top-apps"></div>
+                    </div>
+
+                    <div class="card">
+                        <h2>Recently added</h2>
+                        <p class="card-note">The newest apps in the SwipeStore catalog.</p>
+                        <div class="simple-list" id="recent-apps"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="card">
+                        <h2>Your account</h2>
+                        <div id="account-box"></div>
+                    </div>
+
+                    <div class="card">
+                        <h2>App types</h2>
+                        <p class="card-note">What the catalog is made of.</p>
+                        <div id="type-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="updated" id="updated"></p>
+        </div>
+    </main>
+
+    <script>
+        const status = document.getElementById('status');
+        const dashboard = document.getElementById('dashboard');
+        const statsGrid = document.getElementById('stats-grid');
+        const topApps = document.getElementById('top-apps');
+        const recentApps = document.getElementById('recent-apps');
+        const accountBox = document.getElementById('account-box');
+        const typeList = document.getElementById('type-list');
+        const updated = document.getElementById('updated');
+        const accountLink = document.getElementById('account-link');
+
+        function el(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text !== undefined && text !== null) node.textContent = String(text);
+            return node;
+        }
+
+        function prettyNumber(value) {
+            const number = Number(value) || 0;
+            return number.toLocaleString('en-US');
+        }
+
+        function statCard(label, value, note) {
+            const card = el('div', 'stat-card');
+            card.appendChild(el('p', 'stat-label', label));
+            card.appendChild(el('p', 'stat-value', prettyNumber(value)));
+            if (note) card.appendChild(el('p', 'stat-note', note));
+            return card;
+        }
+
+        function renderStats(totals) {
+            statsGrid.textContent = '';
+            statsGrid.appendChild(statCard('Apps in catalog', totals.apps, totals.verified + ' verified'));
+            statsGrid.appendChild(statCard('App downloads', totals.downloads, 'Installs in SwipeStore'));
+            statsGrid.appendChild(statCard('Desktop downloads', totals.desktopDownloads, 'From this website'));
+            statsGrid.appendChild(statCard('Members', totals.members, 'SwipeStore accounts'));
+            statsGrid.appendChild(statCard('Verified apps', totals.verified, totals.apps ? Math.round((totals.verified / totals.apps) * 100) + '% of the catalog' : 'No apps yet'));
+        }
+
+        function renderTopApps(apps) {
+            topApps.textContent = '';
+            if (!apps.length) {
+                topApps.appendChild(el('div', 'empty', 'The SwipeStore catalog is empty right now. Apps that people install show up here.'));
+                return;
+            }
+            const highest = Math.max(1, apps.reduce((max, app) => Math.max(max, app.downloads), 0));
+            apps.forEach(function (app, index) {
+                const row = el('div', 'rank-row');
+                row.appendChild(el('span', 'rank-number', '#' + (index + 1)));
+
+                if (app.icon) {
+                    const icon = el('img', 'rank-icon');
+                    icon.src = app.icon;
+                    icon.alt = '';
+                    icon.loading = 'lazy';
+                    icon.onerror = function () { icon.style.visibility = 'hidden'; };
+                    row.appendChild(icon);
+                } else {
+                    row.appendChild(el('div', 'rank-icon'));
+                }
+
+                const body = el('div', 'rank-body');
+                const top = el('div', 'rank-top');
+                top.appendChild(el('span', 'rank-name', app.name));
+                const count = app.downloads === 1 ? '1 download' : prettyNumber(app.downloads) + ' downloads';
+                top.appendChild(el('span', 'rank-count', count));
+                body.appendChild(top);
+
+                const bar = el('div', 'rank-bar');
+                const fill = el('div', 'rank-fill');
+                fill.style.width = Math.max(4, Math.round((app.downloads / highest) * 100)) + '%';
+                bar.appendChild(fill);
+                body.appendChild(bar);
+
+                body.appendChild(el('div', 'rank-meta', 'by ' + app.author + ' · ' + app.type + ' · v' + app.version));
+                row.appendChild(body);
+                topApps.appendChild(row);
+            });
+        }
+
+        function renderRecent(apps) {
+            recentApps.textContent = '';
+            if (!apps.length) {
+                recentApps.appendChild(el('div', 'empty', 'No apps have been added yet.'));
+                return;
+            }
+            apps.forEach(function (app) {
+                const row = el('div', 'simple-row');
+                const text = el('div');
+                text.appendChild(el('div', 'simple-name', app.name));
+                text.appendChild(el('div', 'simple-meta', 'by ' + app.author + ' · v' + app.version));
+                row.appendChild(text);
+                row.appendChild(el('span', 'simple-tag', app.type));
+                recentApps.appendChild(row);
+            });
+        }
+
+        function renderTypes(byType, totals) {
+            typeList.textContent = '';
+            const names = Object.keys(byType || {});
+            if (!names.length) {
+                typeList.appendChild(el('div', 'empty', 'App types show up once the catalog has apps.'));
+                return;
+            }
+            names.sort().forEach(function (name) {
+                const row = el('div', 'type-row');
+                row.appendChild(el('span', '', name));
+                const count = byType[name];
+                const share = totals.apps ? Math.round((count / totals.apps) * 100) : 0;
+                row.appendChild(el('span', 'type-count', count + ' · ' + share + '%'));
+                typeList.appendChild(row);
+            });
+        }
+
+        function renderAccount(user) {
+            accountBox.textContent = '';
+            if (user) {
+                accountLink.textContent = 'Account';
+                accountLink.href = 'account.html';
+                accountBox.appendChild(el('p', 'account-email', user.email));
+                const since = user.createdAt ? new Date(user.createdAt) : null;
+                accountBox.appendChild(el('p', 'card-note', since && !isNaN(since.getTime())
+                    ? 'Member since ' + since.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) + '. You can submit apps right away.'
+                    : 'You can submit apps right away.'));
+                const actions = el('div', 'account-actions');
+                const submit = el('a', 'pill', 'Submit an app');
+                submit.href = '/#submit';
+                const logout = el('button', 'pill ghost', 'Log out');
+                logout.type = 'button';
+                logout.addEventListener('click', async function () {
+                    logout.disabled = true;
+                    await fetch('/api/auth/logout', { method: 'POST', headers: { Accept: 'application/json' } }).catch(() => null);
+                    location.reload();
+                });
+                actions.appendChild(submit);
+                actions.appendChild(logout);
+                accountBox.appendChild(actions);
+                return;
+            }
+
+            accountLink.textContent = 'Log in';
+            accountLink.href = 'account.html';
+            accountBox.appendChild(el('p', 'card-note', 'Sign in to submit apps to SwipeStore. An account keeps your email and password so you can come back at any time.'));
+            const actions = el('div', 'account-actions');
+            const login = el('a', 'pill', 'Log in');
+            login.href = 'account.html';
+            const signup = el('a', 'pill ghost', 'Create account');
+            signup.href = 'account.html?mode=signup';
+            actions.appendChild(login);
+            actions.appendChild(signup);
+            accountBox.appendChild(actions);
+        }
+
+        async function load() {
+            let stats = null;
+            let user = null;
+
+            try {
+                const [statsResponse, meResponse] = await Promise.all([
+                    fetch('/api/stats', { headers: { Accept: 'application/json' } }),
+                    fetch('/api/auth/me', { headers: { Accept: 'application/json' } }).catch(() => null)
+                ]);
+                if (statsResponse.ok) stats = await statsResponse.json();
+                if (meResponse && meResponse.ok) {
+                    const payload = await meResponse.json().catch(() => null);
+                    user = payload && payload.user ? payload.user : null;
+                }
+            } catch (err) {
+                stats = null;
+            }
+
+            renderAccount(user);
+
+            if (!stats || !stats.ok) {
+                dashboard.hidden = true;
+                status.textContent = 'The dashboard data could not be read right now. Try again in a moment.';
+                return;
+            }
+
+            renderStats(stats.totals || {});
+            renderTopApps(Array.isArray(stats.topApps) ? stats.topApps : []);
+            renderRecent(Array.isArray(stats.recentApps) ? stats.recentApps : []);
+            renderTypes(stats.byType || {}, stats.totals || {});
+            updated.textContent = 'Updated ' + new Date(stats.generatedAt || Date.now()).toLocaleString('en-US');
+            status.hidden = true;
+            dashboard.hidden = false;
+        }
+
+        load();
+    </script>
+</body>
+</html>

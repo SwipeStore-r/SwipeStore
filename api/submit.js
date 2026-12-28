@@ -5,6 +5,8 @@
 // by hand. The GitHub token lives in this Vercel project's environment
 // variables as GITHUB_TOKEN; the browser never sees it.
 
+const auth = require('../lib/auth');
+
 const REPO = process.env.GITHUB_REPO || 'SwipeStore-r/SwipeStore';
 const BRANCH = process.env.GITHUB_BRANCH || 'main';
 const TOKEN = process.env.GITHUB_TOKEN;
@@ -234,6 +236,19 @@ module.exports = async function submit(request, response) {
     const body = textBody(request.body);
     if (!body) {
         response.status(400).json({ ok: false, error: 'This submission is not valid JSON' });
+        return;
+    }
+
+    // Only a signed-in SwipeStore account can add an app, so every submission
+    // has a real person behind it. The session cookie is checked on the server.
+    let account = null;
+    try {
+        account = await auth.currentUser(request);
+    } catch (err) {
+        account = null;
+    }
+    if (!account) {
+        response.status(401).json({ ok: false, error: 'Log in to your SwipeStore account to submit an app' });
         return;
     }
 

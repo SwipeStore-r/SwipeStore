@@ -915,6 +915,24 @@ ipcMain.handle('settings:set', (event, next) => {
     return readSettings();
 });
 
+// Tells the SwipeStore site that an app was installed, so the dashboard can
+// show the apps people download most. A failed count never blocks the install.
+function trackAppInstall(appId) {
+    if (!appId) return;
+    try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4000);
+        Promise.resolve(fetch('https://swiipestore.vercel.app/api/stats', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ app: String(appId) }),
+            signal: controller.signal
+        })).catch(() => {}).then(() => clearTimeout(timer));
+    } catch (err) {
+        // Offline or an old runtime without fetch: the install still works.
+    }
+}
+
 ipcMain.handle('app:install', async (event, entry) => {
     const target = sanitizeApps([entry])[0];
     if (!target) return { ok: false, error: 'This app entry is not valid' };
@@ -930,6 +948,7 @@ ipcMain.handle('app:install', async (event, entry) => {
 
     try {
         const result = await installer.install(target, platformContext(), storePath());
+        trackAppInstall(target.id);
         return Object.assign({ mode: 'local' }, result);
     } catch (err) {
         return { ok: false, error: err.message };

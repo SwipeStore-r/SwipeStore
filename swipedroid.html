@@ -1075,6 +1075,8 @@
             <div class="side-foot">
                 <a href="/">SwipeStore for desktop</a>
                 <a href="catalog.html">Every app in the catalog</a>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="account.html">Account</a>
             </div>
         </aside>
 
@@ -1084,6 +1086,7 @@
                 <input type="search" id="app-search" class="search" placeholder="Search apps" autocomplete="off" spellcheck="false" aria-label="Search apps">
                 <nav class="web-nav">
                     <a href="catalog.html">Catalog</a>
+                    <a href="dashboard.html">Dashboard</a>
                     <a href="#" data-view="submit">Add an app</a>
                 </nav>
                 <a class="top-link" href="/">SwipeStore</a>
@@ -1141,7 +1144,12 @@
                     <div class="card">
                         <h3>Type the website address</h3>
                         <p class="card-note">SwipeDroid reads the page and builds the app from it: the name, the icon and the description. One link is all it needs.</p>
-                        <form id="droid-submit-form">
+                        <div class="card-note" id="droid-auth-gate">
+                            You need a SwipeStore account to add an app.
+                            <a href="account.html?mode=signup&amp;next=/swipedroid.html%3Fview%3Dsubmit">Create an account</a> or
+                            <a href="account.html?next=/swipedroid.html%3Fview%3Dsubmit">log in</a>.
+                        </div>
+                        <form id="droid-submit-form" hidden>
                             <div class="form-group">
                                 <label class="field-label" for="appUrl">App website</label>
                                 <input type="url" id="appUrl" name="appUrl" placeholder="https://example.com" required>
@@ -1283,6 +1291,7 @@
         const navCount = document.getElementById('nav-count');
         const search = document.getElementById('app-search');
         const form = document.getElementById('droid-submit-form');
+        const droidAuthGate = document.getElementById('droid-auth-gate');
         const submitBtn = document.getElementById('submitBtn');
         const feedback = document.getElementById('feedback-msg');
         const sitePreview = document.getElementById('site-preview');
@@ -1906,6 +1915,24 @@
             if (document.getElementById('view-store').hidden) showView('store');
             renderStore();
         });
+
+        // Only a signed-in account sees the add form. The server checks the
+        // session cookie again when the form is sent.
+        (async function checkAccount() {
+            try {
+                const response = await fetch('/api/auth/me', { headers: { Accept: 'application/json' } });
+                const payload = await response.json();
+                if (payload && payload.ok && payload.user) {
+                    droidAuthGate.hidden = true;
+                    form.hidden = false;
+                    return;
+                }
+            } catch (err) {
+                // Keep the login gate.
+            }
+            droidAuthGate.hidden = false;
+            form.hidden = true;
+        })();
 
         form.addEventListener('submit', async (event) => {
             event.preventDefault();

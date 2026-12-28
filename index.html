@@ -181,6 +181,7 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            white-space: nowrap;
             background: var(--tint);
             color: #ffffff;
             text-decoration: none;
@@ -502,6 +503,32 @@
             font-size: 12px;
         }
 
+        .auth-gate {
+            background: var(--field);
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .auth-gate p {
+            margin: 0 0 16px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--muted);
+        }
+
+        .gate-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .gate-actions .pill {
+            padding: 11px 22px;
+            font-size: 13.5px;
+        }
+
         @media (max-width: 560px) {
             header {
                 padding: 12px 16px;
@@ -509,6 +536,15 @@
 
             .nav-link {
                 padding: 8px 10px;
+            }
+
+            .header-links .nav-link {
+                display: none;
+            }
+
+            .header-links #account-link {
+                display: inline-flex;
+                padding: 8px 8px;
             }
 
             .hero {
@@ -541,7 +577,9 @@
             <span class="brand-name">SwipeStore</span>
         </div>
         <div class="header-links">
+            <a href="dashboard.html" class="nav-link">Dashboard</a>
             <a href="#download" class="nav-link">Download</a>
+            <a href="account.html" class="nav-link" id="account-link">Log in</a>
             <a href="#submit" class="pill" style="padding: 9px 18px; font-size: 13px;">Submit App</a>
         </div>
     </header>
@@ -627,7 +665,15 @@
             <h2>Submit an app</h2>
             <p class="card-note" style="margin-bottom: 22px;">Send it in and it is added to the catalog automatically, so it shows up in SwipeStore's Browse right away.</p>
 
-            <form id="app-submit-form">
+            <div class="auth-gate" id="auth-gate">
+                <p>You need a SwipeStore account to submit an app. Log in or create one with your email and a password.</p>
+                <div class="gate-actions">
+                    <a class="pill" href="account.html?mode=signup&amp;next=/%23submit">Create an account</a>
+                    <a class="pill ghost" href="account.html?next=/%23submit">Log in</a>
+                </div>
+            </div>
+
+            <form id="app-submit-form" hidden>
                 <div class="form-group">
                     <label for="appType">App Type</label>
                     <select id="appType" name="appType" required>
@@ -697,6 +743,47 @@
         const feedback = document.getElementById('feedback-msg');
         const successPanel = document.getElementById('success-panel');
         const successText = document.getElementById('success-text');
+        const authGate = document.getElementById('auth-gate');
+        const accountLink = document.getElementById('account-link');
+
+        // Only a signed-in account sees the form. The server checks the session
+        // cookie again when the form is sent.
+        (async function checkAccount() {
+            try {
+                const response = await fetch('/api/auth/me', { headers: { Accept: 'application/json' } });
+                const payload = await response.json();
+                if (payload && payload.ok && payload.user) {
+                    authGate.hidden = true;
+                    form.hidden = false;
+                    accountLink.textContent = 'Account';
+                    accountLink.href = 'dashboard.html';
+                    return;
+                }
+            } catch (err) {
+                // Show the login gate when the account cannot be checked.
+            }
+            authGate.hidden = false;
+            form.hidden = true;
+        })();
+
+        // Each click on a download button adds one to the desktop download
+        // count on the dashboard.
+        ['download-linux', 'download-chromebook', 'download-windows', 'hero-download'].forEach(function (id) {
+            const link = document.getElementById(id);
+            if (!link) return;
+            link.addEventListener('click', function () {
+                try {
+                    fetch('/api/stats', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ desktop: true }),
+                        keepalive: true
+                    }).catch(function () {});
+                } catch (err) {
+                    // The download still starts if the count cannot be sent.
+                }
+            });
+        });
 
         function showFeedback(message, tone) {
             feedback.textContent = message;
@@ -795,6 +882,10 @@
                 });
 
                 const payload = await response.json().catch(() => null);
+                if (response.status === 401) {
+                    authGate.hidden = false;
+                    form.hidden = true;
+                }
                 if (!response.ok || !payload || !payload.ok) {
                     throw new Error((payload && payload.error) || ('The submission could not be saved (HTTP ' + response.status + ').'));
                 }
