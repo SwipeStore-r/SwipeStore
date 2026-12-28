@@ -375,6 +375,12 @@
             text-overflow: ellipsis;
         }
 
+        .app-author {
+            font-family: Arial, Helvetica, sans-serif;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
         .app-foot {
             margin-top: auto;
             display: flex;
@@ -1100,7 +1106,17 @@
 
             const meta = document.createElement('span');
             meta.className = 'app-meta';
-            meta.textContent = [app.author, app.type].filter(Boolean).join(' · ');
+            const author = document.createElement('span');
+            author.className = 'app-author';
+            author.textContent = app.author || 'Unknown';
+            meta.appendChild(author);
+            if (app.type) {
+                meta.appendChild(document.createTextNode(' · '));
+                const type = document.createElement('span');
+                type.className = 'app-type';
+                type.textContent = app.type;
+                meta.appendChild(type);
+            }
 
             details.appendChild(title);
             details.appendChild(meta);
