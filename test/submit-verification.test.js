@@ -10,8 +10,8 @@ const assert = require('assert');
 process.env.GITHUB_TOKEN = 'test-token';
 
 const PUBLIC_REPO = 'SwipeStore-r/SwipeStore';
-const DATA_REPO = 'SwipeStore-r/SwipeStore-data';
 const files = new Map();
+const dataLayer = require('../lib/data.js');
 
 function answer(status, payload) {
     return { ok: status >= 200 && status < 300, status: status, json: async () => payload };
@@ -51,6 +51,9 @@ global.fetch = async (url, options = {}) => {
                 '</head><body>Hello</body></html>'
         };
     }
+
+    if (/\/git\/ref\/heads\//.test(target.pathname)) return answer(200, { object: { sha: 'main-sha' } });
+    if (/\/git\/refs$/.test(target.pathname) && options.method === 'POST') return answer(201, { ref: 'refs/heads/swipestore-stats' });
 
     // Repository metadata for GitHub repo and VS Code project submissions.
     const meta = /^\/repos\/([^/]+\/[^/]+)$/.exec(target.pathname);
@@ -118,10 +121,10 @@ async function main() {
         { id: 'quizkeen', name: 'Quizkeen', url: 'https://quizkeen.vercel.app/' }
     ], null, 2));
     files.set(PUBLIC_REPO + '/delete', '# apps that stay\nquizkeen\n');
-    files.set(DATA_REPO + '/data/users.json', JSON.stringify([
+    files.set(PUBLIC_REPO + '/private-data/accounts.dat', dataLayer.encrypt(JSON.stringify([
         { id: 'user-1', username: 'ann', email: 'ann@example.com', salt: 'salt', hash: 'hash', createdAt: '2026-01-01T00:00:00.000Z' },
         { id: 'user-2', username: 'bo', email: 'bo@example.com', salt: 'salt', hash: 'hash', createdAt: '2026-01-01T00:00:00.000Z' }
-    ], null, 2));
+    ], null, 2)));
     sessionCookie = auth.COOKIE_NAME + '=' + auth.createSessionToken({ id: 'user-1' });
     otherCookie = auth.COOKIE_NAME + '=' + auth.createSessionToken({ id: 'user-2' });
 

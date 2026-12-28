@@ -3,6 +3,8 @@
     { "source": "/", "destination": "/index.html" },
     { "source": "/dashboard", "destination": "/dashboard.html" },
     { "source": "/account", "destination": "/account.html" },
-    { "source": "/submit", "destination": "/submit.html" }
+    { "source": "/submit", "destination": "/submit.html" },
+    { "source": "/private-data/:path*", "destination": "/api/block" },
+    { "source": "/data/:path*", "destination": "/api/block" }
   ]
 }

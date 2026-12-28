@@ -1,16 +1,17 @@
 'use strict';
 
 // Download counts for the SwipeStore dashboard. Every install or download
-// adds one to data/stats.json in the private data repo, so the public main
-// branch gets no commit per download. GET returns the numbers the dashboard
-// shows, joined with the catalog, the badge list and the member count.
+// adds one to an encrypted file on the stats branch, so main gets no commit
+// per download. GET returns the numbers the dashboard shows, joined with the
+// catalog, the badge list and the member count.
 
 const { readFile, parseJson } = require('../lib/github');
 const data = require('../lib/data');
 const auth = require('../lib/auth');
 const { readBody } = require('../lib/http');
 
-const STATS_FILE = 'data/stats.json';
+const STATS_FILE = data.STATS_FILE;
+const USERS_FILE = 'private-data/accounts.dat';
 const APP_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 function normalizeStats(value) {
@@ -63,7 +64,7 @@ async function dashboard() {
         readOptional('apps.json'),
         readOptional('verification.json'),
         readOptional('change'),
-        readDataOptional('data/users.json')
+        readDataOptional(USERS_FILE)
     ]);
 
     const stats = normalizeStats(parseJson(files[0] && files[0].text, {}));
@@ -136,7 +137,7 @@ module.exports = async function stats(request, response) {
     }
 
     if (!data.ready()) {
-        response.status(503).json({ ok: false, error: 'Download counts are not set up yet: create the private data repo and set GITHUB_DATA_TOKEN in this Vercel project.' });
+        response.status(503).json({ ok: false, error: 'Download counts are not set up yet: add GITHUB_TOKEN to this Vercel project.' });
         return;
     }
 

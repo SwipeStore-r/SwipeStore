@@ -16,7 +16,7 @@ module.exports = async function login(request, response) {
     if (!auth.dataReady()) {
         response.status(503).json({
             ok: false,
-            error: 'Accounts are not set up yet: create the private data repo and set GITHUB_DATA_TOKEN in this Vercel project.'
+            error: 'Accounts are not set up yet: add GITHUB_TOKEN to this Vercel project.'
         });
         return;
     }

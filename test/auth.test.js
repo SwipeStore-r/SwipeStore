@@ -2,19 +2,19 @@
 
 // Account and download-count API tests: sign up with a username, an email and
 // a password, log out, log back in with the username or the email, ask who is
-// signed in, and count downloads for the dashboard. Accounts and counts must
-// go to the private data repo, never to the public site repo. The GitHub API
-// is faked, so no token is needed.
+// signed in, and count downloads for the dashboard. Account data must be
+// encrypted and download counts must stay off main. The GitHub API is faked,
+// so no token is needed.
 
 const assert = require('assert');
 
 process.env.GITHUB_TOKEN = 'test-token';
 
 const PUBLIC_REPO = 'SwipeStore-r/SwipeStore';
-const DATA_REPO = 'SwipeStore-r/SwipeStore-data';
 
 // Keyed by "repo/file".
 const files = new Map();
+const branches = new Map();
 
 function answer(status, payload) {
     return { ok: status >= 200 && status < 300, status: status, json: async () => payload };
@@ -22,6 +22,10 @@ function answer(status, payload) {
 
 global.fetch = async (url, options = {}) => {
     const target = new URL(url);
+
+    if (/\/git\/ref\/heads\//.test(target.pathname)) return answer(200, { object: { sha: 'main-sha' } });
+    if (/\/git\/refs$/.test(target.pathname) && options.method === 'POST') return answer(201, { ref: 'refs/heads/swipestore-stats' });
+
     const match = /^\/repos\/([^/]+\/[^/]+)\/contents\/(.+)$/.exec(target.pathname);
     if (!match) return answer(404, { message: 'Not Found' });
     const key = match[1] + '/' + decodeURIComponent(match[2]);
@@ -29,6 +33,7 @@ global.fetch = async (url, options = {}) => {
     if (options.method === 'PUT') {
         const body = JSON.parse(options.body);
         files.set(key, Buffer.from(body.content, 'base64').toString('utf8'));
+        branches.set(key, body.branch);
         return answer(201, { commit: {} });
     }
 
@@ -36,6 +41,7 @@ global.fetch = async (url, options = {}) => {
     return answer(200, { sha: 'sha-' + key, content: Buffer.from(files.get(key)).toString('base64') });
 };
 
+const dataLayer = require('../lib/data.js');
 const signup = require('../api/auth/signup.js');
 const login = require('../api/auth/login.js');
 const logout = require('../api/auth/logout.js');
@@ -65,10 +71,10 @@ function cookieFrom(result) {
 }
 
 async function main() {
-    const usersKey = DATA_REPO + '/data/users.json';
-    const statsKey = DATA_REPO + '/data/stats.json';
-    files.set(usersKey, '[]\n');
-    files.set(statsKey, JSON.stringify({ downloads: {}, desktopDownloads: 0 }, null, 2) + '\n');
+    const usersKey = PUBLIC_REPO + '/private-data/accounts.dat';
+    const statsKey = PUBLIC_REPO + '/private-data/stats.dat';
+    files.set(usersKey, dataLayer.encrypt('[]\n'));
+    files.set(statsKey, dataLayer.encrypt(JSON.stringify({ downloads: {}, desktopDownloads: 0 }, null, 2) + '\n'));
     files.set(PUBLIC_REPO + '/apps.json', JSON.stringify([
         { id: 'quizkeen', name: 'Quizkeen', author: 'Quiz', type: 'Web App', version: '1.0.0', url: 'https://quizkeen.vercel.app/' },
         { id: 'knits', name: 'Knits', author: 'Knits AB', type: 'Web App', version: '2.0.0', url: 'https://knits.example.com' }
@@ -85,7 +91,7 @@ async function main() {
     assert.equal(badEmail.code, 400);
     const shortPassword = await call(signup, { method: 'POST', body: { username: 'ann', email: 'ann@example.com', password: '123' } });
     assert.equal(shortPassword.code, 400);
-    assert.deepEqual(JSON.parse(files.get(usersKey)), [], 'no account is saved on a refused sign-up');
+    assert.deepEqual(JSON.parse(dataLayer.decrypt(files.get(usersKey))), [], 'no account is saved on a refused sign-up');
 
     // Sign up: the visitor is signed in right away, and no plain password is stored.
     const created = await call(signup, { method: 'POST', body: { username: ' Ann ', email: ' Ann@Example.com ', password: 'secret1' } });
@@ -95,13 +101,18 @@ async function main() {
     const signupCookie = cookieFrom(created);
     assert.ok(signupCookie.indexOf('swipe_session=') === 0, 'sign-up sets the session cookie');
 
-    const saved = JSON.parse(files.get(usersKey));
+    const storedUsers = files.get(usersKey);
+    assert.ok(storedUsers.indexOf('enc:v1:') === 0, 'account data is saved encrypted');
+    assert.equal(storedUsers.indexOf('ann@example.com'), -1, 'the email is not readable in the repo');
+    assert.equal(storedUsers.indexOf('secret1'), -1, 'the plain password is not saved');
+    assert.equal(storedUsers.indexOf('"hash"'), -1, 'the password hash is not readable in the repo');
+    assert.equal(branches.get(usersKey), 'main', 'account data is saved on main');
+    const saved = JSON.parse(dataLayer.decrypt(storedUsers));
     assert.equal(saved.length, 1);
     assert.notEqual(saved[0].hash, 'secret1');
     assert.ok(saved[0].hash.length === 128, 'the password is stored as a scrypt hash');
     assert.ok(saved[0].salt.length >= 16, 'every account has its own salt');
-    assert.equal(files.get(usersKey).indexOf('secret1'), -1, 'the plain password is not saved');
-    assert.equal(files.has(PUBLIC_REPO + '/data/users.json'), false, 'no account data is kept in the public repo');
+    assert.equal(files.has(PUBLIC_REPO + '/data/users.json'), false, 'data/users.json is not in the public repo');
 
     // The same username and the same email cannot sign up twice.
     const duplicateName = await call(signup, { method: 'POST', body: { username: 'ann', email: 'other@example.com', password: 'another1' } });
@@ -138,7 +149,7 @@ async function main() {
     assert.equal(again.code, 200, 'an account can log back in after logout');
     assert.equal((await call(me, { cookie: cookieFrom(again) })).body.user.username, 'Ann');
 
-    // Download counts go to the private data repo, not the public main branch.
+    // Download counts go to the stats branch, so main gets no commit per download.
     const badCount = await call(stats, { method: 'POST', body: { app: 'bad id!' } });
     assert.equal(badCount.code, 400);
     const one = await call(stats, { method: 'POST', body: { app: 'quizkeen' } });
@@ -149,8 +160,10 @@ async function main() {
     const desktop = await call(stats, { method: 'POST', body: { desktop: true } });
     assert.equal(desktop.code, 200);
     assert.equal(desktop.body.downloads, 1);
-    assert.equal(files.has(PUBLIC_REPO + '/data/stats.json'), false, 'no download count is kept in the public repo');
-    assert.equal(JSON.parse(files.get(statsKey)).downloads.quizkeen, 2, 'the count is saved in the private data repo');
+    assert.equal(files.has(PUBLIC_REPO + '/data/stats.json'), false, 'no download count is kept in data/stats.json');
+    assert.equal(branches.get(statsKey), 'swipestore-stats', 'download counts are saved off main');
+    assert.ok(files.get(statsKey).indexOf('enc:v1:') === 0, 'download counts are saved encrypted');
+    assert.equal(JSON.parse(dataLayer.decrypt(files.get(statsKey))).downloads.quizkeen, 2, 'the count is saved on the stats branch');
 
     const board = await call(stats);
     assert.equal(board.code, 200, JSON.stringify(board.body));
@@ -166,7 +179,7 @@ async function main() {
     assert.equal(board.body.byType['Web App'], 2);
 
     console.log('ok - an account signs up with a username, logs out and logs back in');
-    console.log('ok - the dashboard shows download counts and totals from the private data repo');
+    console.log('ok - the dashboard shows download counts and totals from the encrypted store');
 }
 
 main().catch((err) => {

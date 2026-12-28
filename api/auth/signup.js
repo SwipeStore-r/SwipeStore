@@ -1,7 +1,7 @@
 'use strict';
 
 // Creates a SwipeStore account from a username, an email and a password and
-// signs the visitor in right away. Account data goes to the private data repo.
+// signs the visitor in right away. Account data is saved encrypted.
 
 const auth = require('../../lib/auth');
 const { readBody } = require('../../lib/http');
@@ -16,7 +16,7 @@ module.exports = async function signup(request, response) {
     if (!auth.dataReady()) {
         response.status(503).json({
             ok: false,
-            error: 'Accounts are not set up yet: create the private data repo and set GITHUB_DATA_TOKEN in this Vercel project.'
+            error: 'Accounts are not set up yet: add GITHUB_TOKEN to this Vercel project.'
         });
         return;
     }
