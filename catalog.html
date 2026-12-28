@@ -311,7 +311,7 @@
             <a class="pill ghost" href="dashboard.html">Dashboard</a>
             <a class="pill ghost" href="account.html" id="account-link">Log in</a>
             <a class="pill ghost" href="swipedroid.html">SwipeDroid</a>
-            <a class="pill" href="/#submit">Submit App</a>
+            <a class="pill" href="submit.html">Submit App</a>
         </div>
     </header>
 
@@ -349,7 +349,10 @@
             try {
                 const response = await fetch('/api/auth/me', { headers: { Accept: 'application/json' } });
                 const payload = await response.json();
-                if (payload && payload.ok && payload.user) accountLink.textContent = 'Account';
+                if (payload && payload.ok && payload.user) {
+                    accountLink.textContent = 'Account';
+                    accountLink.href = 'dashboard.html';
+                }
             } catch (err) {
                 // Keep the Log in link.
             }

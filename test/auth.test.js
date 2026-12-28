@@ -1,13 +1,19 @@
 'use strict';
 
-// Account and download-count API tests: sign up with email and password, log
-// out, log back in, ask who is signed in, and count downloads for the dashboard.
-// The GitHub API is faked, so no token is needed.
+// Account and download-count API tests: sign up with a username, an email and
+// a password, log out, log back in with the username or the email, ask who is
+// signed in, and count downloads for the dashboard. Accounts and counts must
+// go to the private data repo, never to the public site repo. The GitHub API
+// is faked, so no token is needed.
 
 const assert = require('assert');
 
 process.env.GITHUB_TOKEN = 'test-token';
 
+const PUBLIC_REPO = 'SwipeStore-r/SwipeStore';
+const DATA_REPO = 'SwipeStore-r/SwipeStore-data';
+
+// Keyed by "repo/file".
 const files = new Map();
 
 function answer(status, payload) {
@@ -16,17 +22,18 @@ function answer(status, payload) {
 
 global.fetch = async (url, options = {}) => {
     const target = new URL(url);
-    const prefix = '/repos/SwipeStore-r/SwipeStore/contents/';
-    const file = decodeURIComponent(target.pathname.slice(prefix.length));
+    const match = /^\/repos\/([^/]+\/[^/]+)\/contents\/(.+)$/.exec(target.pathname);
+    if (!match) return answer(404, { message: 'Not Found' });
+    const key = match[1] + '/' + decodeURIComponent(match[2]);
 
     if (options.method === 'PUT') {
         const body = JSON.parse(options.body);
-        files.set(file, Buffer.from(body.content, 'base64').toString('utf8'));
+        files.set(key, Buffer.from(body.content, 'base64').toString('utf8'));
         return answer(201, { commit: {} });
     }
 
-    if (!files.has(file)) return answer(404, { message: 'Not Found' });
-    return answer(200, { sha: 'sha-' + file, content: Buffer.from(files.get(file)).toString('base64') });
+    if (!files.has(key)) return answer(404, { message: 'Not Found' });
+    return answer(200, { sha: 'sha-' + key, content: Buffer.from(files.get(key)).toString('base64') });
 };
 
 const signup = require('../api/auth/signup.js');
@@ -58,51 +65,66 @@ function cookieFrom(result) {
 }
 
 async function main() {
-    files.set('data/users.json', '[]\n');
-    files.set('data/stats.json', JSON.stringify({ downloads: {}, desktopDownloads: 0 }, null, 2) + '\n');
-    files.set('apps.json', JSON.stringify([
+    const usersKey = DATA_REPO + '/data/users.json';
+    const statsKey = DATA_REPO + '/data/stats.json';
+    files.set(usersKey, '[]\n');
+    files.set(statsKey, JSON.stringify({ downloads: {}, desktopDownloads: 0 }, null, 2) + '\n');
+    files.set(PUBLIC_REPO + '/apps.json', JSON.stringify([
         { id: 'quizkeen', name: 'Quizkeen', author: 'Quiz', type: 'Web App', version: '1.0.0', url: 'https://quizkeen.vercel.app/' },
         { id: 'knits', name: 'Knits', author: 'Knits AB', type: 'Web App', version: '2.0.0', url: 'https://knits.example.com' }
     ], null, 2) + '\n');
-    files.set('verification.json', JSON.stringify({ quizkeen: { name: 'Quizkeen', verified: true } }, null, 2) + '\n');
-    files.set('change', '# app id = New name\n');
+    files.set(PUBLIC_REPO + '/verification.json', JSON.stringify({ quizkeen: { name: 'Quizkeen', verified: true } }, null, 2) + '\n');
+    files.set(PUBLIC_REPO + '/change', '# app id = New name\n');
 
     // Bad input is refused before any account is written.
-    const badEmail = await call(signup, { method: 'POST', body: { email: 'not-an-email', password: 'secret1' } });
+    const noUsername = await call(signup, { method: 'POST', body: { email: 'ann@example.com', password: 'secret1' } });
+    assert.equal(noUsername.code, 400, 'a username is required');
+    const badUsername = await call(signup, { method: 'POST', body: { username: 'a!', email: 'ann@example.com', password: 'secret1' } });
+    assert.equal(badUsername.code, 400, 'a bad username is refused');
+    const badEmail = await call(signup, { method: 'POST', body: { username: 'ann', email: 'not-an-email', password: 'secret1' } });
     assert.equal(badEmail.code, 400);
-    const shortPassword = await call(signup, { method: 'POST', body: { email: 'ann@example.com', password: '123' } });
+    const shortPassword = await call(signup, { method: 'POST', body: { username: 'ann', email: 'ann@example.com', password: '123' } });
     assert.equal(shortPassword.code, 400);
-    assert.deepEqual(JSON.parse(files.get('data/users.json')), [], 'no account is saved on a refused sign-up');
+    assert.deepEqual(JSON.parse(files.get(usersKey)), [], 'no account is saved on a refused sign-up');
 
     // Sign up: the visitor is signed in right away, and no plain password is stored.
-    const created = await call(signup, { method: 'POST', body: { email: ' Ann@Example.com ', password: 'secret1' } });
+    const created = await call(signup, { method: 'POST', body: { username: ' Ann ', email: ' Ann@Example.com ', password: 'secret1' } });
     assert.equal(created.code, 200, JSON.stringify(created.body));
+    assert.equal(created.body.user.username, 'Ann', 'the username is saved');
     assert.equal(created.body.user.email, 'ann@example.com', 'the email is stored lower-case');
     const signupCookie = cookieFrom(created);
     assert.ok(signupCookie.indexOf('swipe_session=') === 0, 'sign-up sets the session cookie');
 
-    const saved = JSON.parse(files.get('data/users.json'));
+    const saved = JSON.parse(files.get(usersKey));
     assert.equal(saved.length, 1);
     assert.notEqual(saved[0].hash, 'secret1');
     assert.ok(saved[0].hash.length === 128, 'the password is stored as a scrypt hash');
     assert.ok(saved[0].salt.length >= 16, 'every account has its own salt');
-    assert.equal(files.get('data/users.json').indexOf('secret1'), -1, 'the plain password is not saved');
+    assert.equal(files.get(usersKey).indexOf('secret1'), -1, 'the plain password is not saved');
+    assert.equal(files.has(PUBLIC_REPO + '/data/users.json'), false, 'no account data is kept in the public repo');
 
-    // The same email cannot sign up twice.
-    const duplicate = await call(signup, { method: 'POST', body: { email: 'ann@example.com', password: 'another1' } });
-    assert.equal(duplicate.code, 409);
+    // The same username and the same email cannot sign up twice.
+    const duplicateName = await call(signup, { method: 'POST', body: { username: 'ann', email: 'other@example.com', password: 'another1' } });
+    assert.equal(duplicateName.code, 409, 'a username is unique, even in other letter cases');
+    assert.ok(/username/i.test(duplicateName.body.error));
+    const duplicateEmail = await call(signup, { method: 'POST', body: { username: 'anna', email: 'ann@example.com', password: 'another1' } });
+    assert.equal(duplicateEmail.code, 409, 'an email cannot sign up twice');
 
-    // A wrong password is refused; the right one signs in again with a new cookie.
-    const wrong = await call(login, { method: 'POST', body: { email: 'ann@example.com', password: 'wrong-password' } });
+    // A wrong password is refused; the username and the email both log in.
+    const wrong = await call(login, { method: 'POST', body: { identifier: 'ann', password: 'wrong-password' } });
     assert.equal(wrong.code, 401);
-    const known = await call(login, { method: 'POST', body: { email: 'ANN@example.com', password: 'secret1' } });
+    const known = await call(login, { method: 'POST', body: { identifier: 'ANN', password: 'secret1' } });
     assert.equal(known.code, 200, JSON.stringify(known.body));
     const loginCookie = cookieFrom(known);
     assert.ok(loginCookie.indexOf('swipe_session=') === 0, 'login sets the session cookie');
+    const byEmail = await call(login, { method: 'POST', body: { identifier: 'ann@example.com', password: 'secret1' } });
+    assert.equal(byEmail.code, 200, 'the email still logs in');
+    assert.equal(byEmail.body.user.username, 'Ann');
 
     // Who is signed in: the cookie answers, and no cookie means no one.
     const who = await call(me, { cookie: loginCookie });
     assert.equal(who.code, 200);
+    assert.equal(who.body.user.username, 'Ann');
     assert.equal(who.body.user.email, 'ann@example.com');
     assert.equal((await call(me)).body.user, null);
     assert.equal((await call(me, { cookie: 'swipe_session=forged.token' })).body.user, null, 'a forged cookie is refused');
@@ -112,11 +134,11 @@ async function main() {
     assert.equal(out.code, 200);
     assert.ok(/Max-Age=0/.test(out.headers['set-cookie'] || ''), 'logout expires the cookie');
     assert.equal((await call(me, { cookie: cookieFrom(out) })).body.user, null);
-    const again = await call(login, { method: 'POST', body: { email: 'ann@example.com', password: 'secret1' } });
+    const again = await call(login, { method: 'POST', body: { identifier: 'ann', password: 'secret1' } });
     assert.equal(again.code, 200, 'an account can log back in after logout');
-    assert.equal((await call(me, { cookie: cookieFrom(again) })).body.user.email, 'ann@example.com');
+    assert.equal((await call(me, { cookie: cookieFrom(again) })).body.user.username, 'Ann');
 
-    // Download counts: an app install, a second one, and a desktop download.
+    // Download counts go to the private data repo, not the public main branch.
     const badCount = await call(stats, { method: 'POST', body: { app: 'bad id!' } });
     assert.equal(badCount.code, 400);
     const one = await call(stats, { method: 'POST', body: { app: 'quizkeen' } });
@@ -127,6 +149,8 @@ async function main() {
     const desktop = await call(stats, { method: 'POST', body: { desktop: true } });
     assert.equal(desktop.code, 200);
     assert.equal(desktop.body.downloads, 1);
+    assert.equal(files.has(PUBLIC_REPO + '/data/stats.json'), false, 'no download count is kept in the public repo');
+    assert.equal(JSON.parse(files.get(statsKey)).downloads.quizkeen, 2, 'the count is saved in the private data repo');
 
     const board = await call(stats);
     assert.equal(board.code, 200, JSON.stringify(board.body));
@@ -141,8 +165,8 @@ async function main() {
     assert.equal(board.body.recentApps.length, 2);
     assert.equal(board.body.byType['Web App'], 2);
 
-    console.log('ok - an account signs up, logs out and logs back in');
-    console.log('ok - the dashboard shows download counts and totals');
+    console.log('ok - an account signs up with a username, logs out and logs back in');
+    console.log('ok - the dashboard shows download counts and totals from the private data repo');
 }
 
 main().catch((err) => {

@@ -3,3 +3,7 @@ dist/
 build/
 dist-android/
 .DS_Store
+
+# Account data and download counts live in the private data repo, never here.
+data/users.json
+data/stats.json

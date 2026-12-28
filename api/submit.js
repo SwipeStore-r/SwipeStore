@@ -217,6 +217,95 @@ function textBody(raw) {
     }
 }
 
+// A GitHub link like https://github.com/owner/repo becomes the two names the
+// GitHub API needs. Anything else is not a repository link.
+function githubRepo(value) {
+    let target;
+    try {
+        target = new URL(String(value || '').trim());
+    } catch (err) {
+        return null;
+    }
+    if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'github.com') return null;
+
+    const parts = target.pathname.replace(/^\/+|\/+$/g, '').split('/');
+    if (parts.length !== 2) return null;
+    const owner = parts[0];
+    const repo = parts[1].replace(/\.git$/i, '');
+    if (!/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(repo)) return null;
+    return { owner: owner, repo: repo, url: 'https://github.com/' + owner + '/' + repo };
+}
+
+async function githubRead(url) {
+    const list = {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'SwipeStore-Submit',
+        'X-GitHub-Api-Version': '2022-11-28'
+    };
+    if (TOKEN) list.Authorization = 'Bearer ' + TOKEN;
+    const response = await fetch(url, { headers: list });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('GitHub answered ' + response.status);
+    return response.json();
+}
+
+function badRequest(message) {
+    return Object.assign(new Error(message), { status: 400 });
+}
+
+// A GitHub repository submission: the API gives the name, the description and
+// the owner's picture.
+async function readRepo(value) {
+    const parsed = githubRepo(value);
+    if (!parsed) throw badRequest('Type a GitHub link like https://github.com/owner/repo');
+    const info = await githubRead('https://api.github.com/repos/' + parsed.owner + '/' + parsed.repo);
+    if (!info) throw badRequest('That GitHub repository was not found or is private');
+    return {
+        name: String(info.name || parsed.repo).slice(0, 60),
+        description: String(info.description || '').slice(0, 200),
+        icon: String((info.owner && info.owner.avatar_url) || ''),
+        url: String(info.html_url || parsed.url),
+        branch: String(info.default_branch || 'main'),
+        owner: parsed.owner,
+        repo: parsed.repo
+    };
+}
+
+// A VS Code project is a GitHub repository with package.json. The file gives
+// the display name, the version, the description and maybe the icon.
+async function readVscode(value) {
+    const info = await readRepo(value);
+    let pkg = null;
+    try {
+        const file = await githubRead('https://api.github.com/repos/' + info.owner + '/' + info.repo +
+            '/contents/package.json?ref=' + encodeURIComponent(info.branch));
+        if (file && file.content) {
+            pkg = JSON.parse(Buffer.from(String(file.content).replace(/\s+/g, ''), 'base64').toString('utf8'));
+        }
+    } catch (err) {
+        pkg = null;
+    }
+    if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) {
+        throw badRequest('That repository has no package.json, so it does not look like a VS Code project');
+    }
+
+    let icon = info.icon;
+    if (typeof pkg.icon === 'string' && pkg.icon) {
+        const path = pkg.icon.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
+        icon = 'https://raw.githubusercontent.com/' + info.owner + '/' + info.repo + '/' +
+            encodeURIComponent(info.branch) + '/' + path;
+    }
+    const version = (String(pkg.version || '').match(/\d+\.\d+\.\d+/) || [''])[0];
+    return {
+        name: String(pkg.displayName || pkg.name || info.name).slice(0, 60),
+        description: String(pkg.description || info.description || '').slice(0, 200),
+        version: version,
+        icon: icon,
+        url: info.url,
+        repo: info.url
+    };
+}
+
 module.exports = async function submit(request, response) {
     response.setHeader('Cache-Control', 'no-store');
 
@@ -254,40 +343,53 @@ module.exports = async function submit(request, response) {
 
     const store = body.store === 'swipedroid' ? STORES.swipedroid : STORES.swipe;
     const droid = store === STORES.swipedroid;
-    const url = String(body.url || '').trim();
-    const version = (String(body.version || '1.0.0').match(/\d+\.\d+\.\d+/) || ['1.0.0'])[0];
+    const rawUrl = String(body.url || '').trim();
+    // SwipeStore accepts three ways: a website, a GitHub repository and a VS
+    // Code project. SwipeDroid is always one website link.
+    const source = droid ? 'website' : (body.source === 'github' || body.source === 'vscode' ? body.source : 'website');
 
-    if (!/^https:\/\/[^\s]+$/i.test(url)) {
+    if (!/^https:\/\/[^\s]+$/i.test(rawUrl)) {
         response.status(400).json({ ok: false, error: 'The app needs an https:// link' });
         return;
     }
 
-    // SwipeDroid builds the app from its website, so a submission is one link.
-    // A name sent with it wins, and the page fills in the rest.
-    let site = { name: '', author: '', description: '', icon: '' };
-    if (droid) {
-        try {
-            site = await readWebsite(url);
-        } catch (err) {
-            response.status(400).json({ ok: false, error: (err && err.message) || 'That website could not be read' });
-            return;
+    let site = { name: '', description: '', icon: '', url: rawUrl, version: '', repo: '' };
+    try {
+        if (source === 'website') {
+            // The website fills in the fields the form leaves empty. For
+            // SwipeDroid one link is enough, so a page that cannot be read is
+            // refused there.
+            try {
+                site = Object.assign(site, await readWebsite(rawUrl));
+            } catch (err) {
+                if (droid) throw err;
+            }
+        } else if (source === 'github') {
+            site = await readRepo(rawUrl);
+        } else {
+            site = await readVscode(rawUrl);
         }
+    } catch (err) {
+        response.status(err.status || 400).json({ ok: false, error: (err && err.message) || 'That source could not be read' });
+        return;
     }
 
+    const version = (String(body.version || site.version || '1.0.0').match(/\d+\.\d+\.\d+/) || ['1.0.0'])[0];
     const name = (String(body.name || '').trim() || site.name).slice(0, 60);
-    const author = (String(body.author || '').trim() || site.author).slice(0, 60) || 'Unknown';
+    // The username is shown as the author of every app the account submits.
+    const author = account.username.slice(0, 60);
     const description = (String(body.description || '').trim() || site.description).slice(0, 200);
-    const type = droid ? 'Web App' : (body.type === 'Desktop App' ? 'Desktop App' : 'Web App');
+    const type = droid ? 'Web App' : source === 'vscode' ? 'VS Code Project'
+        : (body.type === 'Desktop App' ? 'Desktop App' : 'Web App');
 
     if (name.length < 2) {
         response.status(400).json({ ok: false, error: 'Give the app a name' });
         return;
     }
 
-    // A SwipeDroid app takes its icon from its website, so only SwipeStore needs
-    // a picture from the form.
     const icon = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(body.icon || ''));
-    if (!icon && !droid) {
+    const iconSource = icon ? '' : String(site.icon || '');
+    if (!icon && !droid && !/^https:\/\//i.test(iconSource)) {
         response.status(400).json({ ok: false, error: 'Choose a PNG or JPG icon' });
         return;
     }
@@ -304,14 +406,9 @@ module.exports = async function submit(request, response) {
     }
     const iconUrl = iconFile
         ? 'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/' + iconFile
-        : (site.icon || '');
+        : iconSource;
 
     try {
-        if (iconFile) {
-            const existingIcon = await readFile(iconFile);
-            await saveFile(iconFile, icon[2], 'Add the ' + name + ' icon', existingIcon && existingIcon.sha);
-        }
-
         const catalogFile = await readFile(store.catalog);
         // SwipeStore's catalog always exists. SwipeDroid's does not exist until
         // the first app arrives, so that first submission starts it.
@@ -325,6 +422,17 @@ module.exports = async function submit(request, response) {
         }
         if (!Array.isArray(apps)) apps = [];
 
+        const found = apps.findIndex((app) => app && app.id === id);
+        if (found !== -1 && (!apps[found] || apps[found].ownerId !== account.id)) {
+            response.status(409).json({ ok: false, error: 'An app with that name is already in the store. Choose another name.' });
+            return;
+        }
+
+        if (iconFile) {
+            const existingIcon = await readFile(iconFile);
+            await saveFile(iconFile, icon[2], 'Add the ' + name + ' icon', existingIcon && existingIcon.sha);
+        }
+
         const entry = {
             id: id,
             name: name,
@@ -332,11 +440,14 @@ module.exports = async function submit(request, response) {
             description: description,
             type: type,
             version: version,
-            url: url,
-            icon: iconUrl
+            url: site.url || rawUrl,
+            icon: iconUrl,
+            ownerId: account.id,
+            ownerUsername: account.username,
+            source: source
         };
+        if (site.repo) entry.repo = site.repo;
 
-        const found = apps.findIndex((app) => app && app.id === id);
         if (found === -1) apps.push(entry);
         else apps[found] = Object.assign({}, apps[found], entry);
 

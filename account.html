@@ -176,6 +176,7 @@
             margin-bottom: 7px;
         }
 
+        input[type="text"],
         input[type="email"],
         input[type="password"] {
             width: 100%;
@@ -320,6 +321,7 @@
         <div class="header-links">
             <a class="nav-link" href="/">Home</a>
             <a class="nav-link" href="catalog.html">Catalog</a>
+            <a class="nav-link" href="submit.html">Submit</a>
             <a class="nav-link" href="dashboard.html">Dashboard</a>
         </div>
     </header>
@@ -332,12 +334,16 @@
             </div>
 
             <h1 id="form-title">Welcome back</h1>
-            <p class="note" id="form-note">Log in with your email and password.</p>
+            <p class="note" id="form-note">Log in with your username or email and your password.</p>
 
             <form id="auth-form" novalidate>
+                <div class="form-group" id="username-group" hidden>
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" placeholder="yourname" autocomplete="username" maxlength="24">
+                </div>
                 <div class="form-group">
-                    <label for="email">Email</label>
-                    <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+                    <label for="email" id="email-label">Username or email</label>
+                    <input type="text" id="email" name="email" placeholder="yourname or you@example.com" autocomplete="username" required>
                 </div>
                 <div class="form-group">
                     <label for="password">Password</label>
@@ -347,7 +353,7 @@
                 <div class="feedback" id="auth-feedback" role="status" aria-live="polite"></div>
             </form>
 
-            <p class="hint">You need an account to submit an app to SwipeStore.</p>
+            <p class="hint">You need an account to submit an app to SwipeStore. Your username is shown as the app author.</p>
         </div>
 
         <div class="card signed-in" id="signed-in-card" hidden>
@@ -355,7 +361,8 @@
             <p class="note" id="signed-in-note">Your SwipeStore account is ready.</p>
             <div class="email" id="signed-in-email"></div>
             <div class="signed-in-actions">
-                <a class="pill" href="dashboard.html">Open dashboard</a>
+                <a class="pill" href="submit.html">Submit an app</a>
+                <a class="pill ghost" href="dashboard.html">Open dashboard</a>
                 <button type="button" class="pill ghost" id="logout-btn">Log out</button>
             </div>
         </div>
@@ -373,6 +380,9 @@
         const title = document.getElementById('form-title');
         const note = document.getElementById('form-note');
         const emailInput = document.getElementById('email');
+        const usernameGroup = document.getElementById('username-group');
+        const usernameInput = document.getElementById('username');
+        const emailLabel = document.getElementById('email-label');
         const passwordInput = document.getElementById('password');
         const submitBtn = document.getElementById('auth-submit');
         const feedback = document.getElementById('auth-feedback');
@@ -395,9 +405,14 @@
             tabSignup.setAttribute('aria-selected', String(signup));
             title.textContent = signup ? 'Create your account' : 'Welcome back';
             note.textContent = signup
-                ? 'Type your email and a password. You are signed in right away.'
-                : 'Log in with your email and password.';
+                ? 'Pick a username, type your email and a password. You are signed in right away.'
+                : 'Log in with your username or email and your password.';
             submitBtn.textContent = signup ? 'Create account' : 'Log in';
+            usernameGroup.hidden = !signup;
+            emailLabel.textContent = signup ? 'Email' : 'Username or email';
+            emailInput.type = signup ? 'email' : 'text';
+            emailInput.placeholder = signup ? 'you@example.com' : 'yourname or you@example.com';
+            emailInput.autocomplete = signup ? 'email' : 'username';
             passwordInput.autocomplete = signup ? 'new-password' : 'current-password';
             passwordInput.placeholder = signup ? 'At least 6 characters' : 'Your password';
             feedback.textContent = '';
@@ -409,8 +424,8 @@
         function showSignedIn(user) {
             authCard.hidden = true;
             signedInCard.hidden = false;
-            signedInEmail.textContent = user.email;
-            signedInNote.textContent = 'Log out at any time and log back in with the same email and password.';
+            signedInEmail.textContent = '@' + user.username;
+            signedInNote.textContent = user.email + ' · Log out at any time and log back in with your username or email.';
         }
 
         async function checkAccount() {
@@ -426,12 +441,24 @@
         form.addEventListener('submit', async function (event) {
             event.preventDefault();
 
+            const signup = mode === 'signup';
+            const username = usernameInput.value.trim();
             const email = emailInput.value.trim();
             const password = passwordInput.value;
             feedback.textContent = '';
 
-            if (!email || email.indexOf('@') === -1) {
+            if (signup && !/^[A-Za-z0-9][A-Za-z0-9._-]{2,23}$/.test(username)) {
+                feedback.textContent = 'Use 3 to 24 letters, numbers, dots, dashes or underscores for the username.';
+                usernameInput.focus();
+                return;
+            }
+            if (signup && (!email || email.indexOf('@') === -1)) {
                 feedback.textContent = 'Type a valid email address.';
+                emailInput.focus();
+                return;
+            }
+            if (!signup && !email) {
+                feedback.textContent = 'Type your username or email.';
                 emailInput.focus();
                 return;
             }
@@ -442,13 +469,15 @@
             }
 
             submitBtn.disabled = true;
-            submitBtn.textContent = mode === 'signup' ? 'Creating account…' : 'Logging in…';
+            submitBtn.textContent = signup ? 'Creating account…' : 'Logging in…';
 
             try {
-                const response = await fetch('/api/auth/' + (mode === 'signup' ? 'signup' : 'login'), {
+                const response = await fetch('/api/auth/' + (signup ? 'signup' : 'login'), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                    body: JSON.stringify({ email: email, password: password })
+                    body: JSON.stringify(signup
+                        ? { username: username, email: email, password: password }
+                        : { identifier: email, password: password })
                 });
                 const payload = await response.json().catch(() => null);
                 if (!response.ok || !payload || !payload.ok) {

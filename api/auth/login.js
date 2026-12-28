@@ -1,6 +1,7 @@
 'use strict';
 
-// Signs a visitor in with the email and password of an existing account.
+// Signs a visitor in with the username or the email and the password of an
+// existing account.
 
 const auth = require('../../lib/auth');
 const { readBody } = require('../../lib/http');
@@ -12,10 +13,10 @@ module.exports = async function login(request, response) {
         response.status(405).json({ ok: false, error: 'Send logins with POST' });
         return;
     }
-    if (!process.env.GITHUB_TOKEN) {
+    if (!auth.dataReady()) {
         response.status(503).json({
             ok: false,
-            error: 'Accounts are not set up yet: add GITHUB_TOKEN to this Vercel project.'
+            error: 'Accounts are not set up yet: create the private data repo and set GITHUB_DATA_TOKEN in this Vercel project.'
         });
         return;
     }
@@ -26,10 +27,9 @@ module.exports = async function login(request, response) {
         return;
     }
 
-    const email = auth.normalizeEmail(body.email);
-    const emailError = auth.emailProblem(email);
-    if (emailError) {
-        response.status(400).json({ ok: false, error: emailError });
+    const identifier = String(body.identifier || body.username || body.email || '').trim();
+    if (!identifier) {
+        response.status(400).json({ ok: false, error: 'Type your username or email' });
         return;
     }
     if (!body.password) {
@@ -38,9 +38,9 @@ module.exports = async function login(request, response) {
     }
 
     try {
-        const user = await auth.checkLogin(email, body.password);
+        const user = await auth.checkLogin(identifier, body.password);
         if (!user) {
-            response.status(401).json({ ok: false, error: 'That email and password do not match an account' });
+            response.status(401).json({ ok: false, error: 'That username or email and password do not match an account' });
             return;
         }
         response.setHeader('Set-Cookie', auth.sessionCookie(auth.createSessionToken(user)));

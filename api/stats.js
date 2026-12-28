@@ -1,10 +1,12 @@
 'use strict';
 
 // Download counts for the SwipeStore dashboard. Every install or download
-// adds one to data/stats.json in the repository. GET returns the numbers the
-// dashboard shows, joined with the catalog, the badge list and the member count.
+// adds one to data/stats.json in the private data repo, so the public main
+// branch gets no commit per download. GET returns the numbers the dashboard
+// shows, joined with the catalog, the badge list and the member count.
 
-const { readFile, updateFile, parseJson } = require('../lib/github');
+const { readFile, parseJson } = require('../lib/github');
+const data = require('../lib/data');
 const auth = require('../lib/auth');
 const { readBody } = require('../lib/http');
 
@@ -47,13 +49,21 @@ async function readOptional(file) {
     }
 }
 
+async function readDataOptional(file) {
+    try {
+        return await data.readFile(file);
+    } catch (err) {
+        return null;
+    }
+}
+
 async function dashboard() {
     const files = await Promise.all([
-        readOptional(STATS_FILE),
+        readDataOptional(STATS_FILE),
         readOptional('apps.json'),
         readOptional('verification.json'),
         readOptional('change'),
-        readOptional('data/users.json')
+        readDataOptional('data/users.json')
     ]);
 
     const stats = normalizeStats(parseJson(files[0] && files[0].text, {}));
@@ -125,8 +135,8 @@ module.exports = async function stats(request, response) {
         return;
     }
 
-    if (!process.env.GITHUB_TOKEN) {
-        response.status(503).json({ ok: false, error: 'Download counts are not set up yet: add GITHUB_TOKEN to this Vercel project.' });
+    if (!data.ready()) {
+        response.status(503).json({ ok: false, error: 'Download counts are not set up yet: create the private data repo and set GITHUB_DATA_TOKEN in this Vercel project.' });
         return;
     }
 
@@ -145,7 +155,7 @@ module.exports = async function stats(request, response) {
 
     try {
         let counted = 0;
-        await updateFile(STATS_FILE, desktop ? 'Count a SwipeStore desktop download' : 'Count a download of ' + appId, (text) => {
+        await data.updateFile(STATS_FILE, desktop ? 'Count a SwipeStore desktop download' : 'Count a download of ' + appId, (text) => {
             const current = normalizeStats(parseJson(text, {}));
             if (desktop) {
                 current.desktopDownloads += 1;
@@ -158,6 +168,6 @@ module.exports = async function stats(request, response) {
         });
         response.status(200).json({ ok: true, app: desktop ? 'desktop' : appId, downloads: counted });
     } catch (err) {
-        response.status(502).json({ ok: false, error: (err && err.message) || 'The download could not be counted' });
+        response.status(err.status || 502).json({ ok: false, error: (err && err.message) || 'The download could not be counted' });
     }
 };

@@ -374,6 +374,28 @@
             white-space: nowrap;
         }
 
+        .remove-btn {
+            border: none;
+            background: rgba(255, 59, 48, 0.12);
+            color: #c81e1e;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 650;
+            padding: 6px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .remove-btn:hover {
+            background: rgba(255, 59, 48, 0.2);
+        }
+
+        .remove-btn:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
         .type-row {
             display: flex;
             justify-content: space-between;
@@ -458,7 +480,7 @@
             <a class="nav-link" href="/">Home</a>
             <a class="nav-link" href="catalog.html">Catalog</a>
             <a class="nav-link" href="account.html" id="account-link">Log in</a>
-            <a class="pill" href="/#submit">Submit App</a>
+            <a class="pill" href="submit.html">Submit App</a>
         </div>
     </header>
 
@@ -494,6 +516,12 @@
                         <div id="account-box"></div>
                     </div>
 
+                    <div class="card" id="your-apps-card" hidden>
+                        <h2>Your apps</h2>
+                        <p class="card-note">Apps you added to SwipeStore. Remove one and it leaves the catalog for everyone.</p>
+                        <div class="simple-list" id="your-apps"></div>
+                    </div>
+
                     <div class="card">
                         <h2>App types</h2>
                         <p class="card-note">What the catalog is made of.</p>
@@ -513,6 +541,8 @@
         const topApps = document.getElementById('top-apps');
         const recentApps = document.getElementById('recent-apps');
         const accountBox = document.getElementById('account-box');
+        const yourAppsCard = document.getElementById('your-apps-card');
+        const yourApps = document.getElementById('your-apps');
         const typeList = document.getElementById('type-list');
         const updated = document.getElementById('updated');
         const accountLink = document.getElementById('account-link');
@@ -626,14 +656,14 @@
             if (user) {
                 accountLink.textContent = 'Account';
                 accountLink.href = 'account.html';
-                accountBox.appendChild(el('p', 'account-email', user.email));
+                accountBox.appendChild(el('p', 'account-email', '@' + user.username));
                 const since = user.createdAt ? new Date(user.createdAt) : null;
-                accountBox.appendChild(el('p', 'card-note', since && !isNaN(since.getTime())
-                    ? 'Member since ' + since.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) + '. You can submit apps right away.'
-                    : 'You can submit apps right away.'));
+                accountBox.appendChild(el('p', 'card-note', user.email + (since && !isNaN(since.getTime())
+                    ? ' · Member since ' + since.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+                    : '') + '. Your username is shown as the author of apps you submit.'));
                 const actions = el('div', 'account-actions');
                 const submit = el('a', 'pill', 'Submit an app');
-                submit.href = '/#submit';
+                submit.href = 'submit.html';
                 const logout = el('button', 'pill ghost', 'Log out');
                 logout.type = 'button';
                 logout.addEventListener('click', async function () {
@@ -660,6 +690,51 @@
             accountBox.appendChild(actions);
         }
 
+        function renderMyApps(apps, user) {
+            if (!user) {
+                yourAppsCard.hidden = true;
+                return;
+            }
+            yourAppsCard.hidden = false;
+            yourApps.textContent = '';
+            if (!apps.length) {
+                yourApps.appendChild(el('div', 'empty', 'You have not added an app yet.'));
+                return;
+            }
+            apps.forEach(function (app) {
+                const row = el('div', 'simple-row');
+                const text = el('div');
+                text.appendChild(el('div', 'simple-name', app.name));
+                text.appendChild(el('div', 'simple-meta', app.storeName + ' · v' + app.version));
+                row.appendChild(text);
+                const remove = el('button', 'remove-btn', 'Remove');
+                remove.type = 'button';
+                remove.addEventListener('click', async function () {
+                    if (!window.confirm('Remove ' + app.name + ' from ' + app.storeName + '?')) return;
+                    remove.disabled = true;
+                    remove.textContent = 'Removing…';
+                    try {
+                        const response = await fetch('/api/remove', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                            body: JSON.stringify({ id: app.id, store: app.store })
+                        });
+                        const payload = await response.json().catch(() => null);
+                        if (!response.ok || !payload || !payload.ok) {
+                            throw new Error((payload && payload.error) || 'The app could not be removed.');
+                        }
+                        load();
+                    } catch (err) {
+                        window.alert(err.message || 'The app could not be removed.');
+                        remove.disabled = false;
+                        remove.textContent = 'Remove';
+                    }
+                });
+                row.appendChild(remove);
+                yourApps.appendChild(row);
+            });
+        }
+
         async function load() {
             let stats = null;
             let user = null;
@@ -679,6 +754,18 @@
             }
 
             renderAccount(user);
+
+            let myApps = [];
+            if (user) {
+                try {
+                    const response = await fetch('/api/my-apps', { headers: { Accept: 'application/json' } });
+                    const payload = await response.json().catch(() => null);
+                    if (response.ok && payload && payload.ok && Array.isArray(payload.apps)) myApps = payload.apps;
+                } catch (err) {
+                    myApps = [];
+                }
+            }
+            renderMyApps(myApps, user);
 
             if (!stats || !stats.ok) {
                 dashboard.hidden = true;

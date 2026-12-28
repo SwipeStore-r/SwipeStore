@@ -580,7 +580,7 @@
             <a href="dashboard.html" class="nav-link">Dashboard</a>
             <a href="#download" class="nav-link">Download</a>
             <a href="account.html" class="nav-link" id="account-link">Log in</a>
-            <a href="#submit" class="pill" style="padding: 9px 18px; font-size: 13px;">Submit App</a>
+            <a href="submit.html" class="pill" style="padding: 9px 18px; font-size: 13px;">Submit App</a>
         </div>
     </header>
 
@@ -591,7 +591,7 @@
         <p>Browse a live catalog, install apps as real launchers, and keep everything updated — no store rules, no gatekeeping.</p>
         <div class="hero-actions">
             <a href="#download" class="pill" id="hero-download">Download SwipeStore</a>
-            <a href="#submit" class="pill ghost">Submit your app</a>
+            <a href="submit.html" class="pill ghost">Submit your app</a>
         </div>
     </div>
 
@@ -663,66 +663,9 @@
     <div class="submit-section" id="submit">
         <div class="card">
             <h2>Submit an app</h2>
-            <p class="card-note" style="margin-bottom: 22px;">Send it in and it is added to the catalog automatically, so it shows up in SwipeStore's Browse right away.</p>
-
-            <div class="auth-gate" id="auth-gate">
-                <p>You need a SwipeStore account to submit an app. Log in or create one with your email and a password.</p>
-                <div class="gate-actions">
-                    <a class="pill" href="account.html?mode=signup&amp;next=/%23submit">Create an account</a>
-                    <a class="pill ghost" href="account.html?next=/%23submit">Log in</a>
-                </div>
-            </div>
-
-            <form id="app-submit-form" hidden>
-                <div class="form-group">
-                    <label for="appType">App Type</label>
-                    <select id="appType" name="appType" required>
-                        <option value="Web App">Web App (Runs inside SwipeStore)</option>
-                        <option value="Desktop App">Desktop App (.deb)</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="appName">App Name</label>
-                    <input type="text" id="appName" name="appName" placeholder="e.g. Knits" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="appAuthor">Author / Developer Name</label>
-                    <input type="text" id="appAuthor" name="appAuthor" placeholder="e.g. Knits AB" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="appDesc">Short Description</label>
-                    <input type="text" id="appDesc" name="appDesc" placeholder="e.g. A new OS as an app!" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="appUrl">App URL or Download Link (https://...)</label>
-                    <input type="url" id="appUrl" name="appUrl" placeholder="e.g. https://knits-nine.vercel.app/appers" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="appIconFile">App Icon Image (Max: 768 KB)</label>
-                    <input type="file" id="appIconFile" accept="image/*" required>
-                    <input type="hidden" name="appIconBase64" id="appIconData">
-                    <div class="icon-preview-row">
-                        <img id="iconPreview" alt="Icon preview">
-                        <span id="fileStatus">Select a PNG or JPG image</span>
-                    </div>
-                    <div class="hint">The icon is resized to 128&times;128 before it is sent.</div>
-                </div>
-
-                <button type="submit" class="submit-btn" id="submitBtn">Submit to Catalog</button>
-                <div id="feedback-msg" role="status" aria-live="polite"></div>
-            </form>
-
-            <div class="success-panel" id="success-panel" hidden>
-                <h3>It is in SwipeStore</h3>
-                <p id="success-text">Your app was added to the catalog and is waiting in SwipeStore's Browse.</p>
-            </div>
-
-            <div style="margin-top: 22px; text-align: center;">
+            <p class="card-note" style="margin-bottom: 22px;">Submissions now have their own page. Add an app with a website, a GitHub repository or a VS Code project. You need a SwipeStore account.</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;">
+                <a class="pill" href="submit.html">Submit an app</a>
                 <a class="pill ghost" href="catalog.html">View catalog</a>
             </div>
         </div>
@@ -731,39 +674,20 @@
     <script>
         const REPO = 'SwipeStore-r/SwipeStore';
         const RELEASE_API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
-        // The same ceiling api/submit.js applies to the bytes it receives.
-        const MAX_ICON_BYTES = 768 * 1024;
-
-        const fileInput = document.getElementById('appIconFile');
-        const iconDataInput = document.getElementById('appIconData');
-        const iconPreview = document.getElementById('iconPreview');
-        const fileStatus = document.getElementById('fileStatus');
-        const form = document.getElementById('app-submit-form');
-        const submitBtn = document.getElementById('submitBtn');
-        const feedback = document.getElementById('feedback-msg');
-        const successPanel = document.getElementById('success-panel');
-        const successText = document.getElementById('success-text');
-        const authGate = document.getElementById('auth-gate');
         const accountLink = document.getElementById('account-link');
 
-        // Only a signed-in account sees the form. The server checks the session
-        // cookie again when the form is sent.
+        // A signed-in account sees "Account" instead of "Log in".
         (async function checkAccount() {
             try {
                 const response = await fetch('/api/auth/me', { headers: { Accept: 'application/json' } });
                 const payload = await response.json();
                 if (payload && payload.ok && payload.user) {
-                    authGate.hidden = true;
-                    form.hidden = false;
                     accountLink.textContent = 'Account';
                     accountLink.href = 'dashboard.html';
-                    return;
                 }
             } catch (err) {
-                // Show the login gate when the account cannot be checked.
+                // Keep the Log in link.
             }
-            authGate.hidden = false;
-            form.hidden = true;
         })();
 
         // Each click on a download button adds one to the desktop download
@@ -783,129 +707,6 @@
                     // The download still starts if the count cannot be sent.
                 }
             });
-        });
-
-        function showFeedback(message, tone) {
-            feedback.textContent = message;
-            feedback.className = 'show';
-            feedback.style.color = tone === 'error' ? 'var(--danger)' : tone === 'success' ? 'var(--success)' : 'var(--muted)';
-        }
-
-        fileInput.addEventListener('change', function (event) {
-            const file = event.target.files[0];
-            iconDataInput.value = '';
-            iconPreview.style.display = 'none';
-            submitBtn.disabled = true;
-
-            if (!file) {
-                fileStatus.textContent = 'Select a PNG or JPG image';
-                return;
-            }
-
-            if (file.size > MAX_ICON_BYTES) {
-                fileStatus.style.color = 'var(--danger)';
-                fileStatus.textContent = 'That file is over 768 KB. Pick a smaller image.';
-                fileInput.value = '';
-                return;
-            }
-
-            fileStatus.style.color = 'var(--muted)';
-            fileStatus.textContent = 'Optimizing icon…';
-
-            const reader = new FileReader();
-            reader.onload = function (readEvent) {
-                const img = new Image();
-                img.onload = function () {
-                    const canvas = document.createElement('canvas');
-                    canvas.width = 128;
-                    canvas.height = 128;
-                    canvas.getContext('2d').drawImage(img, 0, 0, 128, 128);
-
-                    const dataUrl = canvas.toDataURL('image/png');
-                    const encoded = dataUrl.slice(dataUrl.indexOf(',') + 1);
-                    if (atob(encoded).length > MAX_ICON_BYTES) {
-                        fileStatus.style.color = 'var(--danger)';
-                        fileStatus.textContent = 'That icon is too large; use an image under 768 KB.';
-                        fileInput.value = '';
-                        return;
-                    }
-
-                    iconDataInput.value = dataUrl;
-                    iconPreview.src = dataUrl;
-                    iconPreview.style.display = 'block';
-
-                    fileStatus.style.color = 'var(--success)';
-                    fileStatus.textContent = 'Icon ready.';
-                    submitBtn.disabled = false;
-                };
-                img.onerror = function () {
-                    fileStatus.style.color = 'var(--danger)';
-                    fileStatus.textContent = 'That image could not be read. Try a PNG or JPG.';
-                    fileInput.value = '';
-                };
-                img.src = readEvent.target.result;
-            };
-            reader.readAsDataURL(file);
-        });
-
-        function submitPayload() {
-            return {
-                name: document.getElementById('appName').value.trim(),
-                author: document.getElementById('appAuthor').value.trim(),
-                description: document.getElementById('appDesc').value.trim(),
-                type: document.getElementById('appType').value,
-                url: document.getElementById('appUrl').value.trim(),
-                icon: iconDataInput.value
-            };
-        }
-
-        form.addEventListener('submit', async function (event) {
-            event.preventDefault();
-
-            if (!iconDataInput.value) {
-                showFeedback('Choose an icon image first, then submit.', 'error');
-                return;
-            }
-
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Submitting…';
-            successPanel.hidden = true;
-            showFeedback('Adding your app to the SwipeStore catalog…', '');
-
-            try {
-                // The Vercel function commits the app to apps.json, so it is in
-                // SwipeStore's Browse as soon as this answers.
-                const response = await fetch('/api/submit', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                    body: JSON.stringify(submitPayload())
-                });
-
-                const payload = await response.json().catch(() => null);
-                if (response.status === 401) {
-                    authGate.hidden = false;
-                    form.hidden = true;
-                }
-                if (!response.ok || !payload || !payload.ok) {
-                    throw new Error((payload && payload.error) || ('The submission could not be saved (HTTP ' + response.status + ').'));
-                }
-
-                showFeedback('Submitted — ' + payload.app.name + ' is in SwipeStore Browse now.', 'success');
-                successText.textContent = payload.app.name + ' is in the catalog as version ' +
-                    payload.app.version + ', so it is already in SwipeStore Browse.';
-                successPanel.hidden = false;
-                form.reset();
-                iconDataInput.value = '';
-                iconPreview.style.display = 'none';
-                iconPreview.removeAttribute('src');
-                fileStatus.style.color = 'var(--muted)';
-                fileStatus.textContent = 'Select a PNG or JPG image';
-            } catch (err) {
-                showFeedback('Submission failed: ' + err.message, 'error');
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Submit to Catalog';
-            }
         });
 
         (async function loadDownloads() {
