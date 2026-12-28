@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "id": "driftcars",
+    "name": "DriftCars",
+    "author": "MarbleStudios",
+    "description": "A fun car racing game made by MarbleStudios!",
+    "type": "Desktop App",
+    "version": "1.2.1",
+    "url": "https://github.com/SwipeStore-r/Wave.io",
+    "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/driftcars.png",
+    "ownerId": "c505eeda-05b8-40e5-849f-e5bab278e10f",
+    "ownerUsername": "MarbleStudios",
+    "source": "github",
+    "repo": "Wave.io"
+  }
+]
