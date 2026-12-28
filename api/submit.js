@@ -22,6 +22,14 @@ const MAX_ICON_BYTES = 768 * 1024;
 const CONTENTS_API = 'https://api.github.com/repos/' + REPO + '/contents/';
 const WEBSITE_TIMEOUT_MS = 9000;
 const MAX_WEBSITE_BYTES = 512 * 1024;
+const SITE_URL = String(process.env.SITE_URL || 'https://swiipestore.vercel.app').replace(/\/+$/, '');
+const MAX_HOSTED_FILES = 160;
+const MAX_HOSTED_TOTAL_BYTES = 8 * 1024 * 1024;
+const HOSTED_EXTENSIONS = [
+    'html', 'htm', 'css', 'js', 'mjs', 'json', 'webmanifest', 'svg', 'png', 'jpg', 'jpeg',
+    'gif', 'webp', 'ico', 'bmp', 'avif', 'woff', 'woff2', 'ttf', 'otf', 'eot', 'mp3', 'wav',
+    'ogg', 'm4a', 'mp4', 'webm', 'wasm', 'txt', 'xml', 'csv', 'map'
+];
 
 // A SwipeDroid submission is one website link, so the function reads that page
 // and builds the app from it: the name, the icon and the description.
@@ -255,30 +263,119 @@ function badRequest(message) {
 
 // A GitHub repository submission: the API gives the name, the description and
 // the owner's picture.
-async function readRepo(value) {
+async function readRepoMeta(value) {
     const parsed = githubRepo(value);
     if (!parsed) throw badRequest('Type a GitHub link like https://github.com/owner/repo');
     const info = await githubRead('https://api.github.com/repos/' + parsed.owner + '/' + parsed.repo);
     if (!info) throw badRequest('That GitHub repository was not found or is private');
+    return { parsed: parsed, info: info };
+}
+
+function pathIsIgnored(path) {
+    return path.split('/').some((part) => !part || part === 'node_modules' || part === '__MACOSX' || part.charAt(0) === '.');
+}
+
+function pathIsHosted(path) {
+    if (pathIsIgnored(path)) return false;
+    const name = path.split('/').pop();
+    const dot = name.lastIndexOf('.');
+    if (dot <= 0) return false;
+    return HOSTED_EXTENSIONS.indexOf(name.slice(dot + 1).toLowerCase()) !== -1;
+}
+
+function pathDepth(path) {
+    return path.split('/').length;
+}
+
+function findIndexEntry(files) {
+    const byLower = new Map();
+    for (const file of files) {
+        if (file && typeof file.path === 'string' && !pathIsIgnored(file.path)) {
+            byLower.set(file.path.toLowerCase(), file);
+        }
+    }
+    const preferred = [
+        'index.html', 'index.htm', 'dist/index.html', 'dist/index.htm',
+        'build/index.html', 'build/index.htm', 'public/index.html', 'site/index.html',
+        'www/index.html', 'web/index.html'
+    ];
+    for (const name of preferred) {
+        if (byLower.has(name)) return byLower.get(name);
+    }
+    const candidates = files.filter((file) => file && typeof file.path === 'string' &&
+        !pathIsIgnored(file.path) && /(^|\/)(index|default)\.html?$/i.test(file.path));
+    candidates.sort((a, b) => pathDepth(a.path) - pathDepth(b.path) || a.path.localeCompare(b.path));
+    return candidates[0] || null;
+}
+
+async function readRepoContent(owner, repo, path, branch) {
+    const url = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/' +
+        path.split('/').map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(branch);
+    const file = await githubRead(url);
+    if (!file || typeof file.content !== 'string') {
+        throw badRequest('Could not read ' + path + ' from the GitHub repository');
+    }
+    return String(file.content).replace(/\s+/g, '');
+}
+
+// A GitHub repository submission builds a web app from the repository code:
+// the site files are copied to the SwipeStore site and the app opens from there,
+// not from the GitHub page.
+async function readRepo(value) {
+    const { parsed, info } = await readRepoMeta(value);
+    const branch = String(info.default_branch || 'main');
+    const tree = await githubRead('https://api.github.com/repos/' + parsed.owner + '/' + parsed.repo +
+        '/git/trees/' + encodeURIComponent(branch) + '?recursive=1');
+    if (!tree || !Array.isArray(tree.tree)) {
+        throw badRequest('That GitHub repository has no readable files');
+    }
+
+    const entry = findIndexEntry(tree.tree);
+    if (!entry) {
+        throw badRequest('That GitHub repository has no index.html page, so SwipeStore cannot build it as an app');
+    }
+
+    const baseDir = entry.path.slice(0, entry.path.length - entry.path.split('/').pop().length);
+    const files = tree.tree
+        .filter((file) => file && file.type === 'blob' && typeof file.path === 'string' &&
+            file.path.indexOf(baseDir) === 0 && pathIsHosted(file.path))
+        .map((file) => ({
+            path: file.path.slice(baseDir.length),
+            source: file.path,
+            size: Number(file.size) || 0
+        }));
+
+    if (files.length > MAX_HOSTED_FILES) {
+        throw badRequest('That repository has too many web files to build (max ' + MAX_HOSTED_FILES + ').');
+    }
+    const total = files.reduce((sum, file) => sum + file.size, 0);
+    if (total > MAX_HOSTED_TOTAL_BYTES) {
+        throw badRequest('That repository is too large to build as an app (max 8 MB of web files).');
+    }
+
     return {
         name: String(info.name || parsed.repo).slice(0, 60),
         description: String(info.description || '').slice(0, 200),
         icon: String((info.owner && info.owner.avatar_url) || ''),
         url: String(info.html_url || parsed.url),
-        branch: String(info.default_branch || 'main'),
+        branch: branch,
         owner: parsed.owner,
-        repo: parsed.repo
+        repo: parsed.repo,
+        repoUrl: String(info.html_url || parsed.url),
+        entry: entry.path.slice(baseDir.length),
+        files: files.map((file) => ({ path: file.path, source: file.source }))
     };
 }
 
 // A VS Code project is a GitHub repository with package.json. The file gives
 // the display name, the version, the description and maybe the icon.
 async function readVscode(value) {
-    const info = await readRepo(value);
+    const { parsed, info } = await readRepoMeta(value);
+    const branch = String(info.default_branch || 'main');
     let pkg = null;
     try {
-        const file = await githubRead('https://api.github.com/repos/' + info.owner + '/' + info.repo +
-            '/contents/package.json?ref=' + encodeURIComponent(info.branch));
+        const file = await githubRead('https://api.github.com/repos/' + parsed.owner + '/' + parsed.repo +
+            '/contents/package.json?ref=' + encodeURIComponent(branch));
         if (file && file.content) {
             pkg = JSON.parse(Buffer.from(String(file.content).replace(/\s+/g, ''), 'base64').toString('utf8'));
         }
@@ -289,20 +386,21 @@ async function readVscode(value) {
         throw badRequest('That repository has no package.json, so it does not look like a VS Code project');
     }
 
-    let icon = info.icon;
+    let icon = String((info.owner && info.owner.avatar_url) || '');
     if (typeof pkg.icon === 'string' && pkg.icon) {
         const path = pkg.icon.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
-        icon = 'https://raw.githubusercontent.com/' + info.owner + '/' + info.repo + '/' +
-            encodeURIComponent(info.branch) + '/' + path;
+        icon = 'https://raw.githubusercontent.com/' + parsed.owner + '/' + parsed.repo + '/' +
+            encodeURIComponent(branch) + '/' + path;
     }
     const version = (String(pkg.version || '').match(/\d+\.\d+\.\d+/) || [''])[0];
+    const url = String(info.html_url || parsed.url);
     return {
         name: String(pkg.displayName || pkg.name || info.name).slice(0, 60),
         description: String(pkg.description || info.description || '').slice(0, 200),
         version: version,
         icon: icon,
-        url: info.url,
-        repo: info.url
+        url: url,
+        repo: url
     };
 }
 
@@ -433,6 +531,23 @@ module.exports = async function submit(request, response) {
             await saveFile(iconFile, icon[2], 'Add the ' + name + ' icon', existingIcon && existingIcon.sha);
         }
 
+        // A GitHub repository app is built from the repository's web files.
+        // Each file is copied under hosted/<id>/, so the app opens from the
+        // SwipeStore site and never from the GitHub page.
+        const hostedPaths = [];
+        if (source === 'github' && Array.isArray(site.files)) {
+            for (const file of site.files) {
+                const target = 'hosted/' + id + '/' + file.path;
+                const existingHosted = await readFile(target);
+                const content = await readRepoContent(site.owner, site.repo, file.source, site.branch);
+                await saveFile(target, content, 'Add ' + name + ' app file ' + file.path, existingHosted && existingHosted.sha);
+                hostedPaths.push(target);
+            }
+        }
+        const appUrl = source === 'github'
+            ? SITE_URL + '/hosted/' + id + '/' + String(site.entry || 'index.html').split('/').map(encodeURIComponent).join('/')
+            : (site.url || rawUrl);
+
         const entry = {
             id: id,
             name: name,
@@ -440,13 +555,14 @@ module.exports = async function submit(request, response) {
             description: description,
             type: type,
             version: version,
-            url: site.url || rawUrl,
+            url: appUrl,
             icon: iconUrl,
             ownerId: account.id,
             ownerUsername: account.username,
             source: source
         };
-        if (site.repo) entry.repo = site.repo;
+        if (hostedPaths.length) entry.hosted = hostedPaths;
+        if (site.repo) entry.repo = site.repoUrl || site.repo;
 
         if (found === -1) apps.push(entry);
         else apps[found] = Object.assign({}, apps[found], entry);

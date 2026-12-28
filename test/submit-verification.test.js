@@ -33,6 +33,23 @@ const repoPackage = {
     description: 'A VS Code helper',
     icon: 'images/icon.png'
 };
+const repoTree = {
+    'blueowner/blue-repo': {
+        tree: [
+            { path: 'index.html', type: 'blob', size: 45 },
+            { path: 'style.css', type: 'blob', size: 20 },
+            { path: 'assets/logo.png', type: 'blob', size: 12 },
+            { path: 'README.md', type: 'blob', size: 30 },
+            { path: '.github/workflows/check.yml', type: 'blob', size: 10 }
+        ]
+    }
+};
+const repoFiles = {
+    'blueowner/blue-repo/index.html': '<!doctype html><h1>Blue Repo</h1><link rel="stylesheet" href="style.css">',
+    'blueowner/blue-repo/style.css': 'h1 { color: blue; }',
+    'blueowner/blue-repo/assets/logo.png': 'png-bytes',
+    'blueowner/blue-repo/README.md': 'Not part of the web app'
+};
 
 global.fetch = async (url, options = {}) => {
     const target = new URL(url);
@@ -62,6 +79,13 @@ global.fetch = async (url, options = {}) => {
         return found ? answer(200, found) : answer(404, { message: 'Not Found' });
     }
 
+    // The file tree of a GitHub repository submission.
+    const tree = /^\/repos\/([^/]+\/[^/]+)\/git\/trees\/[^/]+$/.exec(target.pathname);
+    if (tree) {
+        const found = repoTree[tree[1]];
+        return found ? answer(200, found) : answer(404, { message: 'Not Found' });
+    }
+
     // package.json of a VS Code project.
     const pkg = /^\/repos\/([^/]+\/[^/]+)\/contents\/package\.json$/.exec(target.pathname);
     if (pkg) {
@@ -72,6 +96,13 @@ global.fetch = async (url, options = {}) => {
     const match = /^\/repos\/([^/]+\/[^/]+)\/contents\/(.+)$/.exec(target.pathname);
     if (!match) return answer(404, { message: 'Not Found' });
     const key = match[1] + '/' + decodeURIComponent(match[2]);
+
+    // Files that come from the submitted GitHub repository.
+    if (match[1] === 'blueowner/blue-repo') {
+        const repoPath = decodeURIComponent(match[2]);
+        if (!Object.prototype.hasOwnProperty.call(repoFiles, key)) return answer(404, { message: 'Not Found' });
+        return answer(200, { content: Buffer.from(repoFiles[key]).toString('base64'), sha: 'blob-' + repoPath });
+    }
 
     if (options.method === 'PUT') {
         const saved = Buffer.from(JSON.parse(options.body).content, 'base64').toString('utf8');
@@ -188,7 +219,8 @@ async function main() {
     assert.equal(badges['green-owl'].verified, false);
     assert.equal(badges['quizkeen'].verified, false, 'a broken list starts every badge at false');
 
-    // Submitting a GitHub repository reads its name, description and icon.
+    // Submitting a GitHub repository builds the app from the repository's web
+    // files and hosts it on the SwipeStore site, not on the GitHub page.
     const githubApp = await call(submit, {
         source: 'github', url: 'https://github.com/blueowner/blue-repo'
     });
@@ -196,9 +228,20 @@ async function main() {
     assert.equal(githubApp.body.app.name, 'Blue Repo');
     assert.equal(githubApp.body.app.description, 'An app from GitHub');
     assert.equal(githubApp.body.app.icon, 'https://avatars.example.com/u/1');
-    assert.equal(githubApp.body.app.url, 'https://github.com/blueowner/blue-repo');
+    assert.equal(githubApp.body.app.url, 'https://swiipestore.vercel.app/hosted/blue-repo/index.html');
+    assert.equal(/^https:\/\/github\.com\//.test(githubApp.body.app.url), false, 'the app does not open the GitHub page');
     assert.equal(githubApp.body.app.author, 'ann');
     assert.equal(githubApp.body.app.source, 'github');
+    assert.equal(githubApp.body.app.repo, 'https://github.com/blueowner/blue-repo');
+    assert.equal(files.get(PUBLIC_REPO + '/hosted/blue-repo/index.html'), repoFiles['blueowner/blue-repo/index.html'], 'the app page is copied from the repo');
+    assert.equal(files.get(PUBLIC_REPO + '/hosted/blue-repo/style.css'), repoFiles['blueowner/blue-repo/style.css'], 'the stylesheet is copied from the repo');
+    assert.equal(files.get(PUBLIC_REPO + '/hosted/blue-repo/assets/logo.png'), repoFiles['blueowner/blue-repo/assets/logo.png'], 'web assets are copied from the repo');
+    assert.equal(files.has(PUBLIC_REPO + '/hosted/blue-repo/README.md'), false, 'files that are not part of the web app are skipped');
+    assert.deepEqual(githubApp.body.app.hosted, [
+        'hosted/blue-repo/index.html',
+        'hosted/blue-repo/style.css',
+        'hosted/blue-repo/assets/logo.png'
+    ]);
 
     // A VS Code project reads package.json, including its version and icon.
     const vscodeApp = await call(submit, {
@@ -274,9 +317,17 @@ async function main() {
     const again = await call(remove, { id: 'blue-bird' }, sessionCookie);
     assert.equal(again.code, 404);
 
+    // Removing a GitHub repo app also removes the web files built from the repo.
+    const removedRepo = await call(remove, { id: 'blue-repo' }, sessionCookie);
+    assert.equal(removedRepo.code, 200, JSON.stringify(removedRepo.body));
+    assert.equal(files.has(PUBLIC_REPO + '/hosted/blue-repo/index.html'), false, 'the hosted app page is removed');
+    assert.equal(files.has(PUBLIC_REPO + '/hosted/blue-repo/style.css'), false, 'the hosted stylesheet is removed');
+    assert.equal(files.has(PUBLIC_REPO + '/hosted/blue-repo/assets/logo.png'), false, 'the hosted asset is removed');
+
     console.log('ok - a submission also writes its badge entry');
     console.log('ok - a SwipeDroid submission writes the SwipeDroid files');
     console.log('ok - apps submit by website, GitHub repo or VS Code project with the username shown');
+    console.log('ok - a GitHub repo app is built from the repo web files and does not open the GitHub page');
     console.log('ok - an owner can remove an app from the catalog');
 }
 

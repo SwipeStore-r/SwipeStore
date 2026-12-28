@@ -487,7 +487,7 @@
                         <input type="radio" name="source" value="github">
                         <span>
                             <strong>GitHub repo</strong>
-                            <small>Paste a public GitHub repository. SwipeStore reads the repository name, description and owner icon.</small>
+                            <small>Paste a public GitHub repository with an index.html app. SwipeStore copies its web code and builds the app in SwipeStore. It does not show the GitHub page.</small>
                         </span>
                     </label>
                     <label class="way">
@@ -590,7 +590,7 @@
             github: {
                 label: 'GitHub repository (https://github.com/owner/repo)',
                 placeholder: 'https://github.com/owner/repo',
-                note: 'Use a public repository. The repository name, description and owner icon fill in the app.'
+                note: 'Use a public repository with index.html (or dist/index.html). SwipeStore copies the HTML, CSS, JS and assets and hosts the app, not the GitHub page.'
             },
             vscode: {
                 label: 'VS Code project on GitHub (https://github.com/owner/repo)',
