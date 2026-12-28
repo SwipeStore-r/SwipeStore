@@ -479,19 +479,18 @@ async function loadCatalog(options) {
     try {
         const text = await readRepoFile('apps.json');
         if (text === null) throw new Error('the online catalog could not be read');
-        const remote = sanitizeApps(JSON.parse(text));
-        if (remote.length) {
-            apps = remote;
-            source = 'online';
-        } else {
-            remoteError = 'the online catalog is empty';
-        }
+        const parsed = JSON.parse(text);
+        // An empty list is a valid catalog: the store shows no apps. Only a
+        // file that is not a list counts as a broken catalog.
+        if (!Array.isArray(parsed)) throw new Error('the online catalog is not a list of apps');
+        apps = sanitizeApps(parsed);
+        source = 'online';
     } catch (err) {
         remoteError = err.message;
     }
 
     // A catalog that could not be read falls back to the copy inside the app.
-    if (!apps.length) {
+    if (source !== 'online') {
         try {
             apps = sanitizeApps(JSON.parse(fs.readFileSync(path.join(app.getAppPath(), 'apps.json'), 'utf8')));
             source = 'bundled';
@@ -504,7 +503,7 @@ async function loadCatalog(options) {
     const named = applyNameChanges(keepOnly(apps, listed.keep), await nameChanges);
     const result = { apps: withBadges(withStoreUi(named), await verification), source: source };
     if (source !== 'online') result.error = remoteError;
-    if (listed.empty) result.warning = 'The delete file has no app lines, so nothing was removed.';
+    if (listed.empty && apps.length) result.warning = 'The delete file has no app lines, so nothing was removed.';
     result.keep = listed.keep;
 
     catalogCache = { at: Date.now(), result: result };

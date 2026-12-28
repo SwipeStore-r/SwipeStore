@@ -4,9 +4,3 @@
 # SwipeStore. Installed launchers use the new name too.
 # Apps not listed here keep the name in apps.json. If this file cannot be
 # read, no app changes its name.
-knits-app = Knits
-jitterdev-cs = JitterDev Cs
-quizkeen = Quizkeen
-super-cart-3d = Super Cart 3D
-jontedash = JonteDash
-ank-vationer-matte-ekvationer = Ank-Vationer
