@@ -992,7 +992,7 @@
 <body data-theme="sky">
 
     <div id="intro-overlay" class="intro-overlay" hidden>
-        <video id="intro-video" class="intro-video" src="intro.mp4" playsinline preload="auto"></video>
+        <video id="intro-video" class="intro-video" src="intro.mp4" playsinline autoplay preload="auto"></video>
         <button id="intro-skip" class="intro-skip" type="button" hidden>Skip</button>
     </div>
 
@@ -1150,24 +1150,15 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script>
-        // The intro plays when the SwipeStore app opens, then the app is used as normal.
+        // The intro always plays when the SwipeStore app opens, then the app is used as normal.
         (function playIntroOnOpen() {
             const overlay = document.getElementById('intro-overlay');
             const video = document.getElementById('intro-video');
             const skip = document.getElementById('intro-skip');
             if (!overlay || !video || !skip) return;
 
-            let navType = 'navigate';
-            try {
-                const entries = performance.getEntriesByType('navigation');
-                if (entries && entries.length && entries[0].type) navType = entries[0].type;
-                else if (performance.navigation) navType = performance.navigation.type === 1 ? 'reload' : 'navigate';
-            } catch (err) {
-                // An old runtime without navigation timing still plays.
-            }
-            if (navType === 'reload' || navType === 'back_forward') return;
-
             let done = false;
+            let started = false;
             let skipTimer = null;
             function finish() {
                 if (done) return;
@@ -1190,23 +1181,30 @@
                 if (!done) skip.hidden = false;
             }, 4000);
             video.addEventListener('ended', finish);
+            video.addEventListener('error', finish);
             skip.addEventListener('click', finish);
 
             function start() {
+                if (done || started) return;
                 const played = video.play();
-                if (played && typeof played.catch === 'function') {
-                    played.catch(function () {
-                        // Electron and browsers can block sound autoplay, so retry muted.
-                        if (!video.muted) {
-                            video.muted = true;
-                            const retry = video.play();
-                            if (retry && typeof retry.catch === 'function') retry.catch(finish);
-                        } else {
-                            finish();
-                        }
-                    });
+                if (!played || typeof played.then !== 'function') {
+                    started = true;
+                    return;
                 }
+                played.then(function () {
+                    started = true;
+                }).catch(function () {
+                    if (done) return;
+                    if (!video.muted) {
+                        // Some systems block sound autoplay, so try again muted.
+                        video.muted = true;
+                        start();
+                    } else if (video.error) {
+                        finish();
+                    }
+                });
             }
+            video.addEventListener('canplay', start);
             start();
         })();
     </script>
