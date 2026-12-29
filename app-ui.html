@@ -993,7 +993,7 @@
 
     <div id="intro-overlay" class="intro-overlay" hidden>
         <video id="intro-video" class="intro-video" src="intro.mp4" playsinline preload="auto"></video>
-        <button id="intro-skip" class="intro-skip" type="button">Skip</button>
+        <button id="intro-skip" class="intro-skip" type="button" hidden>Skip</button>
     </div>
 
     <header>
@@ -1168,9 +1168,11 @@
             if (navType === 'reload' || navType === 'back_forward') return;
 
             let done = false;
+            let skipTimer = null;
             function finish() {
                 if (done) return;
                 done = true;
+                if (skipTimer) clearTimeout(skipTimer);
                 try { video.pause(); } catch (err) {}
                 overlay.hidden = true;
                 try {
@@ -1182,6 +1184,11 @@
             }
 
             overlay.hidden = false;
+            // The Skip button shows after 4 seconds of the intro.
+            skip.hidden = true;
+            skipTimer = setTimeout(function () {
+                if (!done) skip.hidden = false;
+            }, 4000);
             video.addEventListener('ended', finish);
             skip.addEventListener('click', finish);
 
