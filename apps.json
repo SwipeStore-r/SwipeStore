@@ -1,1 +1,24 @@
-[]
+[
+  {
+    "id": "marble-cars",
+    "name": "Marble Cars!",
+    "author": "MarbleStudios",
+    "description": "A fun car racing game made by Marble Studios!",
+    "type": "Web App",
+    "version": "1.2.1",
+    "url": "https://swiipestore.vercel.app/hosted/marble-cars/index.html",
+    "icon": "https://raw.githubusercontent.com/SwipeStore-r/SwipeStore/main/icons/marble-cars.png",
+    "ownerId": "c505eeda-05b8-40e5-849f-e5bab278e10f",
+    "ownerUsername": "MarbleStudios",
+    "source": "github",
+    "hosted": [
+      "hosted/marble-cars/index.html",
+      "hosted/marble-cars/js/audio.js",
+      "hosted/marble-cars/js/main.js",
+      "hosted/marble-cars/js/racers.js",
+      "hosted/marble-cars/js/tracks.js",
+      "hosted/marble-cars/style.css"
+    ],
+    "repo": "https://github.com/SwipeStore-r/Wave.io"
+  }
+]
