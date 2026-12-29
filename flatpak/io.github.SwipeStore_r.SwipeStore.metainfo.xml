@@ -29,6 +29,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.5.0" date="2026-12-29">
+      <description>
+        <p>Adds the intro video that plays when SwipeStore opens, with a Skip button after 4 seconds.</p>
+        <p>Adds a Settings theme choice between White Blue Sky and Blue NightFalls.</p>
+      </description>
+    </release>
     <release version="1.4.6" date="2026-12-23">
       <description>
         <p>Adds Flatpak packaging files and a Direct Install button for the Linux .deb on the website.</p>
