@@ -307,6 +307,8 @@ async function installStoreUiUpdate() {
 // standalone app, "decline" keeps it inside SwipeStore, and "unset" means
 // SwipeStore still has to ask.
 const INSTALL_PERMISSIONS = ['allow', 'decline', 'unset'];
+// "sky" is White Blue Sky, the default. "night" is Blue NightFalls.
+const THEMES = ['sky', 'night'];
 
 function readSettings() {
     try {
@@ -315,9 +317,10 @@ function readSettings() {
             ? raw.installPermission
             // Settings written by 1.1.0 only had this on/off switch.
             : (raw && raw.localInstaller ? 'allow' : 'unset');
-        return { installPermission: permission };
+        const theme = raw && THEMES.indexOf(raw.theme) !== -1 ? raw.theme : 'sky';
+        return { installPermission: permission, theme: theme };
     } catch (err) {
-        return { installPermission: 'unset' };
+        return { installPermission: 'unset', theme: 'sky' };
     }
 }
 
@@ -325,8 +328,9 @@ function writeSettings(next) {
     const permission = next && INSTALL_PERMISSIONS.indexOf(next.installPermission) !== -1
         ? next.installPermission
         : 'unset';
+    const theme = next && THEMES.indexOf(next.theme) !== -1 ? next.theme : 'sky';
     fs.mkdirSync(path.dirname(settingsPath()), { recursive: true });
-    fs.writeFileSync(settingsPath(), JSON.stringify({ installPermission: permission }, null, 2));
+    fs.writeFileSync(settingsPath(), JSON.stringify({ installPermission: permission, theme: theme }, null, 2));
 }
 
 function cleanIcon(value) {

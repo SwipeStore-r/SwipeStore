@@ -25,7 +25,7 @@ modules:
       # The app has no runtime npm dependencies, so its files go straight into
       # Electron's resources/app folder.
       - mkdir -p /app/main/resources/app
-      - cp -a main.js preload.js installer.js updater.js download.js app-ui.html app-window.html apps.json assets /app/main/resources/app/
+      - cp -a main.js preload.js installer.js updater.js download.js app-ui.html app-window.html apps.json intro.mp4 assets /app/main/resources/app/
       - cp -a package.json /app/main/resources/app/package.json
       # The Electron runtime is the version pinned in package.json.
       - unzip -q electron/electron-v28.3.3-linux-*.zip -d /app/main
