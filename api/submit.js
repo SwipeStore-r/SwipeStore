@@ -27,9 +27,9 @@ const SITE_URL = String(process.env.SITE_URL || 'https://swiipestore.vercel.app'
 const MAX_HOSTED_FILES = 160;
 const MAX_HOSTED_TOTAL_BYTES = 8 * 1024 * 1024;
 const HOSTED_EXTENSIONS = [
-    'html', 'htm', 'css', 'js', 'mjs', 'json', 'webmanifest', 'svg', 'png', 'jpg', 'jpeg',
-    'gif', 'webp', 'ico', 'bmp', 'avif', 'woff', 'woff2', 'ttf', 'otf', 'eot', 'mp3', 'wav',
-    'ogg', 'm4a', 'mp4', 'webm', 'wasm', 'txt', 'xml', 'csv', 'map'
+    'html', 'htm', 'css', 'js', 'jsx', 'mjs', 'ts', 'tsx', 'prisma', 'json', 'webmanifest',
+    'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'bmp', 'avif', 'woff', 'woff2', 'ttf',
+    'otf', 'eot', 'mp3', 'wav', 'ogg', 'm4a', 'mp4', 'webm', 'wasm', 'txt', 'xml', 'csv', 'map'
 ];
 
 // A SwipeDroid submission is one website link, so the function reads that page
